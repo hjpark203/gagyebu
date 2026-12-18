@@ -131,7 +131,7 @@ dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%
     <div class="card"><h2>할부 (월별, 선택한 달부터)</h2><table id="tInst"></table><p class="mute">"할부 개월 수"를 넣은 내역과, 비고에 "할부"라고 적은 내역(엑셀에서 옮긴 할부)을 함께 셉니다. 엑셀처럼 날짜의 달 기준입니다.</p></div>
   </div>
   <div class="card"><div class="row" style="margin-bottom:8px"><h2 style="margin:0;flex:1">최근 12개월 — 왜 이렇게 썼나</h2><label style="flex-direction:row;align-items:center;gap:6px;font-size:13px;color:var(--ink)"><input type="checkbox" id="sumExcl2" style="width:auto"> 대출 원금·이체 빼고 보기 (이자는 남김)</label></div><div class="scroll" style="max-height:none"><table id="tTrend"></table></div>
-    <p class="mute">막대는 12개월 중 가장 많이 쓴 달 대비 길이. "평소보다 늘어난 항목"은 그 항목의 12개월 중앙값보다 10만 원 이상 더 쓴 것. 메모 칸에 그 달 이유(결혼식, 이사 등)를 적어 두면 저장됩니다. 월을 누르면 그 달 요약으로 이동합니다.</p></div>
+    <p class="mute">막대는 12개월 중 가장 많이 쓴 달 대비 길이. "이벤트성 지출"은 평소 루틴과 다른 지출입니다: 경조사, 그리고 전체 기간에서 2개월 이하로만 나온 거래처의 5만 원 이상 유동 지출(고정·할부·대출 제외). 지출 아래 "루틴"은 그걸 뺀 평소 생활비입니다. "평소보다 늘어난 항목"은 그 항목의 12개월 중앙값보다 10만 원 이상 더 쓴 것. 메모 칸에 그 달 이유(결혼식, 이사 등)를 적어 두면 저장됩니다. 월을 누르면 그 달 요약으로 이동합니다.</p></div>
 </section>
 
 <!-- 정기납부 -->
@@ -481,14 +481,21 @@ function renderTrend(m,p){
   const cats=[...new Set(st.flatMap(t=>Object.keys(t.cat)))];
   const med=a=>{const b=[...a].sort((x,y)=>x-y),k=b.length>>1;return b.length%2?b[k]:(b[k-1]+b[k])/2;};
   const catMed={};for(const c of cats)catMed[c]=med(st.map(t=>t.cat[c]?t.cat[c].fixed+t.cat[c].flex:0));
-  let h='<tr><th>월</th><th class="n">지출</th><th></th><th class="n">평균 대비</th><th>메모 (이유)</th><th>큰 지출 TOP 3</th><th>평소보다 늘어난 항목</th><th class="n">수입</th><th class="n">남은 돈</th></tr>';
+  let h='<tr><th>월</th><th class="n">지출</th><th></th><th class="n">평균 대비</th><th>메모 (이유)</th><th>이벤트성 지출 (평소와 다른 것)</th><th>큰 지출 TOP 3</th><th>평소보다 늘어난 항목</th><th class="n">수입</th><th class="n">남은 돈</th></tr>';
+  /* 루틴/이벤트 구분: 거래처 이름을 다듬어(괄호·숫자·기호 제거) 전체 기간에서 몇 개 달에 나오는지 셈 */
+  const norm=v=>String(v||'').replace(/\(.*?\)|\[.*?\]/g,'').replace(/[\d,._\-\/]+/g,'').replace(/\s+/g,'').slice(0,12);
+  const vm={};for(const x of pieces())if(x.kind==='out'){const k=norm(x.vendor||x.category);(vm[k]=vm[k]||new Set()).add(ym(x.date));}
+  const isEvent=x=>{if(x.n>1||/할부/.test((x.memo||'')+(x.vendor||''))||x.category==='대출')return false;if(x.category==='경조사')return x.part>=30000;if(x.fixed==='고정')return false;
+    const k=norm(x.vendor||x.category);return x.part>=50000&&(vm[k]?vm[k].size:0)<=2;};
   ms.forEach((mm,i)=>{const t=st[i];const diff=avg?(t.out-avg)/avg*100:0;
+    const mine=all.filter(x=>monthKey(x,pid)===mm);const ev=mine.filter(isEvent).sort((a,b)=>b.part-a.part);const evSum=ev.reduce((a,x)=>a+x.part,0);
+    const evHtml=ev.length?`<div class="out" style="margin-bottom:2px"><b>${won(evSum)}</b> <span class="mute">(${ev.length}건, 지출의 ${t.out?Math.round(evSum/t.out*100):0}%)</span></div>`+ev.slice(0,5).map(x=>`${esc(x.vendor||x.category)} <b>${won(x.part)}</b> <span class="mute">${esc(x.category)}${p===''?'·'+esc(pName(x.person)):''}</span>`).join('<br>')+(ev.length>5?`<br><span class="mute">외 ${ev.length-5}건</span>`:''):'<span class="mute">없음 (평소 루틴)</span>';
     const top=all.filter(x=>monthKey(x,pid)===mm).sort((a,b)=>b.part-a.part).slice(0,3).map(x=>`${esc(x.vendor||x.category)} <b>${won(x.part)}</b>${p===''?`<span class="mute">(${esc(pName(x.person))})</span>`:''}`).join('<br>');
     const up=cats.map(c=>{const v=t.cat[c]?t.cat[c].fixed+t.cat[c].flex:0;return [c,v-catMed[c]];}).filter(([c,d])=>d>=100000).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([c,d])=>`${esc(c)} <span class="out">+${won(d)}</span>`).join('<br>');
     const notes=live(D.notes||[]).filter(n=>n.month===mm&&(p===''||n.person===p||!n.person));
     const myNote=(notes.find(n=>(n.person||'')===p)||{}).text||'';
     const others=p===''?notes.filter(n=>n.person).map(n=>`<div class="mute">${esc(pName(n.person))}: ${esc(n.text)}</div>`).join(''):'';
-    h+=`<tr style="vertical-align:top"><td><a href="#" onclick="$('#sumMonth').value='${mm}';renderSummary();window.scrollTo({top:0,behavior:'smooth'});return false">${mm}</a></td><td class="n out"><b>${won(t.out)}</b></td><td style="width:110px"><div class="bar" style="height:10px"><i style="width:${t.out/max*100}%;${diff>30?'background:var(--red)':''}"></i></div></td><td class="n ${diff>0?'out':'in'}">${diff>0?'+':''}${diff.toFixed(0)}%</td><td style="min-width:160px;white-space:normal">${others}<input value="${esc(myNote)}" placeholder="${p===''?'공동 메모':'메모'}" onchange="setNote('${mm}','${p}',this.value)" style="padding:3px 6px;font-size:13px"></td><td style="white-space:normal;min-width:180px">${top||'<span class="mute">-</span>'}</td><td style="white-space:normal;min-width:140px">${up||'<span class="mute">-</span>'}</td><td class="n in">${won(t.in)}</td><td class="n ${t.in-t.out>=0?'in':'out'}">${won(t.in-t.out)}</td></tr>`;});
+    h+=`<tr style="vertical-align:top"><td><a href="#" onclick="$('#sumMonth').value='${mm}';renderSummary();window.scrollTo({top:0,behavior:'smooth'});return false">${mm}</a></td><td class="n out"><b>${won(t.out)}</b><div class="mute" style="font-weight:400">루틴 ${won(t.out-evSum)}</div></td><td style="width:110px"><div class="bar" style="height:10px"><i style="width:${t.out/max*100}%;${diff>30?'background:var(--red)':''}"></i></div></td><td class="n ${diff>0?'out':'in'}">${diff>0?'+':''}${diff.toFixed(0)}%</td><td style="min-width:160px;white-space:normal">${others}<input value="${esc(myNote)}" placeholder="${p===''?'공동 메모':'메모'}" onchange="setNote('${mm}','${p}',this.value)" style="padding:3px 6px;font-size:13px"></td><td style="white-space:normal;min-width:220px">${evHtml}</td><td style="white-space:normal;min-width:180px">${top||'<span class="mute">-</span>'}</td><td style="white-space:normal;min-width:140px">${up||'<span class="mute">-</span>'}</td><td class="n in">${won(t.in)}</td><td class="n ${t.in-t.out>=0?'in':'out'}">${won(t.in-t.out)}</td></tr>`;});
   $('#tTrend').innerHTML=h;}
 function setNote(month,person,text){D.notes=D.notes||[];const n=D.notes.find(x=>x.month===month&&(x.person||'')===person&&!x.deleted);
   if(n){n.text=text.trim();n.updatedAt=now();if(!n.text)n.deleted=true;}else if(text.trim())D.notes.push({id:uid(),month,person,text:text.trim(),updatedAt:now()});saveLocal();queuePush();}
