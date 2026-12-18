@@ -601,8 +601,10 @@ function nextDay(dt){const t=new Date(dt+'T00:00:00');t.setDate(t.getDate()+1);r
 function cycleMonth(date,pid){let m=date.slice(0,7);for(let i=0;i<3&&cycleEnd(addMonths(m,-1),pid)>=date;i++)m=addMonths(m,-1);for(let i=0;i<3&&cycleEnd(m,pid)<date;i++)m=addMonths(m,1);return m;}
 function cycleRange(month,pid){return [nextDay(cycleEnd(addMonths(month,-1),pid)),cycleEnd(month,pid)];}
 /* 할부를 월별로 펼친 지출 조각 */
+/* '이체' 분류 = 부부·내 계좌끼리 옮긴 돈: 소비가 아니라 지출 합계·분석에서 항상 뺌 (통장 잔액 탭에서는 실제 출금이라 그대로 봄) */
+const isXfer=e=>e.category==='이체';
 function pieces(){const out=[];
-  for(const e of live(D.entries)){const n=Math.max(1,Math.floor(+e.installments||1));
+  for(const e of live(D.entries)){if(e.kind==='out'&&isXfer(e))continue;const n=Math.max(1,Math.floor(+e.installments||1));
     if(e.kind!=='out'||n===1){out.push({...e,part:e.amount,partIdx:0,n,cm:cycleMonth(e.date,e.person)});continue;}
     const base=Math.floor(e.amount/n);
     for(let i=0;i<n;i++){const dt=addMonthsDate(e.date,i);const part=i===n-1?e.amount-base*(n-1):base;out.push({...e,date:dt,part,partIdx:i,n,cm:cycleMonth(dt,e.person)});}}
