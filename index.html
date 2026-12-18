@@ -614,7 +614,8 @@ function fillSelects(){
 const fE=$('#fEntry');let editId=null;
 function toggleKind(){const out=fE.kind.value==='out';$$('#fEntry .onlyOut').forEach(x=>x.style.display=out?'':'none');if(!out)fE.category.value='수입';else if(fE.category.value==='수입')fE.category.value='식비';}
 fE.kind.addEventListener('change',toggleKind);
-fE.person.addEventListener('change',fillSelects);
+fE.person.addEventListener('change',()=>{const v=fE.person.value;$('#listPerson').value=v===''?'_shared':v;fillSelects();renderList();});
+$('#listPerson').addEventListener('change',()=>{const v=$('#listPerson').value;if(v==='')return;const fv=v==='_shared'?'':v;if(fE.person.value!==fv){fE.person.value=fv;fillSelects();}});
 fE.amount.addEventListener('input',()=>{const n=num(fE.amount.value);$('#amtHint').textContent=n?won(n)+'원':'';});
 fE.addEventListener('submit',ev=>{ev.preventDefault();
   const f=Object.fromEntries(new FormData(fE));
