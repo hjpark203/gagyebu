@@ -43,6 +43,10 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .note{background:var(--warn);border:1px solid #f0dfb0;border-radius:8px;padding:10px 12px;font-size:13px;line-height:1.55}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 @media(max-width:760px){.two{grid-template-columns:1fr}main{padding:10px}}
+#tAll tr:hover td{background:#eef5f2!important}
+#tAll .hc{background:#eef5f2!important}
+#tAll td.hx{background:#cfe5dc!important;font-weight:600;outline:1px solid var(--acc)}
+#tAll th.hc{color:var(--acc);font-weight:600}
 dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%}
 </style>
 </head>
@@ -568,6 +572,15 @@ function renderLoans(){
 }
 $('#loanView').addEventListener('change',renderLoans);
 $('#allSpan').addEventListener('change',renderLoans);
+/* 대출 전체 정리 표: 마우스가 올라간 칸의 행·열 강조 (머리글 칸은 colspan을 따져 같은 열을 찾음) */
+(function(){const t=$('#tAll');let on=[];
+  const clear=()=>{on.forEach(c=>c.classList.remove('hc','hx'));on=[];};
+  const colOf=(row,ri)=>{let x=ri===1?1:0;const m=[];for(const c of row.cells){m.push([x,x+c.colSpan-1,c]);x+=c.colSpan;}return m;};
+  t.addEventListener('mouseover',e=>{const c=e.target.closest('td,th');if(!c||!t.contains(c))return;const tr=c.parentElement;const ri=[...t.rows].indexOf(tr);
+    clear();let col=null;for(const [a,b,cell] of colOf(tr,ri))if(cell===c){col=a;break;}if(col===null)return;
+    [...t.rows].forEach((r,i)=>{for(const [a,b,cell] of colOf(r,i))if(col>=a&&col<=b&&col>0){cell.classList.add('hc');on.push(cell);}});
+    if(c.tagName==='TD'){c.classList.add('hx');on.push(c);const m=tr.cells[0];m.classList.add('hc');on.push(m);}});
+  t.addEventListener('mouseleave',clear);})();
 $('#fPre').addEventListener('submit',ev=>{ev.preventDefault();const l=D.loans.find(x=>x.id===$('#preLoan').value);if(!l)return;
   const date=$('#preDate').value,amt=num($('#preAmt').value),fee=num($('#preFee').value);if(!amt){alert('금액을 넣어 주세요');return;}
   const m=date.slice(0,7);if(m<=l.asOf){alert('이 대출의 잔액 기준월('+l.asOf+') 이후 날짜만 넣을 수 있습니다. 그 이전 상환이면 대출 수정에서 기준월 잔액을 고쳐 주세요.');return;}
