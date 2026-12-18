@@ -1155,6 +1155,11 @@ function renderBal(){const sel=$('#balPerson');const v=sel.value;sel.innerHTML=D
 
 
 
+/* ---------- 새 버전 자동 반영 (GitHub Pages 캐시 대비) ---------- */
+const BUILD='b'+'1797596154';
+async function checkUpdate(){try{const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/const BUILD='b'\+'([^']+)'/);if(m&&('b'+m[1])!==BUILD){location.replace(location.pathname+'?v='+Date.now()+location.hash);}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate();});setInterval(checkUpdate,5*60*1000);setTimeout(checkUpdate,3000);
+
 /* ---------- 학자금 (형윤, 한국장학재단 엑셀 '형윤학자금' 시트) ---------- */
 function renderStudent(){const W=x=>won(Math.round(x||0));const L=live(D.studentLoans||[]).sort((a,b)=>a.start.localeCompare(b.start));const ym=today().slice(0,7);
   const tA=L.reduce((a,x)=>a+x.amount,0),tB=L.reduce((a,x)=>a+x.balance,0),tM=L.reduce((a,x)=>a+x.total,0);
