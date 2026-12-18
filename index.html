@@ -480,7 +480,7 @@ dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%
   <p class="mute" style="font-size:12px;margin-bottom:0">설날·추석과 음력 날짜는 한국천문연구원 달력자료로 2029년까지 계산해요. "지난번 가계부에서 찾은 지출"은 작년 그 날짜 25일 전~7일 후 내역 중 '찾는 말'이 들어간 것을 모은 거예요.</p></div>
   <div id="evList"></div></section>
 <section id="refund"><div class="card"><div class="row"><h2 style="margin:0;flex:1">환급 (내 카드로 내고 돌려받은 돈)</h2><label>누구<select id="rfPerson"></select></label></div>
-  <form id="fRf" class="row" style="margin-top:10px" onsubmit="event.preventDefault();addRf()"><label>누구<select name="person"></select></label><label>날짜<input type="date" name="date"></label><label>종류<select name="kind"></select></label><label style="min-width:110px">보낸 사람<input name="from" placeholder="예: 이현서"></label><label>금액<input name="amount" inputmode="numeric" style="width:110px"></label><label style="flex:1;min-width:120px">메모<input name="memo"></label><label style="flex-direction:row;align-items:center;gap:4px;align-self:end"><input type="checkbox" name="neg" style="width:auto">내가 보낸 돈(−)</label><button class="pri" type="submit">추가</button></form>
+  <form id="fRf" class="row" style="margin-top:10px" onsubmit="event.preventDefault();addRf()"><label>누구<select name="person"></select></label><label>날짜<input type="date" name="date"></label><label>종류<select name="kind"></select></label><label style="min-width:110px">보낸 사람<input name="from" placeholder="예: 이현서"></label><label>금액<input name="amount" inputmode="numeric" style="width:110px"></label><label style="flex:1;min-width:120px">메모<input name="memo"></label><label style="flex-direction:row;align-items:center;gap:4px;align-self:end"><input type="checkbox" name="neg" style="width:auto">내가 보낸 돈(−)</label><label style="flex-direction:row;align-items:center;gap:4px;align-self:end"><input type="checkbox" name="book" style="width:auto" checked>가계부 수입에도 넣기</label><button class="pri" type="submit">추가</button></form>
   <div id="rfBody" style="margin-top:10px"></div></div></section>
 <section id="strategy"><div id="stratBody"></div></section>
 <section id="student"><div id="slBody"></div></section>
@@ -1021,8 +1021,8 @@ function renderPay(){const ps=$('#payPerson'),v=ps.value;ps.innerHTML=D.settings
 /* ---------- 환급 (내 카드로 내고 돌려받은 돈) ---------- */
 const RF_KIND=['식비','모임·회식','회사 경비','기타'];
 function addRf(){const f=$('#fRf');const amt=num(f.amount.value);if(!amt||!f.date.value)return alert('날짜와 금액을 넣어 주세요');D.refundLog=D.refundLog||[];
-  D.refundLog.push({id:uid(),updatedAt:now(),person:f.person.value,date:f.date.value,amount:f.neg.checked?-amt:amt,from:f.from.value.trim(),kind:f.kind.value,memo:f.memo.value.trim()});const keep={person:f.person.value,date:f.date.value,kind:f.kind.value};f.reset();Object.assign(f.person,{value:keep.person});f.date.value=keep.date;f.kind.value=keep.kind;changed();}
-function delRf(id){if(!confirm('이 환급 기록을 지울까요?'))return;const r=D.refundLog.find(x=>x.id===id);r.deleted=true;r.updatedAt=now();changed();}
+  const rec={id:uid(),updatedAt:now(),person:f.person.value,date:f.date.value,amount:f.neg.checked?-amt:amt,from:f.from.value.trim(),kind:f.kind.value,memo:f.memo.value.trim()};if(f.book.checked)rec.booked=true;D.refundLog.push(rec);if(rec.booked)rfSync(rec.person,rec.date.slice(0,7),rec.amount,rec.kind||'식비');const keep={person:f.person.value,date:f.date.value,kind:f.kind.value};f.reset();f.book.checked=true;Object.assign(f.person,{value:keep.person});f.date.value=keep.date;f.kind.value=keep.kind;changed();}
+function delRf(id){const r=D.refundLog.find(x=>x.id===id);if(!confirm(r.booked?'이 환급 기록을 지울까요? 가계부 수입에서도 같은 금액을 빼요.':'이 환급 기록을 지울까요?'))return;r.deleted=true;r.updatedAt=now();if(r.booked)rfSync(r.person,r.date.slice(0,7),-r.amount,r.kind||'식비');changed();}
 function rfSync(pid,m,diff,kind){/* 가계부 수입에 월 합계로 맞춰 넣기 */const name=kind==='식비'?'식비 환급':kind+' 환급';const last=m+'-'+String(lastDay(+m.slice(0,4),+m.slice(5))).padStart(2,'0');
   const e=live(D.entries).find(x=>x.person===pid&&x.kind==='in'&&x.vendor===name&&x.date.startsWith(m));if(e){e.amount+=diff;e.updatedAt=now();}else D.entries.push({id:uid(),updatedAt:now(),kind:'in',date:last>today()?today():last,person:pid,category:'수입',fixed:'',vendor:name,amount:diff,method:'',installments:1,memo:'환급 탭 기록 합계'});changed();}
 function renderRf(){const sel=$('#rfPerson'),v=sel.value;sel.innerHTML='<option value="">둘 다</option>'+D.settings.people.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');sel.value=v;
@@ -1041,7 +1041,7 @@ function renderRf(){const sel=$('#rfPerson'),v=sel.value;sel.innerHTML='<option 
   const tot=rs.reduce((a,r)=>a+r.amount,0);
   $('#rfBody').innerHTML=`<div class="kpis"><div class="kpi"><div class="l">돌려받은 돈 전체 (${rs.length}건)</div><div class="v in">${W(tot)}</div></div><div class="kpi"><div class="l">이번 달</div><div class="v">${W(rs.filter(r=>r.date.startsWith(thisYM())).reduce((a,r)=>a+r.amount,0))}</div></div><div class="kpi"><div class="l">가장 자주 보내 준 사람</div><div class="v" style="font-size:16px">${Object.entries(byF).sort((a,b)=>b[1].n-a[1].n).slice(0,1).map(([k,o])=>`${esc(k)} ${o.n}번`).join('')}</div></div></div>
    <h3 class="bh">월별 (가계부 수입과 맞는지)</h3><div class="scroll">${mt}</div>
-   <p class="mute" style="font-size:12px">가계부 수입에는 환급이 월 합계 한 줄("식비 환급" 등)로 들어가요. 기록과 다르면 "맞추기"를 누르면 그 차이만큼 가계부 수입을 고쳐요. 회사 밥값 실부담 = 회사 식비로 체크한 지출 − 그 달 식비 환급.</p>
+   <p class="mute" style="font-size:12px">가계부 수입에는 환급이 월 합계 한 줄("식비 환급" 등)로 들어가요. 새로 추가할 때 "가계부 수입에도 넣기"가 켜져 있으면 그 금액이 바로 그 달 "식비 환급"(종류별) 수입 줄에 더해지고, 기록을 지우면 다시 빠져요. 예전 기록처럼 맞지 않는 달은 "맞추기"를 누르면 차이만큼 고쳐요. 회사 밥값 실부담 = 회사 식비로 체크한 지출 − 그 달 식비 환급.</p>
    <h3 class="bh">보내 준 사람별</h3><div class="rfppl">${Object.entries(byF).sort((a,b)=>b[1].s-a[1].s).map(([k,o])=>`<span class="rfchip">${esc(k)} <b>${W(o.s)}</b> <span class="mute">${o.n}번</span></span>`).join('')}</div>
    <h3 class="bh">전체 기록</h3><div class="scroll" style="max-height:420px"><table><tr><th>날짜</th><th>누구</th><th>종류</th><th>보낸 사람</th><th class="n">금액</th><th>메모</th><th></th></tr>${rs.map(r=>`<tr><td>${dlab(r.date)}</td><td>${esc(pName(r.person))}</td><td>${esc(kindOf(r))}</td><td>${esc(r.from||'')}</td><td class="n ${r.amount<0?'out':'in'}">${W(r.amount)}</td><td class="mute" style="font-size:12px">${esc(r.memo||'')}</td><td><button class="sm del" onclick="delRf('${r.id}')">삭제</button></td></tr>`).join('')}</table></div>`;}
 
@@ -1156,7 +1156,7 @@ function renderBal(){const sel=$('#balPerson');const v=sel.value;sel.innerHTML=D
 
 
 /* ---------- 새 버전 자동 반영 (GitHub Pages 캐시 대비) ---------- */
-const BUILD='b'+'1797597636';
+const BUILD='b'+'1797598100';
 async function checkUpdate(){try{const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/const BUILD='b'\+'([^']+)'/);if(m&&('b'+m[1])!==BUILD){let n=0;try{n=+sessionStorage.getItem('gb-upd')||0;if(n>=2)return;sessionStorage.setItem('gb-upd',n+1);}catch(e){}location.replace(location.pathname+'?v='+Date.now()+location.hash);}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate();});setInterval(checkUpdate,5*60*1000);setTimeout(checkUpdate,3000);
 
