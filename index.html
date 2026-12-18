@@ -119,6 +119,8 @@ dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%
     <div class="card"><h2>항목별 지출</h2><table id="tCat"></table></div>
     <div class="card"><h2>결제수단별 지출</h2><table id="tMethod"></table></div>
   </div>
+  <div class="card"><h2 id="instDetailTitle">할부 세부</h2><div class="scroll" style="max-height:none"><table id="tInstDetail"></table></div>
+    <p class="mute">이 달에 나가는 할부를 하나씩 나눠 보여 줍니다. 오른쪽은 다음 달부터 나갈 금액입니다. 엑셀에서 옮긴 할부는 같은 사람·거래처·결제수단끼리 한 건으로 묶고, 거래처 이름의 "(2/3회차)"에서 회차를 읽습니다.</p></div>
   <div class="two">
     <div class="card"><h2>할부 (월별, 선택한 달부터)</h2><table id="tInst"></table><p class="mute">"할부 개월 수"를 넣은 내역과, 비고에 "할부"라고 적은 내역(엑셀에서 옮긴 할부)을 함께 셉니다. 엑셀처럼 날짜의 달 기준입니다.</p></div>
     <div class="card"><h2>최근 12개월 흐름</h2><div class="scroll" style="max-height:none"><table id="tTrend"></table></div></div>
@@ -427,10 +429,29 @@ function renderSummary(){
   const inst={};for(const x of pieces()){if(x.kind!=='out')continue;const isI=x.n>1||/할부/.test(x.memo||'');const k=ym(x.date);if(isI&&k>=m&&(p===''||x.person===p))(inst[k]=inst[k]||[]).push(x);}
   const ks=Object.keys(inst).sort().slice(0,12);
   $('#tInst').innerHTML='<tr><th>월</th><th class="n">할부 합계</th><th>내역</th></tr>'+ks.map(k=>`<tr><td>${k}</td><td class="n">${won(inst[k].reduce((a,x)=>a+x.part,0))}</td><td class="mute" style="white-space:normal">${inst[k].map(x=>esc(x.vendor||x.category)+(x.n>1?` ${x.partIdx+1}/${x.n}`:'')+(p===''?`(${esc(pName(x.person))})`:'')).join(', ')}</td></tr>`).join('')||'<tr><td colspan="3" class="mute">남은 할부 없음</td></tr>';
+  renderInstDetail(m,p);
   let tr='<tr><th>월</th><th class="n">수입</th><th class="n">고정</th><th class="n">유동</th><th class="n">지출</th><th class="n">남은 돈</th></tr>';
   for(let i=11;i>=0;i--){const mm=addMonths(m,-i),t=monthStats(mm,p===''?'*':p);tr+=`<tr><td>${mm}</td><td class="n in">${won(t.in)}</td><td class="n">${won(t.fixed)}</td><td class="n">${won(t.flex)}</td><td class="n out">${won(t.out)}</td><td class="n ${t.in-t.out>=0?'in':'out'}">${won(t.in-t.out)}</td></tr>`;}
   $('#tTrend').innerHTML=tr;
 }
+
+function renderInstDetail(m,p){
+  const RX=/\s*\((\d+)\s*\/\s*(\d+)\s*회?차?\)\s*/;const groups={};
+  for(const x of pieces()){if(x.kind!=='out'||!(x.n>1||/할부/.test(x.memo||'')))continue;if(p!==''&&x.person!==p)continue;
+    const base=(x.vendor||x.category).replace(RX,' ').trim();const key=x.n>1?'id:'+x.id:[x.person,base,x.method,x.category].join('|');
+    const g=groups[key]||(groups[key]={person:x.person,category:x.category,name:base,method:x.method,items:[]});
+    const mm=(x.vendor||'').match(RX);g.items.push({ym:ym(x.date),amt:x.part,no:x.n>1?x.partIdx+1:(mm?+mm[1]:null),tot:x.n>1?x.n:(mm?+mm[2]:null)});}
+  const nexts=[1,2,3,4,5,6].map(k=>addMonths(m,k));
+  const rows=Object.values(groups).map(g=>{g.items.sort((a,b)=>a.ym.localeCompare(b.ym));const cur=g.items.filter(i=>i.ym===m);if(!cur.length)return null;
+    const amt=cur.reduce((a,i)=>a+i.amt,0),c=cur[cur.length-1];const total=c.tot||g.items.length;const no=c.no||(g.items.findIndex(i=>i.ym===m)+1);
+    const after=g.items.filter(i=>i.ym>m);return {...g,amt,no,total,left:after.reduce((a,i)=>a+i.amt,0),leftN:c.tot?c.tot-c.no:after.length,last:g.items[g.items.length-1].ym,
+      next:nexts.map(n=>g.items.filter(i=>i.ym===n).reduce((a,i)=>a+i.amt,0))};}).filter(Boolean).sort((a,b)=>b.amt-a.amt);
+  $('#instDetailTitle').textContent=`할부 세부 · ${m.slice(0,4)}년 ${+m.slice(5)}월`;
+  const sum=f=>rows.reduce((a,r)=>a+f(r),0);
+  $('#tInstDetail').innerHTML=`<tr><th>누구</th><th>항목</th><th>내용</th><th>결제수단</th><th class="n">회차</th><th class="n">이번 달</th><th class="n">남은 회차</th><th class="n">남은 금액</th><th>마지막 달</th>${nexts.map(n=>`<th class="n" style="border-left:1px solid var(--line)">${+n.slice(5)}월</th>`).join('')}</tr>`+
+    (rows.map(r=>`<tr><td>${esc(pName(r.person))}</td><td>${esc(r.category)}</td><td>${esc(r.name)}</td><td>${esc(r.method||'')}</td><td class="n">${r.no}/${r.total}</td><td class="n"><b>${won(r.amt)}</b></td><td class="n">${r.leftN}</td><td class="n">${won(r.left)}</td><td>${r.last}</td>${r.next.map(v=>`<td class="n${v?'':' mute'}" style="border-left:1px solid var(--line)">${v?won(v):'-'}</td>`).join('')}</tr>`).join('')
+     ||`<tr><td colspan="${9+nexts.length}" class="mute">이 달에 나가는 할부가 없습니다</td></tr>`)+
+    (rows.length?`<tr><th colspan="5">합계 (${rows.length}건)</th><th class="n">${won(sum(r=>r.amt))}</th><th></th><th class="n">${won(sum(r=>r.left))}</th><th></th>${nexts.map((n,i)=>`<th class="n" style="border-left:1px solid var(--line)">${won(sum(r=>r.next[i]))}</th>`).join('')}</tr>`:'');}
 
 /* ---------- 정기납부 ---------- */
 const fR=$('#fRec');let recEdit=null;
