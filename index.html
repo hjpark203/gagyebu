@@ -229,6 +229,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .evcard{padding:12px 14px}.evsoon{border-color:#f0b9a8;background:#fffaf7}.evhd{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.evname{font-size:15.5px}.evdd{font-weight:800;color:#c0392b;font-size:15px;white-space:nowrap}
 .evbody{display:grid;grid-template-columns:1.2fr 1fr;gap:12px;margin-top:8px}.evbody textarea{width:100%;font:inherit;font-size:13px;line-height:1.5;resize:vertical}.evsum{font-size:13px;margin:4px 0}.evmemo{width:100%;font-size:12.5px}.evpast{font-size:12.5px;line-height:1.6;background:#fafaf7;border-radius:8px;padding:6px 10px}
 @media(max-width:760px){.evbody{grid-template-columns:1fr}}
+.rfppl{display:flex;flex-wrap:wrap;gap:6px}.rfchip{background:#f3f7f4;border:1px solid var(--line);border-radius:14px;padding:3px 10px;font-size:12.5px}
 dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%}
 </style>
 </head>
@@ -249,6 +250,7 @@ dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%
     <button data-t="tax">연말정산</button>
     <button data-t="balance">통장 잔액</button>
     <button data-t="events">경조사</button>
+    <button data-t="refund">환급</button>
     <button data-t="strategy">전략</button>
     <button data-t="settings">설정</button>
   </nav>
@@ -469,6 +471,9 @@ dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%
   <form id="fEv" class="row" style="margin-top:10px" onsubmit="event.preventDefault();addEv()"><label style="flex:1;min-width:140px">이름<input name="name" placeholder="예: 형윤 생일"></label><label>달력<select name="cal"><option value="solar">양력</option><option value="lunar">음력(1월만)</option><option value="seol">설날</option><option value="chuseok">추석</option><option value="once">이번 한 번 (유동)</option></select></label><label>월<input name="month" type="number" min="1" max="12" style="width:64px"></label><label>일<input name="day" type="number" min="1" max="31" style="width:64px"></label><button class="pri" type="submit">추가</button></form>
   <p class="mute" style="font-size:12px;margin-bottom:0">설날·추석과 음력 날짜는 한국천문연구원 달력자료로 2029년까지 계산해요. "지난번 가계부에서 찾은 지출"은 작년 그 날짜 25일 전~7일 후 내역 중 '찾는 말'이 들어간 것을 모은 거예요.</p></div>
   <div id="evList"></div></section>
+<section id="refund"><div class="card"><div class="row"><h2 style="margin:0;flex:1">환급 (내 카드로 내고 돌려받은 돈)</h2><label>누구<select id="rfPerson"></select></label></div>
+  <form id="fRf" class="row" style="margin-top:10px" onsubmit="event.preventDefault();addRf()"><label>누구<select name="person"></select></label><label>날짜<input type="date" name="date"></label><label>종류<select name="kind"></select></label><label style="min-width:110px">보낸 사람<input name="from" placeholder="예: 이현서"></label><label>금액<input name="amount" inputmode="numeric" style="width:110px"></label><label style="flex:1;min-width:120px">메모<input name="memo"></label><label style="flex-direction:row;align-items:center;gap:4px;align-self:end"><input type="checkbox" name="neg" style="width:auto">내가 보낸 돈(−)</label><button class="pri" type="submit">추가</button></form>
+  <div id="rfBody" style="margin-top:10px"></div></div></section>
 <section id="strategy"><div id="stratBody"></div></section>
 
 <section id="settings">
@@ -804,7 +809,7 @@ fR.addEventListener('submit',ev=>{ev.preventDefault();const f=Object.fromEntries
 $('#btnRecCancel').onclick=()=>{recEdit=null;fR.reset();$('#btnRecCancel').style.display='none';};
 function editRec(id){const r=D.recurring.find(x=>x.id===id);recEdit=id;fR.person.value=r.person||'';fillSelects();for(const k of ['day','name','category','amount','method','bank'])fR[k].value=r[k]??'';$('#btnRecCancel').style.display='';fR.scrollIntoView({behavior:'smooth'});}
 function delRec(id){if(!confirm('정기납부 항목을 지울까요?'))return;const r=D.recurring.find(x=>x.id===id);r.deleted=true;r.updatedAt=now();changed();}
-$('#balPerson').addEventListener('change',()=>renderBal());$('#workPerson').addEventListener('change',()=>renderWork());$('#workMonth').addEventListener('input',()=>renderWork());
+$('#balPerson').addEventListener('change',()=>renderBal());$('#rfPerson').addEventListener('change',()=>renderRf());$('#workPerson').addEventListener('change',()=>renderWork());$('#workMonth').addEventListener('input',()=>renderWork());
 $('#recMonth').addEventListener('input',()=>renderRec());
 $('#btnRecApply').onclick=()=>{const m=$('#recMonth').value;if(!m)return;let n=0;
   for(const r of live(D.recurring)){const key=r.id+'@'+m;if(r.from&&m<r.from)continue;if(live(D.entries).some(e=>e.recKey===key))continue;
@@ -1002,6 +1007,33 @@ function renderPay(){const ps=$('#payPerson'),v=ps.value;ps.innerHTML=D.settings
   const netW=work.reduce((a,s)=>a+(s.net!=null?s.net:sum(s.pay)-sum(s.ded)),0);const months=new Set(work.map(s=>s.date.slice(0,7))).size;const tax=work.reduce((a,s)=>a+((s.ded||{})['소득세']||0)+((s.ded||{})['지방소득세']||0),0);
   $('#payKpis').innerHTML=[['지급 합계 (퇴직금 제외)',gross,''],['비과세',ntSum,''],['총급여 (연말정산용)',gross-ntSum,'in'],['실수령 합계',netW,''],[`월평균 실수령 (${months}개월)`,months?netW/months:0,''],['원천징수 세금 (소득세+지방)',tax,'out']]
     .map(([l,v,c])=>`<div class="kpi"><div class="l">${l}</div><div class="v ${c}">${won(v)}</div></div>`).join('');}
+
+/* ---------- 환급 (내 카드로 내고 돌려받은 돈) ---------- */
+const RF_KIND=['식비','모임·회식','회사 경비','기타'];
+function addRf(){const f=$('#fRf');const amt=num(f.amount.value);if(!amt||!f.date.value)return alert('날짜와 금액을 넣어 주세요');D.refundLog=D.refundLog||[];
+  D.refundLog.push({id:uid(),updatedAt:now(),person:f.person.value,date:f.date.value,amount:f.neg.checked?-amt:amt,from:f.from.value.trim(),kind:f.kind.value,memo:f.memo.value.trim()});const keep={person:f.person.value,date:f.date.value,kind:f.kind.value};f.reset();Object.assign(f.person,{value:keep.person});f.date.value=keep.date;f.kind.value=keep.kind;changed();}
+function delRf(id){if(!confirm('이 환급 기록을 지울까요?'))return;const r=D.refundLog.find(x=>x.id===id);r.deleted=true;r.updatedAt=now();changed();}
+function rfSync(pid,m,diff,kind){/* 가계부 수입에 월 합계로 맞춰 넣기 */const name=kind==='식비'?'식비 환급':kind+' 환급';const last=m+'-'+String(lastDay(+m.slice(0,4),+m.slice(5))).padStart(2,'0');
+  const e=live(D.entries).find(x=>x.person===pid&&x.kind==='in'&&x.vendor===name&&x.date.startsWith(m));if(e){e.amount+=diff;e.updatedAt=now();}else D.entries.push({id:uid(),updatedAt:now(),kind:'in',date:last>today()?today():last,person:pid,category:'수입',fixed:'',vendor:name,amount:diff,method:'',installments:1,memo:'환급 탭 기록 합계'});changed();}
+function renderRf(){const sel=$('#rfPerson'),v=sel.value;sel.innerHTML='<option value="">둘 다</option>'+D.settings.people.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');sel.value=v;
+  const fp=$('#fRf').person;if(!fp.options.length){fp.innerHTML=D.settings.people.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');fp.value=me()||'hy';$('#fRf').date.value=today();$('#fRf').kind.innerHTML=RF_KIND.map(k=>`<option>${k}</option>`).join('');}
+  const pid=sel.value;const W=x=>won(Math.round(x||0));const rs=live(D.refundLog||[]).filter(r=>!pid||r.person===pid).sort((a,b)=>b.date.localeCompare(a.date));
+  const kindOf=r=>r.kind||'식비';
+  /* 월별 */const byM={};for(const r of rs){const m=r.date.slice(0,7),k=r.person+'|'+m+'|'+kindOf(r);byM[k]=(byM[k]||0)+r.amount;}
+  const months=[...new Set(rs.map(r=>r.date.slice(0,7)))].sort().reverse();
+  const work=m=>live(D.entries).filter(e=>e.kind==='out'&&e.work&&e.date.startsWith(m)&&(!pid||e.person===pid)).reduce((a,e)=>a+e.amount,0);
+  const linked=new Set(live(D.refundLog||[]).map(r=>r.entryId).filter(Boolean));const booked=(p,m,k)=>{const ids=new Set(rs.filter(r=>r.person===p&&r.date.slice(0,7)===m&&kindOf(r)===k&&r.entryId).map(r=>r.entryId));return live(D.entries).filter(e=>e.person===p&&e.kind==='in'&&((e.date.startsWith(m)&&e.vendor===(k==='식비'?'식비 환급':k+' 환급'))||ids.has(e.id))).reduce((a,e)=>a+e.amount,0);};
+  let mt='<table><tr><th>월</th><th>누구</th><th>종류</th><th class="n">환급 기록</th><th class="n">가계부 수입에 들어간 것</th><th></th><th class="n">회사 식비 (체크)</th><th class="n">회사 밥값 실부담</th></tr>';
+  for(const m of months){const keys=Object.keys(byM).filter(k=>k.split('|')[1]===m);let first=true;for(const k of keys){const [p,,kd]=k.split('|');const sum=byM[k],bk=booked(p,m,kd),diff=sum-bk;const wk=kd==='식비'?live(D.entries).filter(e=>e.kind==='out'&&e.work&&e.person===p&&e.date.startsWith(m)).reduce((a,e)=>a+e.amount,0):null;
+      mt+=`<tr><td>${first?m:''}</td><td>${esc(pName(p))}</td><td>${esc(kd)}</td><td class="n in">${W(sum)}</td><td class="n">${W(bk)}</td><td>${diff?`<button class="sm" onclick="rfSync('${p}','${m}',${diff},'${kd}')">${diff>0?'+':''}${W(diff)} 맞추기</button>`:'<span class="mute" style="font-size:11px">맞음</span>'}</td><td class="n">${wk!=null?W(wk):''}</td><td class="n">${wk!=null?W(wk-sum):''}</td></tr>`;first=false;}}
+  mt+='</table>';
+  /* 사람별 */const byF={};for(const r of rs){const k=r.from||'(이름 없음)';(byF[k]=byF[k]||{n:0,s:0});byF[k].n++;byF[k].s+=r.amount;}
+  const tot=rs.reduce((a,r)=>a+r.amount,0);
+  $('#rfBody').innerHTML=`<div class="kpis"><div class="kpi"><div class="l">돌려받은 돈 전체 (${rs.length}건)</div><div class="v in">${W(tot)}</div></div><div class="kpi"><div class="l">이번 달</div><div class="v">${W(rs.filter(r=>r.date.startsWith(thisYM())).reduce((a,r)=>a+r.amount,0))}</div></div><div class="kpi"><div class="l">가장 자주 보내 준 사람</div><div class="v" style="font-size:16px">${Object.entries(byF).sort((a,b)=>b[1].n-a[1].n).slice(0,1).map(([k,o])=>`${esc(k)} ${o.n}번`).join('')}</div></div></div>
+   <h3 class="bh">월별 (가계부 수입과 맞는지)</h3><div class="scroll">${mt}</div>
+   <p class="mute" style="font-size:12px">가계부 수입에는 환급이 월 합계 한 줄("식비 환급" 등)로 들어가요. 기록과 다르면 "맞추기"를 누르면 그 차이만큼 가계부 수입을 고쳐요. 회사 밥값 실부담 = 회사 식비로 체크한 지출 − 그 달 식비 환급.</p>
+   <h3 class="bh">보내 준 사람별</h3><div class="rfppl">${Object.entries(byF).sort((a,b)=>b[1].s-a[1].s).map(([k,o])=>`<span class="rfchip">${esc(k)} <b>${W(o.s)}</b> <span class="mute">${o.n}번</span></span>`).join('')}</div>
+   <h3 class="bh">전체 기록</h3><div class="scroll" style="max-height:420px"><table><tr><th>날짜</th><th>누구</th><th>종류</th><th>보낸 사람</th><th class="n">금액</th><th>메모</th><th></th></tr>${rs.map(r=>`<tr><td>${dlab(r.date)}</td><td>${esc(pName(r.person))}</td><td>${esc(kindOf(r))}</td><td>${esc(r.from||'')}</td><td class="n ${r.amount<0?'out':'in'}">${W(r.amount)}</td><td class="mute" style="font-size:12px">${esc(r.memo||'')}</td><td><button class="sm del" onclick="delRf('${r.id}')">삭제</button></td></tr>`).join('')}</table></div>`;}
 
 /* ---------- 회사 식비 체크 ---------- */
 /* 추천: 평일 식비 중 (1) 같은 날~이틀 뒤에 동료 카카오페이 환급이 있거나 (2) 거래처에 점심·회식·팀 이 들어간 것 */
@@ -1965,7 +1997,7 @@ setInterval(()=>{presBeat();},60000);document.addEventListener('visibilitychange
 
 /* ---------- 전체 그리기 ---------- */
 function renderAll(){$('#emptyBox').style.display=(live(D.entries).length||live(D.loans).length)?'none':'';fillSelects();const on=($('section.on')||{}).id;
-  if(on==='entry'){renderList();renderWork();}if(on==='summary')renderSummary();if(on==='recurring')renderRec();if(on==='loans')renderLoans();if(on==='tax')renderTax();if(on==='strategy')renderStrategy();if(on==='balance')renderBal();if(on==='events')renderEvents();if(on==='pay')renderPay();if(on==='settings'){renderSettings();renderPwBox();fillJs();}}
+  if(on==='entry'){renderList();renderWork();}if(on==='summary')renderSummary();if(on==='recurring')renderRec();if(on==='loans')renderLoans();if(on==='tax')renderTax();if(on==='strategy')renderStrategy();if(on==='balance')renderBal();if(on==='events')renderEvents();if(on==='refund')renderRf();if(on==='pay')renderPay();if(on==='settings'){renderSettings();renderPwBox();fillJs();}}
 load();
 fE.date.value=today();$('#listQ').value='';setTimeout(()=>{if($('#listQ').value){$('#listQ').value='';renderList();}},800);$('#listMonth').value=(me()?cycleMonth(today(),me()):thisYM());$('#sumMonth').value=thisYM();$('#recMonth').value=thisYM();$('#taxYear').value=new Date().getFullYear();
 fillSelects();toggleKind();loanTypeUI();renderAll();
