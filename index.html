@@ -184,17 +184,6 @@ dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%
     <div id="preList" class="mute" style="margin-top:8px"></div>
   </div>
   <div class="card">
-    <h2>전세금 · 우리돈</h2>
-    <div class="grid">
-      <label style="grid-column:1/-1">전세 보증금 (한 줄에 하나: <b>YYYY-MM 금액</b>, 그 달부터 적용)<textarea id="jsDeposit" rows="2" placeholder="2026-01 261000000"></textarea></label>
-      <label>우리돈 기준월<input type="month" id="jsAsOf"></label>
-      <label>기준월까지 모은 우리돈(원)<input id="jsStart" inputmode="numeric"></label>
-      <label style="grid-column:1/-1">보증금 마련 적금 등 추가 저축 (한 줄에 하나: <b>YYYY-MM 금액</b>)<textarea id="jsSave" rows="2" placeholder="2027-05 500000"></textarea></label>
-    </div>
-    <button style="margin-top:8px" id="btnJsSave">저장</button>
-    <p class="mute">우리돈 = 기준월까지 모은 금액 + 이후 "전세금 우리돈에 넣기"로 표시한 대출의 원금 상환액 + 추가 저축. 엑셀 AY·AZ열과 같은 방식입니다.</p>
-  </div>
-  <div class="card">
     <div class="row" style="margin-bottom:8px"><h2 style="margin:0;flex:1">월별 상환 계획 (합계)</h2>
       <label>보기<select id="loanView"><option value="all">전체 합계</option></select></label></div>
     <div class="scroll"><table id="tSched"></table></div>
@@ -305,6 +294,18 @@ dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%
       <label class="row" style="flex-direction:row;align-items:center">JSON 가져오기(덮어쓰기)<input type="file" id="fileImport" accept=".json,application/json" style="width:auto"></label>
       <button id="btnReset" class="del">이 기기 데이터 모두 지우기</button>
     </div>
+  </div>
+  <div class="card">
+    <h2>전세금 · 우리돈 설정 (평소엔 안 바꿔도 됨)</h2>
+    <p class="mute" style="margin-top:0">대출 탭 "대출 전체 정리" 표 오른쪽 보증금·우리돈·비율 열을 계산하는 값입니다. 보증금이 바뀌었을 때만 고치면 됩니다.</p>
+    <div class="grid">
+      <label style="grid-column:1/-1">전세 보증금 (한 줄에 하나: <b>YYYY-MM 금액</b>, 그 달부터 적용)<textarea id="jsDeposit" rows="2" placeholder="2026-01 261000000"></textarea></label>
+      <label>우리돈 기준월<input type="month" id="jsAsOf"></label>
+      <label>기준월까지 모은 우리돈(원)<input id="jsStart" inputmode="numeric"></label>
+      <label style="grid-column:1/-1">보증금 마련 적금 등 추가 저축 (한 줄에 하나: <b>YYYY-MM 금액</b>)<textarea id="jsSave" rows="2" placeholder="2027-05 500000"></textarea></label>
+    </div>
+    <button style="margin-top:8px" id="btnJsSave">저장</button>
+    <p class="mute">우리돈 = 기준월까지 모은 금액 + 이후 "전세금 우리돈에 넣기"로 표시한 대출의 원금 상환액 + 추가 저축. 엑셀 AY·AZ열과 같은 방식입니다.</p>
   </div>
 </section>
 </main>
@@ -607,9 +608,9 @@ function renderPre(){const s=$('#preLoan'),v=s.value;s.innerHTML=live(D.loans).m
   $('#preList').innerHTML=rows.length?'넣은 중도상환: '+rows.join(' / ')+' <span>(고치거나 지우려면 대출 목록의 "수정" → 중도·추가 상환 칸)</span>':'';}
 function jsCfg(){return D.settings.jeonse=D.settings.jeonse||{deposit:[],asOf:'',start:0,save:[]};}
 $('#btnJsSave').onclick=()=>{const j=jsCfg();j.deposit=parsePairs($('#jsDeposit').value);j.asOf=$('#jsAsOf').value;j.start=num($('#jsStart').value);j.save=parsePairs($('#jsSave').value);touchS();};
+function fillJs(){const j=jsCfg();$('#jsDeposit').value=(j.deposit||[]).map(x=>x.month+' '+x.amount).join('\n');$('#jsAsOf').value=j.asOf||'';$('#jsStart').value=j.start||'';$('#jsSave').value=(j.save||[]).map(x=>x.month+' '+x.amount).join('\n');}
 function renderAllLoans(){
   const ls=live(D.loans),j=jsCfg();
-  $('#jsDeposit').value=(j.deposit||[]).map(x=>x.month+' '+x.amount).join('\n');$('#jsAsOf').value=j.asOf||'';$('#jsStart').value=j.start||'';$('#jsSave').value=(j.save||[]).map(x=>x.month+' '+x.amount).join('\n');
   const sch=ls.map(l=>{const m={};(l.history||[]).forEach(r=>{if(r.month<=l.asOf)m[r.month]={...r,total:r.principal+r.interest,past:true};});schedule(l).forEach(r=>m[r.month]=r);return m;});
   const first=ls.map(l=>l.asOf).filter(Boolean).sort()[0];if(!first){$('#tAll').innerHTML='<tr><td class="mute">대출이 없습니다</td></tr>';return;}
   const span=+$('#allSpan').value;const allMonths=new Set();sch.forEach(s=>Object.keys(s).forEach(k=>allMonths.add(k)));
@@ -775,7 +776,7 @@ $('#btnLogout').onclick=()=>{if(!confirm('로그아웃할까요? 이 기기에 �
 
 /* ---------- 전체 그리기 ---------- */
 function renderAll(){$('#emptyBox').style.display=(live(D.entries).length||live(D.loans).length)?'none':'';fillSelects();const on=($('section.on')||{}).id;
-  if(on==='entry')renderList();if(on==='summary')renderSummary();if(on==='recurring')renderRec();if(on==='loans')renderLoans();if(on==='tax')renderTax();if(on==='settings'){renderSettings();renderPwBox();}}
+  if(on==='entry')renderList();if(on==='summary')renderSummary();if(on==='recurring')renderRec();if(on==='loans')renderLoans();if(on==='tax')renderTax();if(on==='settings'){renderSettings();renderPwBox();fillJs();}}
 load();
 fE.date.value=today();$('#listMonth').value=thisYM();$('#sumMonth').value=thisYM();$('#recMonth').value=thisYM();$('#taxYear').value=new Date().getFullYear();
 fillSelects();toggleKind();loanTypeUI();renderAll();
