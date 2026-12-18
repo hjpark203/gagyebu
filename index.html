@@ -131,6 +131,7 @@ dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%
   <div class="card row">
     <label>월<input type="month" id="sumMonth" autocomplete="off"></label>
     <label>누구<select id="sumPerson"><option value="">부부 합산</option></select></label>
+    <label id="sumBasisL">합산 기준<select id="sumBasis" style="width:auto"><option value="sum">각자 정산 기간 더하기</option><option value="cal">달력 (1일~말일)</option></select></label>
     <label style="flex-direction:row;align-items:center;gap:6px;font-size:13px;color:var(--ink)"><input type="checkbox" id="sumExcl" style="width:auto"> 대출 원금·이체 빼고 보기 (이자는 남김)</label>
     <span class="mute" id="sumRange"></span>
   </div>
@@ -457,6 +458,7 @@ function renderList(){
 
 /* ---------- 월 요약 ---------- */
 ['#sumMonth','#sumPerson'].forEach(s=>$(s).addEventListener('input',renderSummary));
+$('#sumBasis').addEventListener('change',()=>{SUMBASIS=$('#sumBasis').value;try{localStorage.setItem('gagyebu-sumbasis',SUMBASIS);}catch(e){}renderSummary();});
 let EXCL=false;try{EXCL=localStorage.getItem('gagyebu-excl')==='1';}catch(e){}
 $('#sumExcl').checked=$('#sumExcl2').checked=EXCL;
 ['#sumExcl','#sumExcl2'].forEach(id=>$(id).addEventListener('change',ev=>{EXCL=ev.target.checked;$('#sumExcl').checked=$('#sumExcl2').checked=EXCL;try{localStorage.setItem('gagyebu-excl',EXCL?'1':'0');}catch(e){}renderSummary();}));
@@ -466,7 +468,8 @@ const keepPart=x=>{if(x.kind!=='out')return x.part;if(/이체|송금/.test(x.ven
   if(typeof x.interest==='number')return Math.min(x.part,x.interest);return /이자/.test(x.vendor||'')?x.part:0;};
 const isMove=x=>keepPart(x)<x.part;
 /* 부부 합산은 달력 기준(1일~말일), 한 사람만 볼 때는 그 사람 정산 기간 */
-const monthKey=(x,pid)=>pid==='*'?ym(x.date):x.cm;
+let SUMBASIS='sum';try{SUMBASIS=localStorage.getItem('gagyebu-sumbasis')||'sum';}catch(e){}
+const monthKey=(x,pid)=>(pid==='*'&&SUMBASIS==='cal')?ym(x.date):x.cm;
 function monthStats(month,pid){
   const ps=pieces().filter(x=>monthKey(x,pid)===month&&(pid===''||x.person===pid||(pid==='*')));
   const s={in:0,out:0,fixed:0,flex:0,cat:{},method:{},moved:0};
@@ -479,7 +482,8 @@ function monthStats(month,pid){
 function renderSummary(){
   const m=$('#sumMonth').value||thisYM(),p=$('#sumPerson').value;
   const s=monthStats(m,p===''?'*':p);
-  $('#sumRange').textContent=p?(()=>{const [a,b]=cycleRange(m,p);return `${pName(p)} 정산 기간: ${a} ~ ${b}`})():`부부 합산은 달력 기준: ${m}-01 ~ ${m}-${String(lastDay(+m.slice(0,4),+m.slice(5))).padStart(2,'0')} (한 사람씩 보면 각자 정산 기간)`;
+  $('#sumBasis').value=SUMBASIS;$('#sumBasisL').style.display=p?'none':'';
+  $('#sumRange').textContent=(!p&&SUMBASIS==='sum')?D.settings.people.map(x=>{const [a,b]=cycleRange(m,x.id);return `${pName(x.id)} ${a.slice(5)}~${b.slice(5)}`}).join(' + ')+' (각자 정산 기간)':p?(()=>{const [a,b]=cycleRange(m,p);return `${pName(p)} 정산 기간: ${a} ~ ${b}`})():`부부 합산은 달력 기준: ${m}-01 ~ ${m}-${String(lastDay(+m.slice(0,4),+m.slice(5))).padStart(2,'0')} (한 사람씩 보면 각자 정산 기간)`;
   $('#sumKpis').innerHTML=[['수입',s.in,'in'],['지출 합계',s.out,'out'],['고정 지출',s.fixed,''],['유동 지출',s.flex,''],['남은 돈 (수입−지출)',s.in-s.out,s.in-s.out>=0?'in':'out']].concat(EXCL?[['빼고 본 대출·이체',s.moved,'']]:[])
     .map(([l,v,c])=>`<div class="kpi"><div class="l">${l}</div><div class="v ${c}">${won(v)}</div></div>`).join('');
   const cats=Object.entries(s.cat).sort((a,b)=>(b[1].fixed+b[1].flex)-(a[1].fixed+a[1].flex));
