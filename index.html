@@ -527,7 +527,7 @@ const now=()=>new Date().toISOString();
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 function defaultData(){
   return {version:1,
-    settings:{updatedAt:now(),
+    settings:{updatedAt:'',
       people:[{id:'hj',name:'형주',cycleStart:14},{id:'hy',name:'형윤',cycleStart:5}],
       categories:['식비','생활','교통','컨텐츠','문화','보험','대출','경조사','의료','미용','통신비','쇼핑','건강','파주','기타','수입'],
       excludedCats:['통신비','보험','대출'],
@@ -602,7 +602,10 @@ function fillSelects(){
    if(add.length){add.forEach(n=>D.settings.payMethods.push({name:n,type:'none',owner:''}));saveLocal();}}
   $$('.selMethod').forEach(s=>{const v=s.value;const f=s.form;const pid=f&&f.person?f.person.value:'';
     const ms=D.settings.payMethods.filter(m=>!m.owner||!pid||m.owner===pid);
-    s.innerHTML=ms.map(m=>`<option value="${esc(m.name)}">${esc(m.name)}${m.type!=='none'?' ('+({credit:'신용',check:'체크',cashReceipt:'현금영수증'}[m.type])+')':''} · ${m.owner?esc(pName(m.owner)):(pid?esc(pName(pid)):'공용')}</option>`).join('');if(v&&[...s.options].some(o=>o.value===v))s.value=v;});
+    const opt=m=>`<option value="${esc(m.name)}">${esc(m.name)}${m.type!=='none'&&!/현금영수증/.test(m.name)?' ('+({credit:'신용',check:'체크',cashReceipt:'현금영수증'}[m.type])+')':''} · ${m.owner?esc(pName(m.owner)):(pid?esc(pName(pid)):(m.bill&&D.settings.people.every(pp=>m.bill[pp.id])?'각자':'공용'))}</option>`;
+    const grp=(l,a)=>a.length?`<optgroup label="${esc(l)}">${a.map(opt).join('')}</optgroup>`:'';
+    s.innerHTML=pid?grp(pName(pid)+' 카드·계좌',ms.filter(m=>m.owner===pid||(m.bill&&m.bill[pid])))+grp('같이 쓰는 수단',ms.filter(m=>!m.owner&&!(m.bill&&m.bill[pid])))
+      :D.settings.people.map(pp=>grp(pp.name+' 카드',ms.filter(m=>m.owner===pp.id))).join('')+grp('같이 쓰는 수단',ms.filter(m=>!m.owner));if(v&&[...s.options].some(o=>o.value===v))s.value=v;});
   $('#newMethodType').innerHTML=Object.entries(METHOD_TYPES).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
   const lv=$('#loanView'),lvv=lv.value;lv.innerHTML='<option value="all">전체 합계</option>'+D.settings.people.map(p=>`<option value="p:${esc(p.id)}">${esc(p.name)} 합계</option>`).join('')+live(D.loans).map(l=>`<option value="${esc(l.id)}">${esc(l.name)}</option>`).join('');lv.value=[...lv.options].some(o=>o.value===lvv)?lvv:'all';
 }
@@ -1083,9 +1086,17 @@ async function ghPut(g,data,sha){
   if(!r.ok)throw new Error('저장 실패 '+r.status+(r.status===403?' (토큰 쓰기 권한 확인)':''));return true;}
 /* 두 사람이 따로 고친 내용을 id 기준으로 합치기 (나중에 고친 쪽이 이김) */
 function mergeArr(a=[],b=[]){const m=new Map();for(const x of [...a,...b]){const o=m.get(x.id);if(!o||(x.updatedAt||'')>(o.updatedAt||''))m.set(x.id,x);}return [...m.values()];}
+/* 설정 병합: 새 쪽 값을 쓰되, 새 쪽에 없는 필드·항목(카드 주인, 결제일, 비과세 등)은 다른 쪽에서 채움 → 오래된/빈 기기가 설정을 지우지 못하게 */
+function fillDeep(n,o){if(n===undefined||n===null)return o;if(o===undefined||o===null)return n;
+  if(Array.isArray(n)&&Array.isArray(o)){const key=x=>x&&typeof x==='object'?(x.id??x.name??null):null;
+    if(n.every(x=>key(x)!=null)&&o.every(x=>key(x)!=null)){const out=n.map(x=>{const y=o.find(z=>key(z)===key(x));return y?fillDeep(x,y):x;});for(const y of o)if(!n.some(x=>key(x)===key(y)))out.push(y);return out;}
+    return n.length?n:o;}
+  if(typeof n==='object'&&typeof o==='object'){const out={...n};for(const k in o){out[k]=k in n?((n[k]===''&&o[k])?o[k]:fillDeep(n[k],o[k])):o[k];}
+    if(n.type==='none'&&o.type&&o.type!=='none'&&'name' in n)out.type=o.type;return out;}
+  return n;}
 function merge(local,remote){if(!remote)return local;const out={};
   for(const k of new Set([...Object.keys(local||{}),...Object.keys(remote||{})])){const a=local[k],b=remote[k];
-    if(k==='settings')out[k]=(b&&(b.updatedAt||'')>((a||{}).updatedAt||''))?{...a,...b}:{...b,...a};
+    if(k==='settings'){const bNew=b&&(b.updatedAt||'')>((a||{}).updatedAt||'');out[k]=bNew?fillDeep(b,a):fillDeep(a,b);}
     else if(Array.isArray(a)||Array.isArray(b))out[k]=mergeArr(a||[],b||[]);
     else out[k]=a!==undefined?a:b;}
   out.version=1;return out;}
