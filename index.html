@@ -69,6 +69,23 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 #tAll .hc{background:#f4f8f6!important}
 #tAll td.hx{background:#dcefe7!important;color:var(--ink)!important;font-weight:650;box-shadow:inset 0 0 0 1px var(--acc)}
 #tAll th.hc{color:var(--acc)!important}
+
+.pet{position:absolute;left:0;top:0;width:56px;height:52px;z-index:25;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;will-change:transform}
+.pet.drag{cursor:grabbing}.pet svg{width:100%;height:100%;overflow:visible;display:block}
+.pet .z{position:absolute;right:-4px;top:-14px;font:700 12px sans-serif;color:#8a8f97;display:none}.pet.sleep .z{display:block;animation:zz 2s infinite}
+@keyframes zz{0%{opacity:0;transform:translate(0,4px)}50%{opacity:1}100%{opacity:0;transform:translate(6px,-8px)}}
+.pet .eo{display:block}.pet .ec{display:none}.pet.sleep .eo,.pet.blink .eo{display:none}.pet.sleep .ec,.pet.blink .ec{display:block}
+.pet .lg{transform-box:fill-box;transform-origin:50% 0}.pet.walk .l1,.pet.climb .l1{animation:step .32s infinite alternate}.pet.walk .l2,.pet.climb .l2{animation:step .32s infinite alternate-reverse}
+@keyframes step{from{transform:rotate(-22deg)}to{transform:rotate(22deg)}}
+.pet.air .lg{transform:rotate(35deg)}.pet .tl{transform-box:fill-box;transform-origin:0% 100%;animation:wag 1.4s infinite ease-in-out}.pet.happy .tl{animation-duration:.3s}
+@keyframes wag{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(14deg)}}
+#chatBtn.blinking{animation:cblink 1s infinite}
+@keyframes cblink{0%,100%{background:var(--acc);box-shadow:0 0 0 0 rgba(47,111,94,.6)}50%{background:#e2574c;border-color:#e2574c;box-shadow:0 0 0 6px rgba(226,87,76,.25)}}
+.pres{font-size:12px;border-radius:12px;padding:2px 8px;background:#f1f0ec;color:var(--mute);white-space:nowrap}.pres.on{background:#e3f4ea;color:#1f7a4c;font-weight:600}.pres i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#bbb;margin-right:4px;vertical-align:1px}.pres.on i{background:#2bb36a;animation:pdot 1.6s infinite}
+@keyframes pdot{50%{opacity:.35}}
+.pet .bub{pointer-events:none;position:absolute;left:50%;top:-30px;transform:translateX(-50%) scaleX(var(--fx,1));background:#fff;border:1.5px solid #2b2f36;border-radius:12px;padding:2px 8px;font:700 12px sans-serif;color:#2b2f36;white-space:nowrap;display:none}
+.pet .bub:after{content:'';position:absolute;left:50%;bottom:-6px;margin-left:-5px;border:5px solid transparent;border-top-color:#2b2f36;border-bottom:0}
+.pet.alert .bub{display:block;animation:bob .5s infinite alternate}@keyframes bob{to{margin-top:-3px}}
 dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%}
 </style>
 </head>
@@ -79,7 +96,7 @@ dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%
   <form id="chatForm" style="display:flex;gap:6px;padding:8px;border-top:1px solid var(--line)"><input id="chatInput" autocomplete="off" placeholder="메시지 (Enter로 보내기)" style="flex:1"><button class="pri" type="submit">보내기</button></form>
 </div>
 <header>
-  <div class="top"><h1>우리집 가계부</h1><button id="chatBtn" class="sm" title="형주·형윤 채팅" style="background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600">채팅 <span id="chatBadge" style="display:none;background:var(--red);border-radius:10px;padding:0 6px;margin-left:2px"></span></button><span id="sync">로컬 저장</span><button class="sm" id="btnSync" title="GitHub와 동기화">동기화</button><button class="sm" id="btnLogout" style="display:none">로그아웃</button></div>
+  <div class="top"><h1>우리집 가계부</h1><button id="chatBtn" class="sm" title="형주·형윤 채팅" style="background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600">채팅 <span id="chatBadge" style="display:none;background:var(--red);border-radius:10px;padding:0 6px;margin-left:2px"></span></button><span id="presence" style="display:flex;gap:6px;align-items:center"></span><span id="sync">로컬 저장</span><button class="sm" id="btnSync" title="GitHub와 동기화">동기화</button><button class="sm" id="btnPets" title="강아지·고양이 보이기/숨기기">펫</button><button class="sm" id="btnLogout" style="display:none">로그아웃</button></div>
   <nav id="tabs">
     <button data-t="entry" class="on">입력·내역</button>
     <button data-t="summary">월 요약</button>
@@ -881,9 +898,12 @@ async function ghPut(g,data,sha){
   if(!r.ok)throw new Error('저장 실패 '+r.status+(r.status===403?' (토큰 쓰기 권한 확인)':''));return true;}
 /* 두 사람이 따로 고친 내용을 id 기준으로 합치기 (나중에 고친 쪽이 이김) */
 function mergeArr(a=[],b=[]){const m=new Map();for(const x of [...a,...b]){const o=m.get(x.id);if(!o||(x.updatedAt||'')>(o.updatedAt||''))m.set(x.id,x);}return [...m.values()];}
-function merge(local,remote){if(!remote)return local;
-  return {version:1,settings:(remote.settings.updatedAt||'')>(local.settings.updatedAt||'')?{...local.settings,...remote.settings}:{...remote.settings,...local.settings},
-    entries:mergeArr(local.entries,remote.entries),payslips:mergeArr(local.payslips,remote.payslips),notes:mergeArr(local.notes,remote.notes),recurring:mergeArr(local.recurring,remote.recurring),loans:mergeArr(local.loans,remote.loans)};}
+function merge(local,remote){if(!remote)return local;const out={};
+  for(const k of new Set([...Object.keys(local||{}),...Object.keys(remote||{})])){const a=local[k],b=remote[k];
+    if(k==='settings')out[k]=(b&&(b.updatedAt||'')>((a||{}).updatedAt||''))?{...a,...b}:{...b,...a};
+    else if(Array.isArray(a)||Array.isArray(b))out[k]=mergeArr(a||[],b||[]);
+    else out[k]=a!==undefined?a:b;}
+  out.version=1;return out;}
 let busy=false,pushTimer=null;
 async function sync(){const g=ghCfg();if(!g.token||!g.owner||!g.repo){setSync('로컬 저장 (동기화 꺼짐)');return;}
   if(busy)return;busy=true;setSync('동기화 중…');
@@ -937,7 +957,7 @@ function afterLogin(){const g=ghCfg();$('#btnLogout').style.display=(g.user&&KEY
   if(g.user){for(const sel of ['#fEntry [name=person]','#fRec [name=person]','#fLoan [name=person]','#sumPerson','#listPerson'])if([...$(sel).options].some(o=>o.value===g.user))$(sel).value=g.user;
     const lv=$('#loanView');if([...lv.options].some(o=>o.value==='p:'+g.user))lv.value='p:'+g.user;fillSelects();}
   renderAll();}
-function setDeviceUser(id){const g=ghCfg();g.user=id;try{(sessionStorage.getItem(LS_GH)?sessionStorage:localStorage).setItem(LS_GH,JSON.stringify(g));}catch(e){}$('#whoBox').style.display='none';afterLogin();}
+function setDeviceUser(id){setTimeout(()=>{presBeat();presTick();},500);const g=ghCfg();g.user=id;try{(sessionStorage.getItem(LS_GH)?sessionStorage:localStorage).setItem(LS_GH,JSON.stringify(g));}catch(e){}$('#whoBox').style.display='none';afterLogin();}
 function askWho(){$('#whoBtns').innerHTML=D.settings.people.map(p=>`<button class="pri" style="min-width:100px;font-size:16px;padding:10px" onclick="setDeviceUser('${esc(p.id)}')">${esc(p.name)}</button>`).join('');$('#whoBox').style.display='';}
 const me=()=>ghCfg().user||'';
 $('#btnLogout').onclick=()=>{if(!confirm('로그아웃할까요? 이 기기에 저장된 가계부 사본도 지웁니다.'))return;
@@ -963,7 +983,8 @@ function renderChat(){const L=$('#chatList');const atBottom=L.scrollHeight-L.scr
   if(atBottom||chatOpen)L.scrollTop=L.scrollHeight;
   const unread=CHAT.msgs.filter(m=>m.from!==me()&&m.at>lastSeen()).length;
   if(chatOpen&&CHAT.msgs.length){try{localStorage.setItem('gagyebu-chat-seen',CHAT.msgs[CHAT.msgs.length-1].at);}catch(e){}}
-  const b=$('#chatBadge');const u=chatOpen?0:unread;b.style.display=u?'':'none';b.textContent=u;document.title=(u?`(${u}) `:'')+'우리집 가계부';}
+  const b=$('#chatBadge');const u=chatOpen?0:unread;b.style.display=u?'':'none';b.textContent=u;$('#chatBtn').classList.toggle('blinking',!!u);
+  if(u>(window.__lastUnread||0)&&window.petsAlert){const lm=CHAT.msgs.filter(m=>m.from!==me()).pop();petsAlert($('#chatBtn'),(lm?pName(lm.from)+' ':'')+'채팅 왔어!');}window.__lastUnread=u;document.title=(u?`(${u}) `:'')+'우리집 가계부';}
 async function chatTick(){clearTimeout(chatTimer);if(!document.hidden&&ghCfg().token){try{const ch=await chatPull();if(ch||chatOpen)renderChat();$('#chatState').textContent='';}catch(e){$('#chatState').textContent='연결 오류';}}
   chatTimer=setTimeout(chatTick,chatOpen?5000:20000);}
 $('#chatBtn').onclick=()=>{chatOpen=!chatOpen;$('#chatBox').style.display=chatOpen?'flex':'none';if(chatOpen){if(!me()){askWho();}renderChat();$('#chatInput').focus();chatTick();}};
@@ -971,6 +992,114 @@ $('#chatClose').onclick=()=>{chatOpen=false;$('#chatBox').style.display='none';r
 $('#chatForm').addEventListener('submit',async ev=>{ev.preventDefault();const t=$('#chatInput').value.trim();if(!t)return;if(!me()){askWho();return;}
   $('#chatInput').value='';$('#chatState').textContent='보내는 중…';try{await chatSend(t);$('#chatState').textContent='';}catch(e){$('#chatState').textContent='못 보냄';$('#chatInput').value=t;}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)chatTick();});
+
+/* ---------- 접속 표시: 데이터 저장소 presence.json에 1분마다 '나 여기 있음' 시각을 남기고, 2분 반 안에 남긴 사람을 접속 중으로 봄 ---------- */
+let PRES={},presSha=null,presEtag=null,presTimer=null;const wasOn={};
+const presUrl=g=>`https://api.github.com/repos/${encodeURIComponent(g.owner)}/${encodeURIComponent(g.repo)}/contents/presence.json`;
+async function presPull(force){const g=ghCfg();if(!g.token||!g.owner)return;const h={Authorization:'Bearer '+g.token,Accept:'application/vnd.github+json'};if(presEtag&&!force)h['If-None-Match']=presEtag;
+  const r=await fetch(presUrl(g)+'?ref='+encodeURIComponent(g.branch||'main'),{headers:h,cache:'no-store'});if(r.status===304)return;if(r.status===404){presSha=null;PRES={};return;}if(!r.ok)return;
+  presEtag=r.headers.get('ETag');const j=await r.json();presSha=j.sha;try{PRES=JSON.parse(b64dec(j.content||''))||{};}catch(e){PRES={};}}
+async function presBeat(){const g=ghCfg();if(!g.token||!me()||document.hidden)return;
+  for(let t=0;t<3;t++){await presPull(true);const next={...PRES,[me()]:{at:new Date().toISOString()}};
+    const r=await fetch(presUrl(g),{method:'PUT',headers:{Authorization:'Bearer '+g.token,Accept:'application/vnd.github+json','Content-Type':'application/json'},body:JSON.stringify({message:'접속',content:b64enc(JSON.stringify(next)),branch:g.branch||'main',...(presSha?{sha:presSha}:{})})});
+    if(r.ok){PRES=next;presEtag=null;break;}if(r.status!==409&&r.status!==422)break;}renderPresence();}
+function renderPresence(){const now=Date.now();$('#presence').innerHTML=D.settings.people.map(p=>{const at=PRES[p.id]&&Date.parse(PRES[p.id].at);const on=(p.id===me()&&!document.hidden)||(at&&now-at<150000);
+    if(p.id!==me()&&on&&wasOn[p.id]===false&&window.petsAlert)petsAlert($('#presence'),p.name+' 왔다!');if(p.id!==me())wasOn[p.id]=!!on;
+    const ago=at?Math.round((now-at)/60000):null;return `<span class="pres${on?' on':''}" title="${at?new Date(at).toLocaleString('ko-KR'):'기록 없음'}"><i></i>${esc(p.name)}${p.id===me()?' (나)':''}${on?' 접속 중':ago!=null?` · ${ago<60?ago+'분':Math.round(ago/60)+'시간'} 전`:''}</span>`;}).join('');}
+async function presTick(){clearTimeout(presTimer);if(!document.hidden){try{await presPull();}catch(e){}renderPresence();}presTimer=setTimeout(presTick,20000);}
+setInterval(()=>{presBeat();},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){presBeat();presTick();}});
+
+/* ---------- 강아지·고양이: 박스 윗면을 발판으로, 박스 옆면은 벽으로. 끌어서 던질 수 있음 ---------- */
+(function(){
+  const DOG=`<svg viewBox="0 0 64 56"><g class="tl"><path d="M50 30 q10 -6 9 -14" stroke="#c8925a" stroke-width="5" fill="none" stroke-linecap="round"/></g>
+    <g class="lg l1"><rect x="18" y="40" width="7" height="13" rx="3.5" fill="#c8925a"/></g><g class="lg l2"><rect x="41" y="40" width="7" height="13" rx="3.5" fill="#b9814b"/></g>
+    <ellipse cx="34" cy="36" rx="19" ry="12" fill="#e0ad73"/><ellipse cx="34" cy="40" rx="11" ry="6" fill="#f6e3c8"/>
+    <g class="lg l2"><rect x="24" y="41" width="7" height="12" rx="3.5" fill="#e0ad73"/></g><g class="lg l1"><rect x="37" y="41" width="7" height="12" rx="3.5" fill="#d29d63"/></g>
+    <circle cx="17" cy="24" r="13" fill="#e0ad73"/><ellipse cx="7" cy="25" rx="5" ry="10" fill="#8f5a2e" transform="rotate(15 7 25)"/><ellipse cx="27" cy="22" rx="5" ry="9" fill="#8f5a2e" transform="rotate(-25 27 22)"/>
+    <ellipse cx="13" cy="30" rx="7" ry="5" fill="#f6e3c8"/><ellipse cx="10" cy="28" rx="2.6" ry="2" fill="#2b2b2b"/>
+    <g class="eo"><circle cx="13" cy="21" r="2.1" fill="#2b2b2b"/><circle cx="21" cy="21" r="2.1" fill="#2b2b2b"/><circle cx="13.7" cy="20.3" r=".7" fill="#fff"/><circle cx="21.7" cy="20.3" r=".7" fill="#fff"/></g>
+    <g class="ec"><path d="M11 21 q2 2 4 0 M19 21 q2 2 4 0" stroke="#2b2b2b" stroke-width="1.4" fill="none"/></g>
+    <path d="M12 33 q2 2 4 0" stroke="#2b2b2b" stroke-width="1.2" fill="none"/><ellipse cx="8" cy="27" rx="2" ry="1.2" fill="#f3a3a3" opacity=".7"/><ellipse cx="24" cy="27" rx="2" ry="1.2" fill="#f3a3a3" opacity=".7"/></svg>`;
+  const CAT=`<svg viewBox="0 0 64 56"><g class="tl"><path d="M50 36 q14 -2 10 -18 q-2 -6 -6 -4" stroke="#8b929c" stroke-width="5" fill="none" stroke-linecap="round"/></g>
+    <g class="lg l1"><rect x="19" y="41" width="6" height="12" rx="3" fill="#8b929c"/></g><g class="lg l2"><rect x="41" y="41" width="6" height="12" rx="3" fill="#7d848e"/></g>
+    <ellipse cx="34" cy="37" rx="18" ry="11" fill="#a3aab4"/><path d="M28 28 q2 6 0 12 M35 27 q2 6 0 13 M42 28 q2 6 0 11" stroke="#7d848e" stroke-width="2.2" fill="none"/>
+    <g class="lg l2"><rect x="25" y="42" width="6" height="11" rx="3" fill="#a3aab4"/></g><g class="lg l1"><rect x="37" y="42" width="6" height="11" rx="3" fill="#959ca6"/></g>
+    <path d="M5 16 L8 3 L16 12 Z M29 16 L26 3 L18 12 Z" fill="#a3aab4"/><path d="M8 13 L9 7 L13 12 Z M26 13 L25 7 L21 12 Z" fill="#f2b8c0"/>
+    <ellipse cx="17" cy="23" rx="13" ry="11.5" fill="#a3aab4"/><path d="M14 13 q3 3 6 0" stroke="#7d848e" stroke-width="2" fill="none"/>
+    <g class="eo"><ellipse cx="12" cy="22" rx="2.3" ry="2.8" fill="#3d4a2a"/><ellipse cx="22" cy="22" rx="2.3" ry="2.8" fill="#3d4a2a"/><circle cx="12.8" cy="21" r=".8" fill="#fff"/><circle cx="22.8" cy="21" r=".8" fill="#fff"/></g>
+    <g class="ec"><path d="M10 22 q2 2 4 0 M20 22 q2 2 4 0" stroke="#2b2b2b" stroke-width="1.4" fill="none"/></g>
+    <path d="M17 26 l-1.6 1.6 h3.2 z" fill="#f08f9f"/><path d="M15 29 q2 2 2 0 q0 2 2 0" stroke="#2b2b2b" stroke-width="1" fill="none"/>
+    <path d="M6 26 h-6 M6 28 l-6 2 M28 26 h6 M28 28 l6 2" stroke="#6b7079" stroke-width=".8"/></svg>`;
+  const G=1900,W=56,H=52;let pets=[],plats=[],walls=[],raf=null,last=0,on=true;
+  try{on=localStorage.getItem('gagyebu-pets')!=='0';}catch(e){}
+  function scan(){plats=[];walls=[];const sy=scrollY;
+    document.querySelectorAll('section.on .card, section.on .kpi').forEach(el=>{const r=el.getBoundingClientRect();if(r.width<70||r.height<20)return;
+      if(el.closest('#chatBox,#loginBox,#whoBox'))return;
+      if(r.top<56)return;plats.push({x1:r.left+4,x2:r.right-4,y:r.top+sy,el});
+      if(el.tagName!=='HEADER'){walls.push({x:r.left,top:r.top+sy,bot:r.bottom+sy,side:-1,plat:plats[plats.length-1]});walls.push({x:r.right,top:r.top+sy,bot:r.bottom+sy,side:1,plat:plats[plats.length-1]});}});}
+  const floorY=()=>scrollY+innerHeight-2;
+  function make(kind,x){const el=document.createElement('div');el.className='pet';el.innerHTML=(kind==='dog'?DOG:CAT)+'<span class="z">z</span><span class="bub"></span>';document.body.appendChild(el);
+    const p={kind,el,x,y:scrollY+60,vx:0,vy:0,dir:Math.random()<.5?-1:1,state:'air',t:0,plat:null,wall:null,grip:kind==='cat'?.9:.62,speed:kind==='cat'?70:85,drag:null};
+    el.addEventListener('pointerdown',ev=>{ev.preventDefault();el.setPointerCapture(ev.pointerId);p.drag={ox:ev.pageX-p.x,oy:ev.pageY-p.y,lx:ev.pageX,ly:ev.pageY,lt:performance.now(),vx:0,vy:0};p.state='drag';el.classList.add('drag');});
+    el.addEventListener('pointermove',ev=>{if(!p.drag)return;const d=p.drag,t=performance.now(),dt=Math.max(1,t-d.lt)/1000;d.vx=(ev.pageX-d.lx)/dt;d.vy=(ev.pageY-d.ly)/dt;d.lx=ev.pageX;d.ly=ev.pageY;d.lt=t;p.x=ev.pageX-d.ox;p.y=ev.pageY-d.oy;});
+    const drop=()=>{if(!p.drag)return;p.vx=Math.max(-900,Math.min(900,p.drag.vx*.5));p.vy=Math.max(-900,Math.min(900,p.drag.vy*.5));p.drag=null;p.state='air';p.plat=null;el.classList.remove('drag');};
+    el.addEventListener('pointerup',drop);el.addEventListener('pointercancel',drop);
+    el.addEventListener('dblclick',()=>{p.state='happy';p.t=1.2;});
+    return p;}
+  function decide(p){const r=Math.random();p.el.classList.remove('sleep');
+    if(r<.12){p.state='sleep';p.t=4+Math.random()*6;return;}
+    if(r<.3){p.state='sit';p.t=1+Math.random()*2.5;return;}
+    if(!p.plat&&r<.5){const near=walls.filter(w=>w.top<p.y-40&&w.bot>=p.y-6&&Math.abs(w.x-p.x)<260&&!(p.x>w.plat.x1-4&&p.x<w.plat.x2+4));
+      if(near.length){const w=near[Math.floor(Math.random()*near.length)];p.wall=w;p.state='toWall';p.t=6;return;}}
+    if(r<.55){const cands=plats.filter(q=>q.y<p.y-30&&q.y>p.y-230&&Math.min(Math.abs(q.x1-p.x),Math.abs(q.x2-p.x),(p.x>q.x1&&p.x<q.x2)?0:1e9)<220);
+      if(cands.length){const q=cands[Math.floor(Math.random()*cands.length)];const tx=Math.max(q.x1+20,Math.min(q.x2-20,p.x+(Math.random()-.5)*160));const h=p.y-q.y+24;
+        const vy0=Math.sqrt(2*G*h);const tUp=vy0/G,tDown=Math.sqrt(2*24/G);p.vy=-vy0;p.vx=(tx-p.x)/(tUp+tDown);p.dir=p.vx<0?-1:1;p.state='air';p.plat=null;return;}}
+    if(r<.62){const down=plats.filter(q=>q.y>p.y+30&&q.y<scrollY+innerHeight-20&&q.x2>p.x-260&&q.x1<p.x+260);
+      if(down.length){const q=down[Math.floor(Math.random()*down.length)];const tx=Math.max(q.x1+20,Math.min(q.x2-20,p.x+(Math.random()-.5)*200));p.vy=-260;const h=q.y-p.y;const tt=(260+Math.sqrt(260*260+2*G*h))/G;p.vx=(tx-p.x)/tt;p.dir=p.vx<0?-1:1;p.state='air';p.plat=null;return;}}
+    if(r<.68){const near=walls.filter(w=>w.top<p.y-40&&w.bot>=p.y-6&&Math.abs(w.x-p.x)<160&&!(p.x>w.plat.x1-4&&p.x<w.plat.x2+4));
+      if(near.length){const w=near[0];p.wall=w;p.state='toWall';p.dir=w.x>p.x?1:-1;p.t=4;return;}}
+    p.state='walk';p.dir=Math.random()<.5?-1:1;p.t=1.5+Math.random()*3.5;}
+  function step(p,dt){const el=p.el;
+    if(p.state==='drag'){}
+    else if(p.state==='air'){const py=p.y;p.vy+=G*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.995;
+      if(p.vy>0){for(const q of plats){if(py<=q.y+1&&p.y>=q.y&&p.x>q.x1+6&&p.x<q.x2-6){p.y=q.y;p.vy=0;p.vx=0;p.plat=q;p.state='sit';p.t=.4+Math.random();break;}}
+        if(p.state==='air'&&p.y>=floorY()){p.y=floorY();p.vy=0;p.vx=0;p.plat=null;p.state='sit';p.t=.6;}}
+      if(p.x<20){p.x=20;p.vx=Math.abs(p.vx)*.5;}if(p.x>innerWidth-20){p.x=innerWidth-20;p.vx=-Math.abs(p.vx)*.5;}}
+    else if(p.state==='walk'||p.state==='toWall'){p.x+=p.dir*p.speed*dt;p.t-=dt;
+      if(p.state==='toWall'&&p.wall)p.dir=(p.wall.x+(p.wall.side===-1?-16:16))>p.x?1:-1;
+      const lo=p.plat?p.plat.x1+10:20,hi=p.plat?p.plat.x2-10:innerWidth-20;
+      if(p.state==='toWall'&&p.wall&&Math.abs(p.x-(p.wall.x+(p.wall.side===-1?-16:16)))<6){p.x=p.wall.x+(p.wall.side===-1?-16:16);p.state='climb';p.t=0;}
+      else if(p.x<lo||p.x>hi){if(p.plat&&Math.random()<.35){p.state='air';p.vx=p.dir*80;p.vy=-120;p.plat=null;}else{p.x=Math.max(lo,Math.min(hi,p.x));p.dir*=-1;}}
+      if(p.t<=0&&p.state!=='climb')decide(p);}
+    else if(p.state==='climb'){const w=p.wall;p.y-=(p.kind==='cat'?75:55)*dt;p.t+=dt;
+      if(p.t>.6){p.t=0;if(Math.random()>p.grip){p.state='air';p.vx=(w.side===-1?-90:90);p.vy=40;p.wall=null;el.classList.add('happy');setTimeout(()=>el.classList.remove('happy'),600);}}
+      if(p.state==='climb'&&p.y<=w.top+2){p.y=w.top;p.x=w.side===-1?w.plat.x1+16:w.plat.x2-16;p.plat=w.plat;p.wall=null;p.state='sit';p.t=1;}}
+    else if(p.state==='alert'){p.t-=dt;const tx=p.ax;const lo=p.plat?p.plat.x1+10:20,hi=p.plat?p.plat.x2-10:innerWidth-20;const goal=Math.max(lo,Math.min(hi,tx));
+      if(Math.abs(p.x-goal)>8){p.dir=goal>p.x?1:-1;p.x+=p.dir*p.speed*2.4*dt;el.classList.add('walk');}else{el.classList.remove('walk');p.dir=tx>p.x?1:tx<p.x?-1:p.dir;p.hop=(p.hop||0)+dt;if(p.hop>.45){p.hop=0;p.vy=-330;p.state='alertAir';}}
+      if(p.t<=0){el.classList.remove('alert');decide(p);}}
+    else if(p.state==='alertAir'){p.vy+=G*dt;p.y+=p.vy*dt;const base=p.plat?p.plat.y:floorY();if(p.y>=base){p.y=base;p.vy=0;p.state='alert';}p.t-=dt;if(p.t<=0){p.y=base;el.classList.remove('alert');decide(p);}}
+    else{p.t-=dt;if(p.state==='sleep')el.classList.add('sleep');if(p.t<=0)decide(p);
+      if(p.plat&&!plats.includes(p.plat)){const q=plats.find(q=>q.el===p.plat.el);if(q){p.plat=q;p.y=q.y;}else{p.plat=null;p.state='air';}}
+      else if(p.plat){p.y=p.plat.y;}else if(!p.drag&&p.y<floorY()-2){p.state='air';}else if(!p.plat)p.y=floorY();}
+    if(Math.random()<dt*.25&&p.state!=='sleep'){el.classList.add('blink');setTimeout(()=>el.classList.remove('blink'),140);}
+    if(p.state==='alert'||p.state==='alertAir'){el.style.setProperty('--fx',-p.dir);}
+    const moving=p.state==='walk'||p.state==='toWall'||(p.state==='alert'&&el.classList.contains('walk'));el.classList.toggle('walk',moving);if(p.state==='alertAir')el.classList.add('air');el.classList.toggle('climb',p.state==='climb');el.classList.toggle('air',p.state==='air');el.classList.toggle('happy',p.state==='happy'||el.classList.contains('happy'));
+    if(p.state==='happy'&&p.t<=0)p.state='sit';
+    const rot=p.state==='climb'?(p.wall&&p.wall.side===-1?90:-90):0;const flip=p.state==='climb'?1:p.dir;
+    el.style.transform=`translate(${p.x-W/2}px,${p.y-H}px) scaleX(${-flip}) rotate(${rot*-flip}deg)`;}
+  function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;for(const p of pets)step(p,dt);raf=requestAnimationFrame(loop);}
+  let scanT=0;const rescan=()=>{clearTimeout(scanT);scanT=setTimeout(scan,60);};
+  function start(){if(pets.length)return;scan();pets=[make('dog',innerWidth*.3),make('cat',innerWidth*.65)];last=performance.now();raf=requestAnimationFrame(loop);}
+  function stop(){cancelAnimationFrame(raf);pets.forEach(p=>p.el.remove());pets=[];}
+  addEventListener('scroll',rescan,{passive:true});addEventListener('resize',rescan);document.addEventListener('click',rescan,true);setInterval(scan,1500);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelAnimationFrame(raf);else if(pets.length){last=performance.now();raf=requestAnimationFrame(loop);}});
+  $('#btnPets').onclick=()=>{on=!on;try{localStorage.setItem('gagyebu-pets',on?'1':'0');}catch(e){}on?start():stop();$('#btnPets').style.opacity=on?1:.5;};
+  $('#btnPets').style.opacity=on?1:.5;if(on)setTimeout(start,600);
+  window.petsAlert=(target,text)=>{if(!pets.length||!target)return;const r=target.getBoundingClientRect();const ax=r.left+r.width/2;
+    pets.forEach((p,i)=>{if(p.state==='drag')return;if(p.state==='air'||p.state==='climb'){p.state='air';}else{p.state='alert';}p.ax=ax+(i?30:-30);p.t=7;p.el.classList.remove('sleep');p.el.classList.add('alert');
+      p.el.querySelector('.bub').textContent=i===0?(p.kind==='dog'?'멍! ':'냥! ')+text:(p.kind==='dog'?'멍멍! 저기 봐!':'냐앙~ 저기!');});};
+  window.__pets=()=>pets.map(p=>({k:p.kind,s:p.state,x:Math.round(p.x),y:Math.round(p.y)}));
+})();
 
 /* ---------- 전체 그리기 ---------- */
 function renderAll(){$('#emptyBox').style.display=(live(D.entries).length||live(D.loans).length)?'none':'';fillSelects();const on=($('section.on')||{}).id;
@@ -980,7 +1109,7 @@ fE.date.value=today();$('#listQ').value='';setTimeout(()=>{if($('#listQ').value)
 fillSelects();toggleKind();loanTypeUI();renderAll();
 (async()=>{KEYS=await loadKeys();const g=ghCfg();
   if(KEYS&&!g.token){showLogin();return;}
-  afterLogin();if(g.token){if(!g.user)askWho();sync();setTimeout(chatTick,1500);}else setSync('로컬 저장 (동기화 꺼짐)');})();
+  afterLogin();if(g.token){if(!g.user)askWho();sync();setTimeout(chatTick,1500);setTimeout(()=>{presBeat();presTick();},2500);}else setSync('로컬 저장 (동기화 꺼짐)');})();
 </script>
 </body>
 </html>
