@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>우리집 가계부</title>
+<style>
+:root{--bg:#f6f5f2;--card:#fff;--ink:#22252b;--mute:#6b7079;--line:#e3e1dc;--acc:#2f6f5e;--acc2:#e8f1ee;--red:#b4453a;--blue:#2d5f9a;--warn:#fff6e0}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic",sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
+header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line)}
+.top{display:flex;align-items:center;gap:10px;padding:10px 16px;max-width:1100px;margin:0 auto}
+.top h1{font-size:17px;margin:0;flex:1}
+#sync{font-size:12px;color:var(--mute)}
+nav{display:flex;gap:2px;overflow-x:auto;max-width:1100px;margin:0 auto;padding:0 10px}
+nav button{border:0;background:none;padding:10px 12px;font-size:14px;color:var(--mute);border-bottom:2px solid transparent;cursor:pointer;white-space:nowrap}
+nav button.on{color:var(--acc);border-color:var(--acc);font-weight:600}
+main{max-width:1100px;margin:0 auto;padding:16px}
+section{display:none}section.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px}
+.card h2{font-size:15px;margin:0 0 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+label{display:flex;flex-direction:column;font-size:12px;color:var(--mute);gap:3px}
+input,select,textarea{font:inherit;font-size:14px;padding:7px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink);width:100%}
+button{font:inherit;font-size:14px;padding:7px 12px;border:1px solid var(--line);border-radius:6px;background:#fff;cursor:pointer;color:var(--ink)}
+button.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+button.sm{padding:3px 8px;font-size:12px}
+button.del{color:var(--red)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{color:var(--mute);font-weight:500;background:#faf9f7;position:sticky;top:0}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.scroll{overflow:auto;max-height:520px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
+.kpi .l{font-size:12px;color:var(--mute)}.kpi .v{font-size:20px;font-weight:650;margin-top:4px;font-variant-numeric:tabular-nums}
+.in{color:var(--blue)}.out{color:var(--red)}
+.mute{color:var(--mute);font-size:12px}
+.bar{height:8px;background:var(--acc2);border-radius:4px;overflow:hidden;min-width:60px}.bar i{display:block;height:100%;background:var(--acc)}
+.tag{display:inline-block;font-size:11px;padding:1px 6px;border-radius:9px;background:var(--acc2);color:var(--acc)}
+.note{background:var(--warn);border:1px solid #f0dfb0;border-radius:8px;padding:10px 12px;font-size:13px;line-height:1.55}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:760px){.two{grid-template-columns:1fr}main{padding:10px}}
+dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%}
+</style>
+</head>
+<body>
+<header>
+  <div class="top"><h1>우리집 가계부</h1><span id="sync">로컬 저장</span><button class="sm" id="btnSync" title="GitHub와 동기화">동기화</button><button class="sm" id="btnLogout" style="display:none">로그아웃</button></div>
+  <nav id="tabs">
+    <button data-t="entry" class="on">입력·내역</button>
+    <button data-t="summary">월 요약</button>
+    <button data-t="recurring">정기납부</button>
+    <button data-t="loans">대출</button>
+    <button data-t="tax">연말정산</button>
+    <button data-t="settings">설정</button>
+  </nav>
+</header>
+<div id="loginBox" style="display:none;position:fixed;inset:0;z-index:20;background:var(--bg);overflow:auto">
+  <div class="card" style="max-width:360px;margin:12vh auto 0">
+    <h2 style="font-size:18px">우리집 가계부</h2>
+    <form id="fLogin" style="display:flex;flex-direction:column;gap:10px">
+      <label>누구세요?<select id="loginUser"></select></label>
+      <label>비밀번호<input type="password" id="loginPw" autocomplete="current-password" required></label>
+      <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="loginKeep" checked style="width:auto"> 이 기기에서 로그인 유지</label>
+      <button class="pri" type="submit">들어가기</button>
+      <span class="mute" id="loginMsg"></span>
+    </form>
+  </div>
+</div>
+<main>
+<div class="card note" id="emptyBox" style="display:none">
+  <b>아직 데이터가 없습니다.</b> 둘 중 하나를 해 주세요.<br>
+  ① 받은 <b>data.json</b> 파일 불러오기: <input type="file" id="fileImport2" accept=".json,application/json" style="width:auto;display:inline-block">
+  <br>② GitHub에 data.json을 올려 두었다면 <button class="sm" onclick="document.querySelector('nav button[data-t=settings]').click()">설정 → GitHub 동기화</button>에서 연결
+</div>
+
+<!-- 입력·내역 -->
+<section id="entry" class="on">
+  <div class="card">
+    <h2 id="formTitle">새 내역</h2>
+    <form id="fEntry" class="grid">
+      <label>구분<select name="kind"><option value="out">지출</option><option value="in">수입</option></select></label>
+      <label>날짜<input type="date" name="date" required></label>
+      <label>누구<select name="person" class="selPerson"></select></label>
+      <label>항목<select name="category" class="selCat"></select></label>
+      <label class="onlyOut">고정/유동<select name="fixed"><option>유동</option><option>고정</option></select></label>
+      <label>거래처·내용<input name="vendor" placeholder="예: 쿠팡, 월급"></label>
+      <label>금액(원)<input name="amount" inputmode="numeric" required placeholder="0"></label>
+      <label class="onlyOut">결제수단<select name="method" class="selMethod"></select></label>
+      <label class="onlyOut">할부(개월)<input name="installments" type="number" min="1" max="60" value="1"></label>
+      <label>비고<input name="memo"></label>
+      <div class="row" style="grid-column:1/-1"><button class="pri" type="submit">저장</button><button type="button" id="btnCancelEdit" style="display:none">취소</button><span class="mute" id="amtHint"></span></div>
+    </form>
+  </div>
+  <div class="card">
+    <div class="row" style="margin-bottom:10px">
+      <label>월(정산 기간)<input type="month" id="listMonth"></label>
+      <label>누구<select id="listPerson"><option value="">전체</option></select></label>
+      <label>항목<select id="listCat"><option value="">전체</option></select></label>
+      <label style="flex:1;min-width:140px">검색<input id="listQ" placeholder="거래처·비고"></label>
+    </div>
+    <div class="mute" id="listInfo"></div>
+    <div class="scroll"><table id="tList"></table></div>
+  </div>
+</section>
+
+<!-- 월 요약 -->
+<section id="summary">
+  <div class="card row">
+    <label>월<input type="month" id="sumMonth"></label>
+    <label>누구<select id="sumPerson"><option value="">부부 합산</option></select></label>
+    <span class="mute" id="sumRange"></span>
+  </div>
+  <div class="kpis" id="sumKpis"></div>
+  <div class="two" style="margin-top:14px">
+    <div class="card"><h2>항목별 지출</h2><table id="tCat"></table></div>
+    <div class="card"><h2>결제수단별 지출</h2><table id="tMethod"></table></div>
+  </div>
+  <div class="two">
+    <div class="card"><h2>앞으로 나갈 할부 (월별)</h2><table id="tInst"></table><p class="mute">할부 내역은 결제 다음 정산월부터가 아니라, 입력한 날짜가 속한 정산월부터 개월 수만큼 나눠서 잡습니다.</p></div>
+    <div class="card"><h2>최근 12개월 흐름</h2><div class="scroll" style="max-height:none"><table id="tTrend"></table></div></div>
+  </div>
+</section>
+
+<!-- 정기납부 -->
+<section id="recurring">
+  <div class="card">
+    <h2>정기납부 항목</h2>
+    <form id="fRec" class="grid">
+      <label>누구<select name="person" class="selPerson"></select></label>
+      <label>납부일(일)<input name="day" type="number" min="1" max="31" required></label>
+      <label>항목명<input name="name" required></label>
+      <label>분류<select name="category" class="selCat"></select></label>
+      <label>금액(원)<input name="amount" inputmode="numeric" required></label>
+      <label>결제수단<select name="method" class="selMethod"></select></label>
+      <label>출금 은행<input name="bank"></label>
+      <div class="row" style="grid-column:1/-1"><button class="pri" type="submit">추가/수정</button><button type="button" id="btnRecCancel" style="display:none">취소</button></div>
+    </form>
+  </div>
+  <div class="card">
+    <div class="row" style="margin-bottom:10px">
+      <label>내역에 넣을 월<input type="month" id="recMonth"></label>
+      <button id="btnRecApply" class="pri">이 달 내역으로 한꺼번에 넣기</button>
+      <span class="mute">이미 넣은 항목은 건너뜁니다. 금액이 달라진 달은 내역에서 고쳐 주세요.</span>
+    </div>
+    <div class="scroll"><table id="tRec"></table></div>
+  </div>
+  <div class="card"><h2>분류별 월 합계</h2><table id="tRecSum"></table></div>
+</section>
+
+<!-- 대출 -->
+<section id="loans">
+  <div class="card">
+    <h2 id="loanFormTitle">대출 추가</h2>
+    <form id="fLoan" class="grid">
+      <label>누구<select name="person" class="selPerson"></select></label>
+      <label>대출명<input name="name" required></label>
+      <label>은행<input name="bank"></label>
+      <label>상환방식<select name="type">
+        <option value="bullet">만기일시(이자만)</option>
+        <option value="fixedPrincipal">매월 원금 직접 지정</option>
+        <option value="equalPrincipal">원금균등</option>
+        <option value="annuity">원리금균등</option>
+      </select></label>
+      <label>연 금리(%)<input name="rate" inputmode="decimal" required></label>
+      <label>기준월 잔액(원)<input name="balance" inputmode="numeric" required></label>
+      <label>잔액 기준월<input name="asOf" type="month" required></label>
+      <label>납부일(일)<input name="payDay" type="number" min="1" max="31"></label>
+      <label class="lp">월 원금 상환액<input name="monthlyPrincipal" inputmode="numeric" value="0"></label>
+      <label class="lt">남은 개월 수<input name="termMonths" type="number" min="1"></label>
+      <label style="grid-column:1/-1">상환 계획 변경 (한 줄에 하나: <b>YYYY-MM 월원금</b>, 이 달부터 그 금액으로 바뀜)<textarea name="plan" rows="3" placeholder="2027-03 1500000"></textarea></label>
+      <label style="grid-column:1/-1">중도·추가 상환 (한 줄에 하나: <b>YYYY-MM 금액</b>)<textarea name="extra" rows="2" placeholder="2027-06 3000000"></textarea></label>
+      <label style="grid-column:1/-1">메모<input name="memo"></label>
+      <label style="flex-direction:row;align-items:center;gap:6px;grid-column:1/-1"><input type="checkbox" name="jeonse" style="width:auto"> 이 대출의 원금 상환을 "전세금 중 우리돈"에 넣기</label>
+      <div class="row" style="grid-column:1/-1"><button class="pri" type="submit">저장</button><button type="button" id="btnLoanCancel" style="display:none">취소</button></div>
+    </form>
+  </div>
+  <div class="card"><h2>대출 목록</h2><div class="scroll"><table id="tLoans"></table></div></div>
+  <div class="kpis" id="loanKpis"></div>
+  <div class="card" style="margin-top:14px">
+    <div class="row" style="margin-bottom:8px"><h2 style="margin:0;flex:1">대출 전체 정리 (엑셀 '대출정리' 형식)</h2>
+      <label>기간<select id="allSpan"><option value="12">12개월</option><option value="36" selected>36개월</option><option value="60">60개월</option><option value="600">전체</option></select></label></div>
+    <div class="scroll" style="max-height:600px"><table id="tAll"></table></div>
+    <p class="mute">대출마다 원금·이자·합계·잔액, 오른쪽에 월 총지불·총원금·총이자·총 부채 잔액과 전세금 중 우리돈(비율)을 보여 줍니다.</p>
+  </div>
+  <div class="card">
+    <h2>전세금 · 우리돈</h2>
+    <div class="grid">
+      <label style="grid-column:1/-1">전세 보증금 (한 줄에 하나: <b>YYYY-MM 금액</b>, 그 달부터 적용)<textarea id="jsDeposit" rows="2" placeholder="2026-01 261000000"></textarea></label>
+      <label>우리돈 기준월<input type="month" id="jsAsOf"></label>
+      <label>기준월까지 모은 우리돈(원)<input id="jsStart" inputmode="numeric"></label>
+      <label style="grid-column:1/-1">보증금 마련 적금 등 추가 저축 (한 줄에 하나: <b>YYYY-MM 금액</b>)<textarea id="jsSave" rows="2" placeholder="2027-05 500000"></textarea></label>
+    </div>
+    <button style="margin-top:8px" id="btnJsSave">저장</button>
+    <p class="mute">우리돈 = 기준월까지 모은 금액 + 이후 "전세금 우리돈에 넣기"로 표시한 대출의 원금 상환액 + 추가 저축. 엑셀 AY·AZ열과 같은 방식입니다.</p>
+  </div>
+  <div class="card">
+    <div class="row" style="margin-bottom:8px"><h2 style="margin:0;flex:1">월별 상환 계획 (합계)</h2>
+      <label>보기<select id="loanView"><option value="all">전체 합계</option></select></label></div>
+    <div class="scroll"><table id="tSched"></table></div>
+    <p class="mute">이자 = 전월 잔액 × 연 금리 ÷ 12 (엑셀과 같은 방식). 은행의 일할 계산과는 몇백~몇천 원 차이가 날 수 있습니다.</p>
+  </div>
+</section>
+
+<!-- 연말정산 -->
+<section id="tax">
+  <div class="card row"><label>연도<input type="number" id="taxYear" min="2020" max="2100"></label></div>
+  <div class="two" id="taxCards"></div>
+  <div class="card note">
+    <b>계산 기준 (2026년 귀속, 기본 공제만)</b><br>
+    · 카드 등 사용액이 총급여의 25%를 넘은 부분부터 공제. 25% 문턱은 <b>신용카드 사용액에서 먼저</b> 채우고, 남는 부분을 체크카드·현금영수증에서 채웁니다.<br>
+    · 공제율: 신용카드 15%, 체크카드·현금영수증 30%. 기본 한도는 총급여 7천만 원 이하 300만 원(자녀 수에 따라 늘어남) — 설정에서 바꿀 수 있습니다.<br>
+    · 전통시장·대중교통·문화비 추가 공제는 반영하지 않았습니다. 통신요금·관리비 등 공제 제외 지출은 설정의 "공제 제외 항목"으로 빼 주세요.<br>
+    · 의료비·보장성보험은 <b>세액공제</b>(세금에서 직접 차감)라서 소득공제와 따로 보여 줍니다.<br>
+    · 실제 금액은 홈택스 연말정산 미리보기로 확인하세요. 이 화면은 어림값입니다.
+  </div>
+</section>
+
+<!-- 설정 -->
+<section id="settings">
+  <div class="card">
+    <h2>GitHub 동기화 (두 사람이 같은 데이터를 보려면)</h2>
+    <div class="grid">
+      <label>저장소 주인(아이디)<input id="ghOwner" placeholder="예: hjpark"></label>
+      <label>데이터 저장소 이름<input id="ghRepo" placeholder="예: gagyebu-data"></label>
+      <label>파일 경로<input id="ghPath" placeholder="data.json"></label>
+      <label>브랜치<input id="ghBranch" placeholder="main"></label>
+      <label style="grid-column:1/-1">개인 접근 토큰(fine-grained, 이 저장소 Contents 읽기/쓰기만)<input id="ghToken" type="password" autocomplete="off"></label>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button class="pri" id="btnGhSave">저장 후 불러오기</button>
+      <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="ghAuto" style="width:auto"> 입력할 때마다 자동 저장</label>
+      <button id="btnGhForget" class="del">이 기기에서 토큰 지우기</button>
+    </div>
+    <p class="mute">토큰은 이 기기 브라우저에만 저장되고, 데이터 파일이나 화면 코드에는 들어가지 않습니다. 두 사람이 각자 토큰을 만들어 각자 기기에 넣으면 됩니다.</p>
+  </div>
+  <div class="card">
+    <h2>비밀번호 로그인 만들기 (처음 한 번, 형주만)</h2>
+    <p class="mute" style="margin-top:0">위 GitHub 칸(아이디·저장소·토큰)을 먼저 채운 뒤, 사람마다 비밀번호를 정하고 "로그인 파일 만들기"를 누르세요. 내려받은 <b>keys.json</b>을 화면 저장소(<b>공개</b> 저장소, index.html 옆)에 올리면, 그다음부터는 비밀번호만으로 들어옵니다.</p>
+    <div id="pwBox" class="grid"></div>
+    <button style="margin-top:8px" class="pri" id="btnMakeKeys">로그인 파일 만들기 (keys.json)</button>
+    <p class="mute">keys.json 안에는 토큰이 각자 비밀번호로 잠긴 상태로만 들어갑니다. 비밀번호는 10자 이상, 다른 곳에서 쓰지 않는 것으로 정해 주세요. 비밀번호를 바꾸려면 이 버튼으로 다시 만들어 올리면 됩니다.</p>
+  </div>
+  <div class="two">
+    <div class="card">
+      <h2>사람 · 정산 시작일</h2>
+      <div id="peopleBox"></div>
+      <p class="mute">정산 시작일이 14면 "1월" = 12월 14일 ~ 1월 13일. 1이면 달력 그대로.</p>
+    </div>
+    <div class="card">
+      <h2>연말정산 설정</h2>
+      <div id="taxSetBox"></div>
+    </div>
+  </div>
+  <div class="two">
+    <div class="card">
+      <h2>항목(분류)</h2>
+      <textarea id="catText" rows="8"></textarea>
+      <p class="mute">한 줄에 하나. "수입"은 수입 내역용.</p>
+      <label>공제 제외 항목 (쉼표로)<input id="exclCats"></label>
+      <button style="margin-top:8px" id="btnCatSave">저장</button>
+    </div>
+    <div class="card">
+      <h2>결제수단</h2>
+      <div class="scroll" style="max-height:300px"><table id="tMethods"></table></div>
+      <div class="row" style="margin-top:8px">
+        <input id="newMethod" placeholder="새 결제수단 이름" style="flex:1">
+        <select id="newMethodType" style="width:auto"></select>
+        <select id="newMethodOwner" class="selPersonAll" style="width:auto"></select>
+        <button id="btnAddMethod">추가</button>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>백업 · 가져오기</h2>
+    <div class="row">
+      <button id="btnExport">JSON 내려받기</button>
+      <button id="btnExportCsv">내역 CSV 내려받기</button>
+      <label class="row" style="flex-direction:row;align-items:center">JSON 가져오기(덮어쓰기)<input type="file" id="fileImport" accept=".json,application/json" style="width:auto"></label>
+      <button id="btnReset" class="del">이 기기 데이터 모두 지우기</button>
+    </div>
+  </div>
+</section>
+</main>
+
+<script>
+"use strict";
+/* ---------- 기본값 ---------- */
+const LS_DATA='gagyebu-data-v1', LS_GH='gagyebu-gh-v1';
+const METHOD_TYPES={credit:'신용카드',check:'체크카드',cashReceipt:'현금영수증',none:'공제 대상 아님(이체·현금 등)'};
+const now=()=>new Date().toISOString();
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+function defaultData(){
+  return {version:1,
+    settings:{updatedAt:now(),
+      people:[{id:'hj',name:'형주',cycleStart:14},{id:'hy',name:'형윤',cycleStart:5}],
+      categories:['식비','생활','교통','컨텐츠','문화','보험','대출','경조사','의료','미용','통신비','쇼핑','건강','파주','기타','수입'],
+      excludedCats:['통신비','보험','대출'],
+      payMethods:[
+        {name:'계좌이체',type:'none',owner:''},{name:'현금',type:'none',owner:''},
+        {name:'현금 (현금영수증)',type:'cashReceipt',owner:''}],
+      tax:{}
+    },
+    entries:[],recurring:[],loans:[]};
+}
+let D;
+function load(){
+  try{const s=localStorage.getItem(LS_DATA); D=s?JSON.parse(s):defaultData();}catch(e){D=defaultData();}
+  D.entries=D.entries||[];D.recurring=D.recurring||[];D.loans=D.loans||[];
+}
+function saveLocal(){try{localStorage.setItem(LS_DATA,JSON.stringify(D));}catch(e){setSync('이 브라우저는 로컬 저장을 막고 있습니다');}}
+function changed(){saveLocal();renderAll();queuePush();}
+
+/* ---------- 유틸 ---------- */
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const won=n=>(Math.round(n)||0).toLocaleString('ko-KR');
+const num=v=>{const n=Number(String(v??'').replace(/[^\d.\-]/g,''));return isFinite(n)?n:0};
+const live=a=>a.filter(x=>!x.deleted);
+const pName=id=>(D.settings.people.find(p=>p.id===id)||{}).name||id||'공동';
+const ym=d=>d.slice(0,7);
+function addMonths(s,k){const [y,m]=s.split('-').map(Number);const t=new Date(y,m-1+k,1);return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0');}
+function lastDay(y,m){return new Date(y,m,0).getDate();}
+function addMonthsDate(dt,k){const [y,m,d]=dt.split('-').map(Number);const t=addMonths(dt.slice(0,7),k);const [ty,tm]=t.split('-').map(Number);return t+'-'+String(Math.min(d,lastDay(ty,tm))).padStart(2,'0');}
+const thisYM=()=>{const t=new Date();return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')};
+const today=()=>{const t=new Date();return thisYM()+'-'+String(t.getDate()).padStart(2,'0')};
+function cycleStartOf(pid){const p=D.settings.people.find(x=>x.id===pid);return p?Math.max(1,Math.min(28,+p.cycleStart||1)):1;}
+/* 어떤 날짜가 그 사람 기준 몇 월 정산에 속하는지 */
+function cycleMonth(date,pid){const s=cycleStartOf(pid);const d=+date.slice(8,10);return (s>1&&d>=s)?addMonths(date.slice(0,7),1):date.slice(0,7);}
+function cycleRange(month,pid){const s=cycleStartOf(pid);if(s===1){const [y,m]=month.split('-').map(Number);return [month+'-01',month+'-'+lastDay(y,m)];}
+  const prev=addMonths(month,-1);const [y,m]=month.split('-').map(Number);return [prev+'-'+String(s).padStart(2,'0'),month+'-'+String(Math.min(s-1,lastDay(y,m))).padStart(2,'0')];}
+/* 할부를 월별로 펼친 지출 조각 */
+function pieces(){const out=[];
+  for(const e of live(D.entries)){const n=Math.max(1,Math.floor(+e.installments||1));
+    if(e.kind!=='out'||n===1){out.push({...e,part:e.amount,partIdx:0,n,cm:cycleMonth(e.date,e.person)});continue;}
+    const base=Math.floor(e.amount/n);
+    for(let i=0;i<n;i++){const dt=addMonthsDate(e.date,i);const part=i===n-1?e.amount-base*(n-1):base;out.push({...e,date:dt,part,partIdx:i,n,cm:cycleMonth(dt,e.person)});}}
+  return out;}
+
+/* ---------- 탭 ---------- */
+$('#tabs').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;$$('#tabs button').forEach(x=>x.classList.toggle('on',x===b));$$('section').forEach(s=>s.classList.toggle('on',s.id===b.dataset.t));renderAll();});
+
+/* ---------- 공통 선택 목록 ---------- */
+function fillSelects(){
+  const people=D.settings.people;
+  $$('.selPerson').forEach(s=>{const v=s.value;s.innerHTML=people.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')+'<option value="">공동</option>';if(v!==undefined&&[...s.options].some(o=>o.value===v))s.value=v;});
+  $$('.selPersonAll').forEach(s=>{const v=s.value;s.innerHTML='<option value="">공용</option>'+people.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');s.value=v||'';});
+  for(const id of ['#listPerson','#sumPerson']){const s=$(id),v=s.value;s.innerHTML=(id==='#sumPerson'?'<option value="">부부 합산</option>':'<option value="">전체</option>')+people.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')+(id==='#listPerson'?'<option value="_shared">공동</option>':'');s.value=v;}
+  $$('.selCat').forEach(s=>{const v=s.value;s.innerHTML=D.settings.categories.map(c=>`<option>${esc(c)}</option>`).join('');if(v&&[...s.options].some(o=>o.value===v))s.value=v;});
+  {const s=$('#listCat'),v=s.value;s.innerHTML='<option value="">전체</option>'+D.settings.categories.map(c=>`<option>${esc(c)}</option>`).join('');s.value=v;}
+  $$('.selMethod').forEach(s=>{const v=s.value;const f=s.form;const pid=f&&f.person?f.person.value:'';
+    const ms=D.settings.payMethods.filter(m=>!m.owner||!pid||m.owner===pid);
+    s.innerHTML=ms.map(m=>`<option>${esc(m.name)}</option>`).join('');if(v&&[...s.options].some(o=>o.value===v))s.value=v;});
+  $('#newMethodType').innerHTML=Object.entries(METHOD_TYPES).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+  const lv=$('#loanView'),lvv=lv.value;lv.innerHTML='<option value="all">전체 합계</option>'+D.settings.people.map(p=>`<option value="p:${esc(p.id)}">${esc(p.name)} 합계</option>`).join('')+live(D.loans).map(l=>`<option value="${esc(l.id)}">${esc(l.name)}</option>`).join('');lv.value=[...lv.options].some(o=>o.value===lvv)?lvv:'all';
+}
+
+/* ---------- 입력·내역 ---------- */
+const fE=$('#fEntry');let editId=null;
+function toggleKind(){const out=fE.kind.value==='out';$$('#fEntry .onlyOut').forEach(x=>x.style.display=out?'':'none');if(!out)fE.category.value='수입';else if(fE.category.value==='수입')fE.category.value='식비';}
+fE.kind.addEventListener('change',toggleKind);
+fE.person.addEventListener('change',fillSelects);
+fE.amount.addEventListener('input',()=>{const n=num(fE.amount.value);$('#amtHint').textContent=n?won(n)+'원':'';});
+fE.addEventListener('submit',ev=>{ev.preventDefault();
+  const f=Object.fromEntries(new FormData(fE));
+  const e={id:editId||uid(),updatedAt:now(),kind:f.kind,date:f.date,person:f.person,category:f.category,fixed:f.kind==='out'?f.fixed:'',vendor:f.vendor.trim(),amount:num(f.amount),method:f.kind==='out'?f.method:'',installments:f.kind==='out'?Math.max(1,+f.installments||1):1,memo:f.memo.trim()};
+  if(!e.amount){alert('금액을 넣어 주세요');return;}
+  if(editId){const i=D.entries.findIndex(x=>x.id===editId);const old=D.entries[i];D.entries[i]={...old,...e};}else D.entries.push(e);
+  editId=null;$('#formTitle').textContent='새 내역';$('#btnCancelEdit').style.display='none';
+  const keep={kind:f.kind,date:f.date,person:f.person,method:f.method};fE.reset();Object.assign(fE,{});for(const k in keep)fE[k].value=keep[k];fE.installments.value=1;$('#amtHint').textContent='';toggleKind();
+  $('#listMonth').value=cycleMonth(e.date,e.person);changed();});
+$('#btnCancelEdit').onclick=()=>{editId=null;fE.reset();fE.date.value=today();$('#formTitle').textContent='새 내역';$('#btnCancelEdit').style.display='none';toggleKind();};
+function editEntry(id){const e=D.entries.find(x=>x.id===id);if(!e)return;editId=id;
+  fE.kind.value=e.kind;toggleKind();fE.person.value=e.person||'';fillSelects();
+  for(const k of ['date','category','fixed','vendor','method','memo'])if(fE[k])fE[k].value=e[k]||'';
+  fE.amount.value=e.amount;fE.installments.value=e.installments||1;
+  $('#formTitle').textContent='내역 수정';$('#btnCancelEdit').style.display='';window.scrollTo({top:0,behavior:'smooth'});}
+function delEntry(id){if(!confirm('이 내역을 지울까요?'))return;const e=D.entries.find(x=>x.id===id);if(e){e.deleted=true;e.updatedAt=now();}changed();}
+['#listMonth','#listPerson','#listCat','#listQ'].forEach(s=>$(s).addEventListener('input',renderList));
+function renderList(){
+  const m=$('#listMonth').value,p=$('#listPerson').value,c=$('#listCat').value,q=$('#listQ').value.trim();
+  const rows=live(D.entries).filter(e=>(!m||cycleMonth(e.date,e.person)===m)&&(!p||(p==='_shared'?!e.person:e.person===p))&&(!c||e.category===c)&&(!q||(e.vendor+' '+e.memo).includes(q)))
+    .sort((a,b)=>b.date.localeCompare(a.date)||(b.updatedAt||'').localeCompare(a.updatedAt||''));
+  let tin=0,tout=0;rows.forEach(e=>e.kind==='in'?tin+=e.amount:tout+=e.amount);
+  $('#listInfo').textContent=`${rows.length}건 · 수입 ${won(tin)}원 · 지출 ${won(tout)}원 (할부는 결제 총액 기준)`+(m?` · 정산 기간은 사람마다 다릅니다`:'');
+  $('#tList').innerHTML='<tr><th>날짜</th><th>누구</th><th>항목</th><th>고정</th><th>거래처</th><th class="n">금액</th><th>결제</th><th>비고</th><th></th></tr>'+
+    rows.slice(0,800).map(e=>`<tr><td>${esc(e.date)}</td><td>${esc(pName(e.person))}</td><td>${esc(e.category)}</td><td>${esc(e.fixed||'')}</td><td>${esc(e.vendor)}</td><td class="n ${e.kind==='in'?'in':'out'}">${e.kind==='in'?'+':''}${won(e.amount)}</td><td>${esc(e.method||'')}${e.installments>1?` <span class="tag">${e.installments}개월</span>`:''}</td><td>${esc(e.memo)}</td><td><button class="sm" onclick="editEntry('${e.id}')">수정</button> <button class="sm del" onclick="delEntry('${e.id}')">삭제</button></td></tr>`).join('');
+}
+
+/* ---------- 월 요약 ---------- */
+['#sumMonth','#sumPerson'].forEach(s=>$(s).addEventListener('input',renderSummary));
+function monthStats(month,pid){
+  const ps=pieces().filter(x=>x.cm===month&&(pid===''||x.person===pid||(pid==='*')));
+  const s={in:0,out:0,fixed:0,flex:0,cat:{},method:{}};
+  for(const x of ps){if(x.kind==='in'){s.in+=x.part;continue;}
+    s.out+=x.part;x.fixed==='고정'?s.fixed+=x.part:s.flex+=x.part;
+    const c=s.cat[x.category]||(s.cat[x.category]={fixed:0,flex:0});x.fixed==='고정'?c.fixed+=x.part:c.flex+=x.part;
+    s.method[x.method||'(없음)']=(s.method[x.method||'(없음)']||0)+x.part;}
+  return s;}
+function renderSummary(){
+  const m=$('#sumMonth').value||thisYM(),p=$('#sumPerson').value;
+  const s=monthStats(m,p===''?'*':p);
+  $('#sumRange').textContent=(p?[p]:D.settings.people.map(x=>x.id)).map(id=>{const [a,b]=cycleRange(m,id);return `${pName(id)}: ${a} ~ ${b}`}).join('  ·  ')+(p?'':'  ·  공동 내역은 달력 기준');
+  $('#sumKpis').innerHTML=[['수입',s.in,'in'],['지출 합계',s.out,'out'],['고정 지출',s.fixed,''],['유동 지출',s.flex,''],['남은 돈 (수입−지출)',s.in-s.out,s.in-s.out>=0?'in':'out']]
+    .map(([l,v,c])=>`<div class="kpi"><div class="l">${l}</div><div class="v ${c}">${won(v)}</div></div>`).join('');
+  const cats=Object.entries(s.cat).sort((a,b)=>(b[1].fixed+b[1].flex)-(a[1].fixed+a[1].flex));
+  $('#tCat').innerHTML='<tr><th>항목</th><th class="n">고정</th><th class="n">유동</th><th class="n">합계</th><th class="n">%</th><th></th></tr>'+
+    cats.map(([k,v])=>{const t=v.fixed+v.flex,pc=s.out?t/s.out*100:0;return `<tr><td>${esc(k)}</td><td class="n">${won(v.fixed)}</td><td class="n">${won(v.flex)}</td><td class="n">${won(t)}</td><td class="n">${pc.toFixed(1)}</td><td><div class="bar"><i style="width:${pc}%"></i></div></td></tr>`}).join('')||'<tr><td colspan="6" class="mute">내역 없음</td></tr>';
+  const ms=Object.entries(s.method).sort((a,b)=>b[1]-a[1]);
+  $('#tMethod').innerHTML='<tr><th>결제수단</th><th>종류</th><th class="n">금액</th></tr>'+ms.map(([k,v])=>{const t=(D.settings.payMethods.find(x=>x.name===k)||{}).type;return `<tr><td>${esc(k)}</td><td class="mute">${METHOD_TYPES[t]||'-'}</td><td class="n">${won(v)}</td></tr>`}).join('')||'<tr><td colspan="3" class="mute">내역 없음</td></tr>';
+  // 할부 미래
+  const inst={};for(const x of pieces())if(x.n>1&&x.cm>=m&&(p===''||x.person===p)){(inst[x.cm]=inst[x.cm]||[]).push(x);}
+  const ks=Object.keys(inst).sort().slice(0,12);
+  $('#tInst').innerHTML='<tr><th>정산월</th><th class="n">할부 합계</th><th>내역</th></tr>'+ks.map(k=>`<tr><td>${k}</td><td class="n">${won(inst[k].reduce((a,x)=>a+x.part,0))}</td><td class="mute" style="white-space:normal">${inst[k].map(x=>esc(x.vendor||x.category)+` ${x.partIdx+1}/${x.n}`).join(', ')}</td></tr>`).join('')||'<tr><td colspan="3" class="mute">남은 할부 없음</td></tr>';
+  let tr='<tr><th>월</th><th class="n">수입</th><th class="n">고정</th><th class="n">유동</th><th class="n">지출</th><th class="n">남은 돈</th></tr>';
+  for(let i=11;i>=0;i--){const mm=addMonths(m,-i),t=monthStats(mm,p===''?'*':p);tr+=`<tr><td>${mm}</td><td class="n in">${won(t.in)}</td><td class="n">${won(t.fixed)}</td><td class="n">${won(t.flex)}</td><td class="n out">${won(t.out)}</td><td class="n ${t.in-t.out>=0?'in':'out'}">${won(t.in-t.out)}</td></tr>`;}
+  $('#tTrend').innerHTML=tr;
+}
+
+/* ---------- 정기납부 ---------- */
+const fR=$('#fRec');let recEdit=null;
+fR.person.addEventListener('change',fillSelects);
+fR.addEventListener('submit',ev=>{ev.preventDefault();const f=Object.fromEntries(new FormData(fR));
+  const r={id:recEdit||uid(),updatedAt:now(),person:f.person,day:+f.day,name:f.name.trim(),category:f.category,amount:num(f.amount),method:f.method,bank:f.bank.trim()};
+  if(recEdit){const i=D.recurring.findIndex(x=>x.id===recEdit);D.recurring[i]={...D.recurring[i],...r};}else D.recurring.push(r);
+  recEdit=null;fR.reset();$('#btnRecCancel').style.display='none';changed();});
+$('#btnRecCancel').onclick=()=>{recEdit=null;fR.reset();$('#btnRecCancel').style.display='none';};
+function editRec(id){const r=D.recurring.find(x=>x.id===id);recEdit=id;fR.person.value=r.person||'';fillSelects();for(const k of ['day','name','category','amount','method','bank'])fR[k].value=r[k]??'';$('#btnRecCancel').style.display='';fR.scrollIntoView({behavior:'smooth'});}
+function delRec(id){if(!confirm('정기납부 항목을 지울까요?'))return;const r=D.recurring.find(x=>x.id===id);r.deleted=true;r.updatedAt=now();changed();}
+$('#btnRecApply').onclick=()=>{const m=$('#recMonth').value;if(!m)return;let n=0;
+  for(const r of live(D.recurring)){const key=r.id+'@'+m;if(live(D.entries).some(e=>e.recKey===key))continue;
+    const [y,mo]=m.split('-').map(Number);const date=m+'-'+String(Math.min(r.day,lastDay(y,mo))).padStart(2,'0');
+    D.entries.push({id:uid(),updatedAt:now(),kind:'out',date,person:r.person,category:r.category,fixed:'고정',vendor:r.name,amount:r.amount,method:r.method,installments:1,memo:'정기납부',recKey:key});n++;}
+  alert(n+'건을 넣었습니다.');changed();};
+function renderRec(){const rs=live(D.recurring).sort((a,b)=>(a.person||'').localeCompare(b.person||'')||a.day-b.day);
+  $('#tRec').innerHTML='<tr><th>누구</th><th>일</th><th>항목</th><th>분류</th><th class="n">금액</th><th>결제</th><th>은행</th><th></th></tr>'+rs.map(r=>`<tr><td>${esc(pName(r.person))}</td><td>${r.day}</td><td>${esc(r.name)}</td><td>${esc(r.category)}</td><td class="n">${won(r.amount)}</td><td>${esc(r.method)}</td><td>${esc(r.bank)}</td><td><button class="sm" onclick="editRec('${r.id}')">수정</button> <button class="sm del" onclick="delRec('${r.id}')">삭제</button></td></tr>`).join('');
+  const people=[...D.settings.people.map(p=>p.id),''];const cats={};
+  for(const r of rs){(cats[r.category]=cats[r.category]||{})[r.person||'']=((cats[r.category]||{})[r.person||'']||0)+r.amount;}
+  const tot=pid=>rs.filter(r=>(r.person||'')===pid).reduce((a,r)=>a+r.amount,0);
+  $('#tRecSum').innerHTML='<tr><th>분류</th>'+people.map(p=>`<th class="n">${esc(pName(p))}</th>`).join('')+'<th class="n">합계</th></tr>'+
+    Object.entries(cats).map(([c,o])=>`<tr><td>${esc(c)}</td>${people.map(p=>`<td class="n">${won(o[p]||0)}</td>`).join('')}<td class="n">${won(Object.values(o).reduce((a,b)=>a+b,0))}</td></tr>`).join('')+
+    `<tr><th>합계</th>${people.map(p=>`<th class="n">${won(tot(p))}</th>`).join('')}<th class="n">${won(rs.reduce((a,r)=>a+r.amount,0))}</th></tr>`;}
+
+/* ---------- 대출 ---------- */
+const fL=$('#fLoan');let loanEdit=null;
+function loanTypeUI(){const t=fL.type.value;$$('#fLoan .lp').forEach(x=>x.style.display=t==='fixedPrincipal'?'':'none');$$('#fLoan .lt').forEach(x=>x.style.display=(t==='annuity'||t==='equalPrincipal')?'':'none');}
+fL.type.addEventListener('change',loanTypeUI);
+const parsePairs=t=>String(t||'').split('\n').map(l=>l.trim().match(/^(\d{4}-\d{2})\s+([\d,]+)/)).filter(Boolean).map(m=>({month:m[1],amount:num(m[2])}));
+fL.addEventListener('submit',ev=>{ev.preventDefault();const f=Object.fromEntries(new FormData(fL));
+  const l={id:loanEdit||uid(),updatedAt:now(),person:f.person,name:f.name.trim(),bank:f.bank.trim(),type:f.type,rate:num(f.rate),balance:num(f.balance),asOf:f.asOf,payDay:+f.payDay||null,monthlyPrincipal:num(f.monthlyPrincipal),termMonths:+f.termMonths||null,
+    plan:parsePairs(f.plan).map(x=>({from:x.month,principal:x.amount})),extra:parsePairs(f.extra),memo:f.memo.trim(),jeonse:!!f.jeonse};
+  if(loanEdit){const i=D.loans.findIndex(x=>x.id===loanEdit);D.loans[i]={...D.loans[i],...l};}else D.loans.push(l);
+  loanEdit=null;fL.reset();loanTypeUI();$('#btnLoanCancel').style.display='none';$('#loanFormTitle').textContent='대출 추가';changed();});
+$('#btnLoanCancel').onclick=()=>{loanEdit=null;fL.reset();loanTypeUI();$('#btnLoanCancel').style.display='none';$('#loanFormTitle').textContent='대출 추가';};
+function editLoan(id){const l=D.loans.find(x=>x.id===id);loanEdit=id;for(const k of ['person','name','bank','type','rate','balance','asOf','payDay','monthlyPrincipal','termMonths','memo'])fL[k].value=l[k]??'';
+  fL.jeonse.checked=!!l.jeonse;fL.plan.value=(l.plan||[]).map(x=>x.from+' '+x.principal).join('\n');fL.extra.value=(l.extra||[]).map(x=>x.month+' '+x.amount).join('\n');loanTypeUI();$('#btnLoanCancel').style.display='';$('#loanFormTitle').textContent='대출 수정';fL.scrollIntoView({behavior:'smooth'});}
+function delLoan(id){if(!confirm('이 대출을 지울까요?'))return;const l=D.loans.find(x=>x.id===id);l.deleted=true;l.updatedAt=now();changed();}
+/* 한 대출의 월별 계획: 기준월 다음 달부터 */
+function schedule(l,maxM=480){
+  const rows=[];let bal=l.balance,r=(+l.rate||0)/100/12,m=l.asOf,mp=+l.monthlyPrincipal||0;
+  const plan=[...(l.plan||[])].sort((a,b)=>a.from.localeCompare(b.from));let left=+l.termMonths||0;
+  let epFixed=(l.type==='equalPrincipal'&&left)?Math.ceil(l.balance/left):0;
+  for(let i=0;i<maxM&&bal>0.5;i++){m=addMonths(m,1);
+    const interest=bal*r;let pr=0;
+    const pl=plan.filter(p=>p.from<=m).pop();
+    if(l.type==='bullet'){pr=pl?pl.principal:0;}
+    else if(l.type==='fixedPrincipal'){pr=pl?pl.principal:mp;}
+    else if(l.type==='equalPrincipal'){pr=pl?pl.principal:epFixed;}
+    else if(l.type==='annuity'){if(pl)pr=pl.principal;else if(left>0){pr=r?(bal*r/(1-Math.pow(1+r,-left))-interest):bal/left;}}
+    if(left>0)left--;
+    if(l.type!=='bullet'&&left===0&&(l.type==='annuity'||l.type==='equalPrincipal')&&l.termMonths)pr=bal;
+    const ex=(l.extra||[]).filter(x=>x.month===m).reduce((a,x)=>a+x.amount,0);
+    pr=Math.min(bal,pr+ex);bal-=pr;rows.push({month:m,principal:pr,interest,total:pr+interest,balance:bal});
+    if(l.type==='bullet'&&!plan.length&&!(l.extra||[]).length&&i>=119)break; // 이자만 내는 대출은 10년까지만 표시
+  }
+  return rows;}
+function renderLoans(){
+  const ls=live(D.loans);
+  $('#tLoans').innerHTML='<tr><th>누구</th><th>대출명</th><th>은행</th><th>방식</th><th class="n">금리</th><th class="n">기준월 잔액</th><th>기준월</th><th>납부일</th><th class="n">다음 달 납부</th><th class="n">남은 이자 합계</th><th>완제 예정</th><th></th></tr>'+
+    ls.map(l=>{const s=schedule(l);const nx=s[0]||{total:0};const end=s.length&&s[s.length-1].balance<0.5?s[s.length-1].month:'-';
+      return `<tr><td>${esc(pName(l.person))}</td><td>${esc(l.name)}${l.memo?`<div class="mute">${esc(l.memo)}</div>`:''}</td><td>${esc(l.bank)}</td><td>${{bullet:'만기일시',fixedPrincipal:'원금 직접',equalPrincipal:'원금균등',annuity:'원리금균등'}[l.type]}</td><td class="n">${(+l.rate).toFixed(3)}%</td><td class="n">${won(l.balance)}</td><td>${esc(l.asOf)}</td><td>${l.payDay||''}</td><td class="n">${won(nx.total)}</td><td class="n">${end==='-'?'(계속)':won(s.reduce((a,r)=>a+r.interest,0))}</td><td>${end}</td><td><button class="sm" onclick="editLoan('${l.id}')">수정</button> <button class="sm del" onclick="delLoan('${l.id}')">삭제</button></td></tr>`}).join('');
+  const v=$('#loanView').value;let sel=ls;if(v.startsWith('p:'))sel=ls.filter(l=>l.person===v.slice(2));else if(v!=='all')sel=ls.filter(l=>l.id===v);
+  const agg={};const startBal=sel.reduce((a,l)=>a+l.balance,0);
+  for(const l of sel){for(const r of schedule(l)){const a=agg[r.month]||(agg[r.month]={principal:0,interest:0,total:0,bal:{}});a.principal+=r.principal;a.interest+=r.interest;a.total+=r.total;a.bal[l.id]=r.balance;}}
+  const months=Object.keys(agg).sort();const lastBal={};sel.forEach(l=>lastBal[l.id]=l.balance);
+  let tr='<tr><th>월</th><th class="n">총 납부</th><th class="n">원금</th><th class="n">이자</th><th class="n">총 잔액</th></tr>',totI=0;
+  for(const mth of months){const a=agg[mth];Object.assign(lastBal,a.bal);
+    const tb=Object.values(lastBal).reduce((x,y)=>x+y,0);totI+=a.interest;tr+=`<tr><td>${mth}</td><td class="n">${won(a.total)}</td><td class="n">${won(a.principal)}</td><td class="n">${won(a.interest)}</td><td class="n">${won(tb)}</td></tr>`;}
+  $('#tSched').innerHTML=tr;renderAllLoans();
+  const nm=months[0],a0=nm?agg[nm]:{total:0,interest:0,principal:0};
+  $('#loanKpis').innerHTML=[['현재 총 대출 잔액',startBal],[`${nm||'-'} 납부 예정`,a0.total],['  └ 그중 이자',a0.interest],['표시 기간 이자 합계',totI]].map(([l,v])=>`<div class="kpi"><div class="l">${l}</div><div class="v">${won(v)}</div></div>`).join('');
+}
+$('#loanView').addEventListener('change',renderLoans);
+$('#allSpan').addEventListener('change',renderLoans);
+function jsCfg(){return D.settings.jeonse=D.settings.jeonse||{deposit:[],asOf:'',start:0,save:[]};}
+$('#btnJsSave').onclick=()=>{const j=jsCfg();j.deposit=parsePairs($('#jsDeposit').value);j.asOf=$('#jsAsOf').value;j.start=num($('#jsStart').value);j.save=parsePairs($('#jsSave').value);touchS();};
+function renderAllLoans(){
+  const ls=live(D.loans),j=jsCfg();
+  $('#jsDeposit').value=(j.deposit||[]).map(x=>x.month+' '+x.amount).join('\n');$('#jsAsOf').value=j.asOf||'';$('#jsStart').value=j.start||'';$('#jsSave').value=(j.save||[]).map(x=>x.month+' '+x.amount).join('\n');
+  const sch=ls.map(l=>{const m={};schedule(l).forEach(r=>m[r.month]=r);return m;});
+  const first=ls.map(l=>l.asOf).filter(Boolean).sort()[0];if(!first){$('#tAll').innerHTML='<tr><td class="mute">대출이 없습니다</td></tr>';return;}
+  const span=+$('#allSpan').value;const allMonths=new Set();sch.forEach(s=>Object.keys(s).forEach(k=>allMonths.add(k)));
+  const months=[...allMonths].sort().slice(0,span);
+  const dep=m=>{const d=(j.deposit||[]).filter(x=>x.month<=m).sort((a,b)=>a.month.localeCompare(b.month)).pop();return d?d.amount:0;};
+  let ours=+j.start||0;const last=ls.map(l=>l.balance);
+  const cell='style="border-left:1px solid var(--line)"';
+  let h='<tr><th rowspan="2" style="left:0;z-index:2;position:sticky">월</th>'+ls.map(l=>`<th colspan="4" ${cell}>${esc(l.name)}<div class="mute">${(+l.rate).toFixed(2)}% · ${esc(pName(l.person))}${l.jeonse?' · 전세':''}</div></th>`).join('')+`<th colspan="4" ${cell}>합계</th><th colspan="3" ${cell}>전세금</th></tr><tr>`+
+    ls.map(()=>`<th class="n" ${cell}>원금</th><th class="n">이자</th><th class="n">합계</th><th class="n">잔액</th>`).join('')+`<th class="n" ${cell}>총지불</th><th class="n">총원금</th><th class="n">총이자</th><th class="n">총잔액</th><th class="n" ${cell}>보증금</th><th class="n">우리돈</th><th class="n">비율</th></tr>`;
+  for(const m of months){let tp=0,ti=0;let row='';
+    ls.forEach((l,i)=>{const r=sch[i][m];if(r){last[i]=r.balance;tp+=r.principal;ti+=r.interest;if(l.jeonse&&(!j.asOf||m>j.asOf))ours+=r.principal;}
+      row+=r?`<td class="n" ${cell}>${won(r.principal)}</td><td class="n">${won(r.interest)}</td><td class="n">${won(r.total)}</td><td class="n">${won(r.balance)}</td>`:`<td class="n mute" ${cell}>-</td><td class="n mute">-</td><td class="n mute">-</td><td class="n mute">${m>l.asOf?won(last[i]):'-'}</td>`;});
+    if(!j.asOf||m>j.asOf)ours+=(j.save||[]).filter(x=>x.month===m).reduce((a,x)=>a+x.amount,0);
+    const d=dep(m),tb=last.reduce((a,b)=>a+b,0);
+    h+=`<tr><td style="position:sticky;left:0;background:#fff">${m}</td>${row}<td class="n" ${cell}><b>${won(tp+ti)}</b></td><td class="n">${won(tp)}</td><td class="n">${won(ti)}</td><td class="n"><b>${won(tb)}</b></td><td class="n" ${cell}>${d?won(d):'-'}</td><td class="n">${won(ours)}</td><td class="n">${d?(ours/d*100).toFixed(1)+'%':'-'}</td></tr>`;}
+  $('#tAll').innerHTML=h;}
+
+/* ---------- 연말정산 ---------- */
+$('#taxYear').addEventListener('input',renderTax);
+function taxCfg(pid){const t=D.settings.tax=D.settings.tax||{};return t[pid]=t[pid]||{salary:0,limit:3000000};}
+function renderTax(){
+  const y=$('#taxYear').value||String(new Date().getFullYear());const excl=D.settings.excludedCats||[];
+  $('#taxCards').innerHTML=D.settings.people.map(p=>{const cfg=taxCfg(p.id),S=+cfg.salary||0;
+    const es=live(D.entries).filter(e=>e.kind==='out'&&e.person===p.id&&e.date.startsWith(y));
+    let C=0,K=0,med=0,ins=0;
+    for(const e of es){const t=(D.settings.payMethods.find(m=>m.name===e.method)||{}).type;
+      if(e.category==='의료')med+=e.amount; if(e.category==='보험')ins+=e.amount;
+      if(excl.includes(e.category))continue; if(t==='credit')C+=e.amount;else if(t==='check'||t==='cashReceipt')K+=e.amount;}
+    const T=S*0.25;let ded=0,note='';
+    if(!S)note='설정에서 총급여를 넣어 주세요.';
+    else if(C>=T)ded=(C-T)*0.15+K*0.3;else ded=Math.max(0,K-(T-C))*0.3;
+    const dedL=Math.min(ded,+cfg.limit||0);
+    const medC=S?Math.max(0,med-S*0.03)*0.15:0, insC=Math.min(ins,1000000)*0.12;
+    const need=Math.max(0,T-C-K);
+    return `<div class="card"><h2>${esc(p.name)} · ${y}년</h2><table>
+      <tr><td>총급여(설정값)</td><td class="n">${won(S)}</td></tr>
+      <tr><td>25% 문턱</td><td class="n">${won(T)}</td></tr>
+      <tr><td>신용카드 사용액</td><td class="n">${won(C)}</td></tr>
+      <tr><td>체크카드·현금영수증 사용액</td><td class="n">${won(K)}</td></tr>
+      <tr><td>${need>0?'문턱까지 남은 금액':'문턱 넘은 금액'}</td><td class="n">${won(need>0?need:C+K-T)}</td></tr>
+      <tr><th>카드 소득공제 예상(한도 ${won(cfg.limit)})</th><th class="n">${won(dedL)}</th></tr>
+      <tr><td colspan="2" class="mute">세액공제 참고 (소득공제와 단위가 달라 더하지 않음)</td></tr>
+      <tr><td>의료비 ${won(med)} → (총급여 3% 초과분 × 15%)</td><td class="n">${won(medC)}</td></tr>
+      <tr><td>보험 ${won(ins)} → (최대 100만 × 12%)</td><td class="n">${won(insC)}</td></tr>
+      </table>${note?`<p class="mute">${note}</p>`:''}<p class="mute">"보험" 항목 중 보장성보험만 대상입니다(연금보험 등 제외). 실손보험금을 받은 의료비는 빼야 합니다.</p></div>`}).join('');
+}
+
+/* ---------- 설정 ---------- */
+function renderSettings(){
+  $('#peopleBox').innerHTML=D.settings.people.map((p,i)=>`<div class="row" style="margin-bottom:6px"><label>이름<input value="${esc(p.name)}" onchange="setPerson(${i},'name',this.value)"></label><label>정산 시작일<input type="number" min="1" max="28" value="${p.cycleStart}" onchange="setPerson(${i},'cycleStart',+this.value)"></label></div>`).join('');
+  $('#taxSetBox').innerHTML=D.settings.people.map(p=>{const c=taxCfg(p.id);return `<div class="row" style="margin-bottom:6px"><b style="width:44px">${esc(p.name)}</b><label>총급여(비과세 제외, 원)<input inputmode="numeric" value="${c.salary||''}" onchange="setTax('${p.id}','salary',this.value)"></label><label>카드공제 기본 한도(원)<input inputmode="numeric" value="${c.limit}" onchange="setTax('${p.id}','limit',this.value)"></label></div>`}).join('');
+  $('#catText').value=D.settings.categories.join('\n');$('#exclCats').value=(D.settings.excludedCats||[]).join(', ');
+  $('#tMethods').innerHTML='<tr><th>이름</th><th>종류</th><th>주인</th><th></th></tr>'+D.settings.payMethods.map((m,i)=>`<tr><td>${esc(m.name)}</td><td><select onchange="setMethod(${i},'type',this.value)">${Object.entries(METHOD_TYPES).map(([k,v])=>`<option value="${k}" ${m.type===k?'selected':''}>${v}</option>`).join('')}</select></td><td><select onchange="setMethod(${i},'owner',this.value)"><option value="">공용</option>${D.settings.people.map(p=>`<option value="${esc(p.id)}" ${m.owner===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></td><td><button class="sm del" onclick="delMethod(${i})">삭제</button></td></tr>`).join('');
+  const g=ghCfg();$('#ghOwner').value=g.owner||'';$('#ghRepo').value=g.repo||'';$('#ghPath').value=g.path||'data.json';$('#ghBranch').value=g.branch||'main';$('#ghToken').value=g.token||'';$('#ghAuto').checked=!!g.auto;
+}
+const touchS=()=>{D.settings.updatedAt=now();changed();};
+function setPerson(i,k,v){D.settings.people[i][k]=v;touchS();}
+function setTax(pid,k,v){taxCfg(pid)[k]=num(v);touchS();}
+function setMethod(i,k,v){D.settings.payMethods[i][k]=v;touchS();}
+function delMethod(i){if(confirm('결제수단을 목록에서 뺄까요? (기존 내역은 그대로)')){D.settings.payMethods.splice(i,1);touchS();}}
+$('#btnAddMethod').onclick=()=>{const n=$('#newMethod').value.trim();if(!n)return;if(D.settings.payMethods.some(m=>m.name===n)){alert('이미 있습니다');return;}D.settings.payMethods.push({name:n,type:$('#newMethodType').value,owner:$('#newMethodOwner').value});$('#newMethod').value='';touchS();};
+$('#btnCatSave').onclick=()=>{const c=$('#catText').value.split('\n').map(s=>s.trim()).filter(Boolean);if(!c.includes('수입'))c.push('수입');D.settings.categories=[...new Set(c)];D.settings.excludedCats=$('#exclCats').value.split(',').map(s=>s.trim()).filter(Boolean);touchS();};
+function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
+$('#btnExport').onclick=()=>download('gagyebu-backup-'+today()+'.json',JSON.stringify(D,null,1),'application/json');
+$('#btnExportCsv').onclick=()=>{const h=['날짜','누구','구분','항목','고정여부','거래처','금액','결제수단','할부','비고'];const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const rows=live(D.entries).sort((a,b)=>a.date.localeCompare(b.date)).map(e=>[e.date,pName(e.person),e.kind==='in'?'수입':'지출',e.category,e.fixed,e.vendor,e.amount,e.method,e.installments,e.memo].map(q).join(','));
+  download('gagyebu-'+today()+'.csv','\ufeff'+h.join(',')+'\n'+rows.join('\n'),'text/csv');};
+async function importFile(ev,ask){const f=ev.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(!j.settings||!Array.isArray(j.entries))throw 0;if(ask&&!confirm('이 기기의 데이터를 파일 내용으로 바꿀까요?'))return;D=j;changed();alert('가져왔습니다. 동기화를 켜 두었다면 GitHub에도 저장됩니다.');}catch(e){alert('가계부 JSON 형식이 아닙니다');}ev.target.value='';}
+$('#fileImport').onchange=ev=>importFile(ev,true);
+$('#fileImport2').onchange=ev=>importFile(ev,false);
+$('#btnReset').onclick=()=>{if(confirm('이 기기의 가계부 데이터를 모두 지울까요? (GitHub에 저장된 것은 남습니다)')){D=defaultData();saveLocal();renderAll();}};
+
+/* ---------- GitHub 동기화 ---------- */
+function ghCfg(){let a={},b={};try{a=JSON.parse(localStorage.getItem(LS_GH)||'{}')}catch(e){}try{b=JSON.parse(sessionStorage.getItem(LS_GH)||'{}')}catch(e){}return {...a,...b};}
+function setSync(t){$('#sync').textContent=t;}
+const b64enc=s=>{const b=new TextEncoder().encode(s);let r='';for(let i=0;i<b.length;i+=0x8000)r+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(r);};
+const b64dec=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g,'')),c=>c.charCodeAt(0)));
+function ghUrl(g){return `https://api.github.com/repos/${encodeURIComponent(g.owner)}/${encodeURIComponent(g.repo)}/contents/${g.path.split('/').map(encodeURIComponent).join('/')}`;}
+async function ghGet(g){
+  const h={Authorization:'Bearer '+g.token,Accept:'application/vnd.github+json'};
+  const r=await fetch(ghUrl(g)+'?ref='+encodeURIComponent(g.branch)+'&t='+Date.now(),{headers:h,cache:'no-store'});
+  if(r.status===404)return {sha:null,data:null};
+  if(!r.ok)throw new Error('불러오기 실패 '+r.status+(r.status===401?' (토큰 확인)':''));
+  const j=await r.json();let text=j.content?b64dec(j.content):null;
+  if(!text){const r2=await fetch(ghUrl(g)+'?ref='+encodeURIComponent(g.branch),{headers:{...h,Accept:'application/vnd.github.raw+json'},cache:'no-store'});text=await r2.text();}
+  return {sha:j.sha,data:JSON.parse(text)};}
+async function ghPut(g,data,sha){
+  const r=await fetch(ghUrl(g),{method:'PUT',headers:{Authorization:'Bearer '+g.token,Accept:'application/vnd.github+json','Content-Type':'application/json'},
+    body:JSON.stringify({message:'가계부 업데이트 '+new Date().toLocaleString('ko-KR'),content:b64enc(JSON.stringify(data)),branch:g.branch,...(sha?{sha}:{})})});
+  if(r.status===409||r.status===422)return false;
+  if(!r.ok)throw new Error('저장 실패 '+r.status+(r.status===403?' (토큰 쓰기 권한 확인)':''));return true;}
+/* 두 사람이 따로 고친 내용을 id 기준으로 합치기 (나중에 고친 쪽이 이김) */
+function mergeArr(a=[],b=[]){const m=new Map();for(const x of [...a,...b]){const o=m.get(x.id);if(!o||(x.updatedAt||'')>(o.updatedAt||''))m.set(x.id,x);}return [...m.values()];}
+function merge(local,remote){if(!remote)return local;
+  return {version:1,settings:(remote.settings.updatedAt||'')>(local.settings.updatedAt||'')?remote.settings:local.settings,
+    entries:mergeArr(local.entries,remote.entries),recurring:mergeArr(local.recurring,remote.recurring),loans:mergeArr(local.loans,remote.loans)};}
+let busy=false,pushTimer=null;
+async function sync(){const g=ghCfg();if(!g.token||!g.owner||!g.repo){setSync('로컬 저장 (동기화 꺼짐)');return;}
+  if(busy)return;busy=true;setSync('동기화 중…');
+  try{for(let t=0;t<3;t++){const {sha,data}=await ghGet(g);const merged=merge(D,data);
+      if(data&&JSON.stringify(merged)===JSON.stringify(data)){D=merged;break;}
+      if(await ghPut(g,merged,sha)){D=merged;break;}}
+    saveLocal();renderAll();setSync('동기화됨 '+new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'}));}
+  catch(e){setSync('동기화 오류: '+e.message);}finally{busy=false;}}
+function queuePush(){const g=ghCfg();if(!g.auto||!g.token)return;clearTimeout(pushTimer);setSync('저장 대기…');pushTimer=setTimeout(sync,2500);}
+$('#btnSync').onclick=sync;
+$('#btnGhSave').onclick=()=>{const g={owner:$('#ghOwner').value.trim(),repo:$('#ghRepo').value.trim(),path:$('#ghPath').value.trim()||'data.json',branch:$('#ghBranch').value.trim()||'main',token:$('#ghToken').value.trim(),auto:$('#ghAuto').checked};
+  try{localStorage.setItem(LS_GH,JSON.stringify(g));}catch(e){}sync();};
+$('#ghAuto').onchange=()=>{const g=ghCfg();g.auto=$('#ghAuto').checked;try{localStorage.setItem(LS_GH,JSON.stringify(g));}catch(e){}};
+$('#btnGhForget').onclick=()=>{if(confirm('이 기기에서 GitHub 토큰을 지울까요?')){const g=ghCfg();delete g.token;localStorage.setItem(LS_GH,JSON.stringify(g));renderSettings();setSync('로컬 저장 (동기화 꺼짐)');}};
+
+/* ---------- 비밀번호 로그인 (토큰을 사람별 비밀번호로 잠가 keys.json에 보관) ---------- */
+const ITER=600000;
+const toB64=u=>btoa(String.fromCharCode(...new Uint8Array(u)));
+const fromB64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function pwKey(pw,salt){const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:ITER,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);}
+async function lockText(text,pw){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},await pwKey(pw,salt),new TextEncoder().encode(text));return {salt:toB64(salt),iv:toB64(iv),ct:toB64(ct)};}
+async function unlockText(o,pw){const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:fromB64(o.iv)},await pwKey(pw,fromB64(o.salt)),fromB64(o.ct));return new TextDecoder().decode(pt);}
+let KEYS=null;
+function renderPwBox(){$('#pwBox').innerHTML=D.settings.people.map(p=>`<label>${esc(p.name)} 비밀번호<input type="password" data-pid="${esc(p.id)}" class="pw1" autocomplete="new-password"></label><label>${esc(p.name)} 비밀번호 확인<input type="password" data-pid="${esc(p.id)}" class="pw2" autocomplete="new-password"></label>`).join('');}
+$('#btnMakeKeys').onclick=async()=>{
+  const g={owner:$('#ghOwner').value.trim(),repo:$('#ghRepo').value.trim(),path:$('#ghPath').value.trim()||'data.json',branch:$('#ghBranch').value.trim()||'main'};const token=$('#ghToken').value.trim();
+  if(!g.owner||!g.repo||!token){alert('위 GitHub 칸(아이디, 데이터 저장소 이름, 토큰)을 먼저 채워 주세요.');return;}
+  const users=[];
+  for(const p of D.settings.people){const a=$(`.pw1[data-pid="${p.id}"]`).value,b=$(`.pw2[data-pid="${p.id}"]`).value;
+    if(!a)continue;if(a!==b){alert(p.name+' 비밀번호 확인이 다릅니다.');return;}if(a.length<10){alert(p.name+' 비밀번호는 10자 이상으로 해 주세요.');return;}
+    users.push({id:p.id,name:p.name,...await lockText(token,a)});}
+  if(!users.length){alert('비밀번호를 한 명 이상 넣어 주세요.');return;}
+  download('keys.json',JSON.stringify({v:1,iter:ITER,repo:g,users},null,1),'application/json');
+  alert('keys.json을 내려받았습니다. 화면 저장소(index.html 있는 곳)에 올려 주세요.');};
+async function loadKeys(){try{const r=await fetch('keys.json',{cache:'no-store'});if(!r.ok)return null;const j=await r.json();return j&&j.users?j:null;}catch(e){return null;}}
+function showLogin(){$('#loginUser').innerHTML=KEYS.users.map(u=>`<option value="${esc(u.id)}">${esc(u.name)}</option>`).join('');
+  try{const last=localStorage.getItem('gagyebu-lastuser');if(last)$('#loginUser').value=last;}catch(e){}
+  $('#loginBox').style.display='';$('#loginPw').focus();}
+$('#fLogin').addEventListener('submit',async ev=>{ev.preventDefault();const u=KEYS.users.find(x=>x.id===$('#loginUser').value);
+  $('#loginMsg').textContent='확인 중…';
+  try{const token=await unlockText(u,$('#loginPw').value);
+    const g={...KEYS.repo,token,auto:true,user:u.id};const keep=$('#loginKeep').checked;
+    try{localStorage.setItem('gagyebu-lastuser',u.id);if(keep)localStorage.setItem(LS_GH,JSON.stringify(g));else{sessionStorage.setItem(LS_GH,JSON.stringify(g));localStorage.removeItem(LS_GH);}}catch(e){}
+    $('#loginPw').value='';$('#loginMsg').textContent='';$('#loginBox').style.display='none';afterLogin();await sync();}
+  catch(e){$('#loginMsg').textContent='비밀번호가 맞지 않습니다.';}});
+function afterLogin(){const g=ghCfg();$('#btnLogout').style.display=g.user?'':'none';
+  if(g.user){$('#fEntry [name=person]').value=g.user;$('#fRec [name=person]').value=g.user;$('#fLoan [name=person]').value=g.user;fillSelects();}}
+$('#btnLogout').onclick=()=>{if(!confirm('로그아웃할까요? 이 기기에 저장된 가계부 사본도 지웁니다.'))return;
+  try{localStorage.removeItem(LS_GH);sessionStorage.removeItem(LS_GH);localStorage.removeItem(LS_DATA);}catch(e){}location.reload();};
+
+/* ---------- 전체 그리기 ---------- */
+function renderAll(){$('#emptyBox').style.display=(live(D.entries).length||live(D.loans).length)?'none':'';fillSelects();const on=($('section.on')||{}).id;
+  if(on==='entry')renderList();if(on==='summary')renderSummary();if(on==='recurring')renderRec();if(on==='loans')renderLoans();if(on==='tax')renderTax();if(on==='settings'){renderSettings();renderPwBox();}}
+load();
+fE.date.value=today();$('#listMonth').value=thisYM();$('#sumMonth').value=thisYM();$('#recMonth').value=thisYM();$('#taxYear').value=new Date().getFullYear();
+fillSelects();toggleKind();loanTypeUI();renderAll();
+(async()=>{KEYS=await loadKeys();const g=ghCfg();
+  if(KEYS&&!g.token){showLogin();return;}
+  afterLogin();if(g.token)sync();else setSync('로컬 저장 (동기화 꺼짐)');})();
+</script>
+</body>
+</html>
