@@ -86,26 +86,26 @@ dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%
 <section id="entry" class="on">
   <div class="card">
     <h2 id="formTitle">새 내역</h2>
-    <form id="fEntry" class="grid">
+    <form id="fEntry" class="grid" autocomplete="off">
       <label>구분<select name="kind"><option value="out">지출</option><option value="in">수입</option></select></label>
-      <label>날짜<input type="date" name="date" required></label>
+      <label>날짜<input type="date" name="date" required autocomplete="off"></label>
       <label>누구<select name="person" class="selPerson"></select></label>
       <label>항목<select name="category" class="selCat"></select></label>
       <label class="onlyOut">고정/유동<select name="fixed"><option>유동</option><option>고정</option></select></label>
-      <label>거래처·내용<input name="vendor" placeholder="예: 쿠팡, 월급"></label>
-      <label>금액(원)<input name="amount" inputmode="numeric" required placeholder="0"></label>
+      <label>거래처·내용<input name="vendor" placeholder="예: 쿠팡, 월급" autocomplete="off"></label>
+      <label>금액(원)<input name="amount" inputmode="numeric" required placeholder="0" autocomplete="off"></label>
       <label class="onlyOut">결제수단<select name="method" class="selMethod"></select></label>
-      <label class="onlyOut">할부(개월)<input name="installments" type="number" min="1" max="60" value="1"></label>
-      <label>비고<input name="memo"></label>
+      <label class="onlyOut">할부(개월)<input name="installments" type="number" min="1" max="60" value="1" autocomplete="off"></label>
+      <label>비고<input name="memo" autocomplete="off"></label>
       <div class="row" style="grid-column:1/-1"><button class="pri" type="submit">저장</button><button type="button" id="btnCancelEdit" style="display:none">취소</button><span class="mute" id="amtHint"></span></div>
     </form>
   </div>
   <div class="card">
     <div class="row" style="margin-bottom:10px">
-      <label>월(정산 기간)<input type="month" id="listMonth"></label>
+      <label>월(정산 기간)<input type="month" id="listMonth" autocomplete="off"></label>
       <label>누구<select id="listPerson"><option value="">전체</option></select></label>
       <label>항목<select id="listCat"><option value="">전체</option></select></label>
-      <label style="flex:1;min-width:140px">검색<input id="listQ" placeholder="거래처·비고"></label>
+      <label style="flex:1;min-width:140px">검색<input id="listQ" type="search" name="q_list_search" autocomplete="off" placeholder="거래처·비고"></label>
     </div>
     <div class="mute" id="listInfo"></div>
     <div class="scroll"><table id="tList"></table></div>
@@ -115,7 +115,7 @@ dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%
 <!-- 월 요약 -->
 <section id="summary">
   <div class="card row">
-    <label>월<input type="month" id="sumMonth"></label>
+    <label>월<input type="month" id="sumMonth" autocomplete="off"></label>
     <label>누구<select id="sumPerson"><option value="">부부 합산</option></select></label>
     <label style="flex-direction:row;align-items:center;gap:6px;font-size:13px;color:var(--ink)"><input type="checkbox" id="sumExcl" style="width:auto"> 대출 원금·이체 빼고 보기 (이자는 남김)</label>
     <span class="mute" id="sumRange"></span>
@@ -140,18 +140,18 @@ dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%
     <h2>정기납부 항목</h2>
     <form id="fRec" class="grid">
       <label>누구<select name="person" class="selPerson"></select></label>
-      <label>납부일(일)<input name="day" type="number" min="1" max="31" required></label>
-      <label>항목명<input name="name" required></label>
+      <label>납부일(일)<input name="day" type="number" min="1" max="31" required autocomplete="off"></label>
+      <label>항목명<input name="name" required autocomplete="off"></label>
       <label>분류<select name="category" class="selCat"></select></label>
-      <label>금액(원)<input name="amount" inputmode="numeric" required></label>
+      <label>금액(원)<input name="amount" inputmode="numeric" required autocomplete="off"></label>
       <label>결제수단<select name="method" class="selMethod"></select></label>
-      <label>출금 은행<input name="bank"></label>
+      <label>출금 은행<input name="bank" autocomplete="off"></label>
       <div class="row" style="grid-column:1/-1"><button class="pri" type="submit">추가/수정</button><button type="button" id="btnRecCancel" style="display:none">취소</button></div>
     </form>
   </div>
   <div class="card">
     <div class="row" style="margin-bottom:10px">
-      <label>내역에 넣을 월<input type="month" id="recMonth"></label>
+      <label>내역에 넣을 월<input type="month" id="recMonth" autocomplete="off"></label>
       <button id="btnRecApply" class="pri">이 달 내역으로 한꺼번에 넣기</button>
       <span class="mute">이미 넣은 항목은 건너뜁니다. 금액이 달라진 달은 내역에서 고쳐 주세요.</span>
     </div>
@@ -175,9 +175,9 @@ dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%
     <h2>중도상환 기록</h2>
     <form id="fPre" class="grid">
       <label>대출<select id="preLoan"></select></label>
-      <label>날짜<input type="date" id="preDate" required></label>
-      <label>상환 원금(원)<input id="preAmt" inputmode="numeric" required></label>
-      <label>수수료(원, 있으면)<input id="preFee" inputmode="numeric" placeholder="0"></label>
+      <label>날짜<input type="date" id="preDate" required autocomplete="off"></label>
+      <label>상환 원금(원)<input id="preAmt" inputmode="numeric" required autocomplete="off"></label>
+      <label>수수료(원, 있으면)<input id="preFee" inputmode="numeric" placeholder="0" autocomplete="off"></label>
       <label style="flex-direction:row;align-items:center;gap:6px;grid-column:1/-1"><input type="checkbox" id="preEntry" checked style="width:auto"> 가계부 지출 내역(항목: 대출, 고정)에도 같이 기록</label>
       <div class="row" style="grid-column:1/-1"><button class="pri" type="submit">중도상환 넣기</button><span class="mute">넣은 달부터 잔액이 줄고, 다음 달 이자부터 줄어든 잔액으로 다시 계산됩니다. 매달 내는 원금은 그대로라 완제가 앞당겨집니다.</span></div>
     </form>
@@ -193,23 +193,23 @@ dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%
     <h2 id="loanFormTitle">대출 추가</h2>
     <form id="fLoan" class="grid">
       <label>누구<select name="person" class="selPerson"></select></label>
-      <label>대출명<input name="name" required></label>
-      <label>은행<input name="bank"></label>
+      <label>대출명<input name="name" required autocomplete="off"></label>
+      <label>은행<input name="bank" autocomplete="off"></label>
       <label>상환방식<select name="type">
         <option value="bullet">만기일시(이자만)</option>
         <option value="fixedPrincipal">매월 원금 직접 지정</option>
         <option value="equalPrincipal">원금균등</option>
         <option value="annuity">원리금균등</option>
       </select></label>
-      <label>연 금리(%)<input name="rate" inputmode="decimal" required></label>
-      <label>기준월 잔액(원)<input name="balance" inputmode="numeric" required></label>
-      <label>잔액 기준월<input name="asOf" type="month" required></label>
-      <label>납부일(일)<input name="payDay" type="number" min="1" max="31"></label>
-      <label class="lp">월 원금 상환액<input name="monthlyPrincipal" inputmode="numeric" value="0"></label>
-      <label class="lt">남은 개월 수<input name="termMonths" type="number" min="1"></label>
+      <label>연 금리(%)<input name="rate" inputmode="decimal" required autocomplete="off"></label>
+      <label>기준월 잔액(원)<input name="balance" inputmode="numeric" required autocomplete="off"></label>
+      <label>잔액 기준월<input name="asOf" type="month" required autocomplete="off"></label>
+      <label>납부일(일)<input name="payDay" type="number" min="1" max="31" autocomplete="off"></label>
+      <label class="lp">월 원금 상환액<input name="monthlyPrincipal" inputmode="numeric" value="0" autocomplete="off"></label>
+      <label class="lt">남은 개월 수<input name="termMonths" type="number" min="1" autocomplete="off"></label>
       <label style="grid-column:1/-1">상환 계획 변경 (한 줄에 하나: <b>YYYY-MM 월원금</b>, 이 달부터 그 금액으로 바뀜)<textarea name="plan" rows="3" placeholder="2027-03 1500000"></textarea></label>
       <label style="grid-column:1/-1">중도·추가 상환 (한 줄에 하나: <b>YYYY-MM 금액</b>)<textarea name="extra" rows="2" placeholder="2027-06 3000000"></textarea></label>
-      <label style="grid-column:1/-1">메모<input name="memo"></label>
+      <label style="grid-column:1/-1">메모<input name="memo" autocomplete="off"></label>
       <label style="flex-direction:row;align-items:center;gap:6px;grid-column:1/-1"><input type="checkbox" name="jeonse" style="width:auto"> 이 대출의 원금 상환을 "전세금 중 우리돈"에 넣기</label>
       <div class="row" style="grid-column:1/-1"><button class="pri" type="submit">저장</button><button type="button" id="btnLoanCancel" style="display:none">취소</button></div>
     </form>
@@ -218,7 +218,7 @@ dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%
 
 <!-- 연말정산 -->
 <section id="tax">
-  <div class="card row"><label>연도<input type="number" id="taxYear" min="2020" max="2100"></label></div>
+  <div class="card row"><label>연도<input type="number" id="taxYear" min="2020" max="2100" autocomplete="off"></label></div>
   <div class="two" id="taxCards"></div>
   <div class="card note">
     <b>계산 기준 (2026년 귀속, 기본 공제만)</b><br>
@@ -235,10 +235,10 @@ dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%
   <div class="card">
     <h2>GitHub 동기화 (두 사람이 같은 데이터를 보려면)</h2>
     <div class="grid">
-      <label>저장소 주인(아이디)<input id="ghOwner" placeholder="예: hjpark"></label>
-      <label>데이터 저장소 이름<input id="ghRepo" placeholder="예: gagyebu-data"></label>
-      <label>파일 경로<input id="ghPath" placeholder="data.json"></label>
-      <label>브랜치<input id="ghBranch" placeholder="main"></label>
+      <label>저장소 주인(아이디)<input id="ghOwner" placeholder="예: hjpark" autocomplete="off"></label>
+      <label>데이터 저장소 이름<input id="ghRepo" placeholder="예: gagyebu-data" autocomplete="off"></label>
+      <label>파일 경로<input id="ghPath" placeholder="data.json" autocomplete="off"></label>
+      <label>브랜치<input id="ghBranch" placeholder="main" autocomplete="off"></label>
       <label>이 기기 사용자 (기본 선택)<select id="ghUser"></select></label>
       <label style="grid-column:1/-1">개인 접근 토큰(fine-grained, 이 저장소 Contents 읽기/쓰기만)<input id="ghToken" type="password" autocomplete="off"></label>
     </div>
@@ -272,14 +272,14 @@ dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%
       <h2>항목(분류)</h2>
       <textarea id="catText" rows="8"></textarea>
       <p class="mute">한 줄에 하나. "수입"은 수입 내역용.</p>
-      <label>공제 제외 항목 (쉼표로)<input id="exclCats"></label>
+      <label>공제 제외 항목 (쉼표로)<input id="exclCats" autocomplete="off"></label>
       <button style="margin-top:8px" id="btnCatSave">저장</button>
     </div>
     <div class="card">
       <h2>결제수단</h2>
       <div class="scroll" style="max-height:300px"><table id="tMethods"></table></div>
       <div class="row" style="margin-top:8px">
-        <input id="newMethod" placeholder="새 결제수단 이름" style="flex:1">
+        <input id="newMethod" placeholder="새 결제수단 이름" style="flex:1" autocomplete="off">
         <select id="newMethodType" style="width:auto"></select>
         <select id="newMethodOwner" class="selPersonAll" style="width:auto"></select>
         <button id="btnAddMethod">추가</button>
@@ -300,8 +300,8 @@ dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%
     <p class="mute" style="margin-top:0">대출 탭 "대출 전체 정리" 표 오른쪽 보증금·우리돈·비율 열을 계산하는 값입니다. 보증금이 바뀌었을 때만 고치면 됩니다.</p>
     <div class="grid">
       <label style="grid-column:1/-1">전세 보증금 (한 줄에 하나: <b>YYYY-MM 금액</b>, 그 달부터 적용)<textarea id="jsDeposit" rows="2" placeholder="2026-01 261000000"></textarea></label>
-      <label>우리돈 기준월<input type="month" id="jsAsOf"></label>
-      <label>기준월까지 모은 우리돈(원)<input id="jsStart" inputmode="numeric"></label>
+      <label>우리돈 기준월<input type="month" id="jsAsOf" autocomplete="off"></label>
+      <label>기준월까지 모은 우리돈(원)<input id="jsStart" inputmode="numeric" autocomplete="off"></label>
       <label style="grid-column:1/-1">보증금 마련 적금 등 추가 저축 (한 줄에 하나: <b>YYYY-MM 금액</b>)<textarea id="jsSave" rows="2" placeholder="2027-05 500000"></textarea></label>
     </div>
     <button style="margin-top:8px" id="btnJsSave">저장</button>
@@ -503,7 +503,7 @@ function renderTrend(m,p){
     const notes=live(D.notes||[]).filter(n=>n.month===mm&&(p===''||n.person===p||!n.person));
     const myNote=(notes.find(n=>(n.person||'')===p)||{}).text||'';
     const others=p===''?notes.filter(n=>n.person).map(n=>`<div class="mute">${esc(pName(n.person))}: ${esc(n.text)}</div>`).join(''):'';
-    h+=`<tr style="vertical-align:top"><td><a href="#" onclick="$('#sumMonth').value='${mm}';renderSummary();window.scrollTo({top:0,behavior:'smooth'});return false">${mm}</a></td><td class="n out"><b>${won(t.out)}</b><div class="mute" style="font-weight:400">루틴 ${won(t.out-evSum)}</div></td><td style="width:110px"><div class="bar" style="height:10px"><i style="width:${t.out/max*100}%;${diff>30?'background:var(--red)':''}"></i></div></td><td class="n ${diff>0?'out':'in'}">${diff>0?'+':''}${diff.toFixed(0)}%</td><td style="min-width:160px;white-space:normal">${others}<input value="${esc(myNote)}" placeholder="${p===''?'공동 메모':'메모'}" onchange="setNote('${mm}','${p}',this.value)" style="padding:3px 6px;font-size:13px"></td><td style="white-space:normal;min-width:220px">${evHtml}</td><td style="white-space:normal;min-width:180px">${top||'<span class="mute">-</span>'}</td><td style="white-space:normal;min-width:140px">${up||'<span class="mute">-</span>'}</td><td class="n in">${won(t.in)}</td><td class="n ${t.in-t.out>=0?'in':'out'}">${won(t.in-t.out)}</td></tr>`;});
+    h+=`<tr style="vertical-align:top"><td><a href="#" onclick="$('#sumMonth').value='${mm}';renderSummary();window.scrollTo({top:0,behavior:'smooth'});return false">${mm}</a></td><td class="n out"><b>${won(t.out)}</b><div class="mute" style="font-weight:400">루틴 ${won(t.out-evSum)}</div></td><td style="width:110px"><div class="bar" style="height:10px"><i style="width:${t.out/max*100}%;${diff>30?'background:var(--red)':''}"></i></div></td><td class="n ${diff>0?'out':'in'}">${diff>0?'+':''}${diff.toFixed(0)}%</td><td style="min-width:160px;white-space:normal">${others}<input value="${esc(myNote)}" placeholder="${p===''?'공동 메모':'메모'}" onchange="setNote('${mm}','${p}',this.value)" style="padding:3px 6px;font-size:13px" autocomplete="off"></td><td style="white-space:normal;min-width:220px">${evHtml}</td><td style="white-space:normal;min-width:180px">${top||'<span class="mute">-</span>'}</td><td style="white-space:normal;min-width:140px">${up||'<span class="mute">-</span>'}</td><td class="n in">${won(t.in)}</td><td class="n ${t.in-t.out>=0?'in':'out'}">${won(t.in-t.out)}</td></tr>`;});
   $('#tTrend').innerHTML=h;}
 function setNote(month,person,text){D.notes=D.notes||[];const n=D.notes.find(x=>x.month===month&&(x.person||'')===person&&!x.deleted);
   if(n){n.text=text.trim();n.updatedAt=now();if(!n.text)n.deleted=true;}else if(text.trim())D.notes.push({id:uid(),month,person,text:text.trim(),updatedAt:now()});saveLocal();queuePush();}
@@ -672,8 +672,8 @@ function renderTax(){
 
 /* ---------- 설정 ---------- */
 function renderSettings(){
-  $('#peopleBox').innerHTML=D.settings.people.map((p,i)=>`<div class="row" style="margin-bottom:6px"><label>이름<input value="${esc(p.name)}" onchange="setPerson(${i},'name',this.value)"></label><label>기본 정산 시작일<input type="number" min="1" max="28" value="${p.cycleStart}" onchange="setPerson(${i},'cycleStart',+this.value)"></label><label style="flex:1;min-width:200px">시작일 변경 (한 줄에 하나: <b>YYYY-MM 시작일</b>, 그 달부터)<textarea rows="2" placeholder="2026-11 25" onchange="setCycleChanges(${i},this.value)">${esc((p.cycleChanges||[]).map(c=>c.from+' '+c.start).join('\n'))}</textarea></label><div class="mute" style="width:100%">${esc(p.name)} 최근 정산 기간: ${[-1,0,1].map(k=>{const mm=addMonths(thisYM(),k);const [a,b]=cycleRange(mm,p.id);return `${+mm.slice(5)}월 = ${a.slice(5)} ~ ${b.slice(5)}`}).join(' · ')}</div></div>`).join('');
-  $('#taxSetBox').innerHTML=D.settings.people.map(p=>{const c=taxCfg(p.id);return `<div class="row" style="margin-bottom:6px"><b style="width:44px">${esc(p.name)}</b><label>총급여(비과세 제외, 원)<input inputmode="numeric" value="${c.salary||''}" onchange="setTax('${p.id}','salary',this.value)"></label><label>카드공제 기본 한도(원)<input inputmode="numeric" value="${c.limit}" onchange="setTax('${p.id}','limit',this.value)"></label></div>`}).join('');
+  $('#peopleBox').innerHTML=D.settings.people.map((p,i)=>`<div class="row" style="margin-bottom:6px"><label>이름<input value="${esc(p.name)}" onchange="setPerson(${i},'name',this.value)" autocomplete="off"></label><label>기본 정산 시작일<input type="number" min="1" max="28" value="${p.cycleStart}" onchange="setPerson(${i},'cycleStart',+this.value)" autocomplete="off"></label><label style="flex:1;min-width:200px">시작일 변경 (한 줄에 하나: <b>YYYY-MM 시작일</b>, 그 달부터)<textarea rows="2" placeholder="2026-11 25" onchange="setCycleChanges(${i},this.value)">${esc((p.cycleChanges||[]).map(c=>c.from+' '+c.start).join('\n'))}</textarea></label><div class="mute" style="width:100%">${esc(p.name)} 최근 정산 기간: ${[-1,0,1].map(k=>{const mm=addMonths(thisYM(),k);const [a,b]=cycleRange(mm,p.id);return `${+mm.slice(5)}월 = ${a.slice(5)} ~ ${b.slice(5)}`}).join(' · ')}</div></div>`).join('');
+  $('#taxSetBox').innerHTML=D.settings.people.map(p=>{const c=taxCfg(p.id);return `<div class="row" style="margin-bottom:6px"><b style="width:44px">${esc(p.name)}</b><label>총급여(비과세 제외, 원)<input inputmode="numeric" value="${c.salary||''}" onchange="setTax('${p.id}','salary',this.value)" autocomplete="off"></label><label>카드공제 기본 한도(원)<input inputmode="numeric" value="${c.limit}" onchange="setTax('${p.id}','limit',this.value)" autocomplete="off"></label></div>`}).join('');
   $('#catText').value=D.settings.categories.join('\n');$('#exclCats').value=(D.settings.excludedCats||[]).join(', ');
   $('#tMethods').innerHTML='<tr><th>이름</th><th>종류</th><th>주인</th><th></th></tr>'+D.settings.payMethods.map((m,i)=>`<tr><td>${esc(m.name)}</td><td><select onchange="setMethod(${i},'type',this.value)">${Object.entries(METHOD_TYPES).map(([k,v])=>`<option value="${k}" ${m.type===k?'selected':''}>${v}</option>`).join('')}</select></td><td><select onchange="setMethod(${i},'owner',this.value)"><option value="">공용</option>${D.settings.people.map(p=>`<option value="${esc(p.id)}" ${m.owner===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></td><td><button class="sm del" onclick="delMethod(${i})">삭제</button></td></tr>`).join('');
   const g=ghCfg();$('#ghOwner').value=g.owner||'';$('#ghRepo').value=g.repo||'';$('#ghPath').value=g.path||'data.json';$('#ghBranch').value=g.branch||'main';$('#ghToken').value=g.token||'';$('#ghAuto').checked=!!g.auto;$('#ghUser').innerHTML='<option value="">선택 안 함 (공동)</option>'+D.settings.people.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');$('#ghUser').value=g.user||'';
@@ -780,7 +780,7 @@ $('#btnLogout').onclick=()=>{if(!confirm('로그아웃할까요? 이 기기에 �
 function renderAll(){$('#emptyBox').style.display=(live(D.entries).length||live(D.loans).length)?'none':'';fillSelects();const on=($('section.on')||{}).id;
   if(on==='entry')renderList();if(on==='summary')renderSummary();if(on==='recurring')renderRec();if(on==='loans')renderLoans();if(on==='tax')renderTax();if(on==='settings'){renderSettings();renderPwBox();fillJs();}}
 load();
-fE.date.value=today();$('#listMonth').value=thisYM();$('#sumMonth').value=thisYM();$('#recMonth').value=thisYM();$('#taxYear').value=new Date().getFullYear();
+fE.date.value=today();$('#listQ').value='';setTimeout(()=>{if($('#listQ').value){$('#listQ').value='';renderList();}},800);$('#listMonth').value=thisYM();$('#sumMonth').value=thisYM();$('#recMonth').value=thisYM();$('#taxYear').value=new Date().getFullYear();
 fillSelects();toggleKind();loanTypeUI();renderAll();
 (async()=>{KEYS=await loadKeys();const g=ghCfg();
   if(KEYS&&!g.token){showLogin();return;}
