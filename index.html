@@ -224,6 +224,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .warnp{background:#fff6e5;border-radius:8px;padding:6px 10px;font-size:13px}.srcl{margin:4px 0;padding-left:18px;line-height:1.8;font-size:13.5px}
 .yearcard{background:linear-gradient(180deg,#f6fbf7,#fff)}.yearcard .rv textarea{font-size:13.5px;line-height:1.55}
 .ktag{font-size:10.5px;padding:0 6px;border-radius:8px;background:#eee;font-weight:700}.k카드{background:#e8f0fe;color:#1a56b0}.k대출{background:#fde8e6;color:#b03a2e}.k이체{background:#eef6ee;color:#2c7a4b}
+.balhero{background:#fff6f3;border:1px solid #f3cfc4;border-radius:12px;padding:12px 16px;margin:8px 0}.balhero .l{font-size:13px;color:#555}.balhero .v{font-size:28px;font-weight:800;margin:2px 0}
 .balin{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:end;margin:10px 0;padding:10px;background:#f7faf8;border-radius:10px}.balin label{min-width:200px}.balres{font-weight:700;font-size:14px;padding:6px 10px;border-radius:8px}.balres.ok{background:#e9f6ee;color:#2c7a4b}.balres.mid{background:#fff3d6;color:#9a6700}.balres.bad{background:#fde8e6;color:#c0392b}
 .bh{font-size:14px;margin:14px 0 4px}
 .evcard{padding:0;margin:0 0 4px;border-radius:9px}.evcard>summary .tag{white-space:nowrap;flex:none}.evsoon{border-color:#f0b9a8;background:#fffaf7}
@@ -1135,10 +1136,9 @@ function renderBal(){const sel=$('#balPerson');const v=sel.value;sel.innerHTML=D
   const miss=[...new Set([...A.miss,...onDay.miss,...B.miss])];
   const bal=saved!=null&&saved!==''?+saved:null;
   $('#balBody').innerHTML=`
-  <div class="card"><h2>${esc(pName(pid))} · 지금 통장에 있어야 할 돈</h2>
-   <div class="kpis"><div class="kpi"><div class="l">다음 월급 ${dlab(p1.adj)}${p1.raw!==p1.adj?` <span class="mute">(원래 ${dlab(p1.raw)}, 휴일이라 앞당겨짐)</span>`:''}</div><div class="v in">${W(inc1.amt)}</div><div class="mute" style="font-size:11px">${esc(inc1.src)}${inc1.guess?' — 추정':''}</div></div>
-   <div class="kpi"><div class="l">월급 전까지 나갈 돈 (${dlab(addDays(td,1))}~${dlab(addDays(p1.adj,-1))})</div><div class="v out">${W(need)}</div></div>
-   <div class="kpi"><div class="l">월급날 당일 출금까지 포함</div><div class="v out">${W(needDay)}</div></div></div>
+  <div class="card"><h2>${esc(pName(pid))} · 다음 월급(${dlab(p1.adj)})까지 통장에 있어야 할 돈</h2>
+   <div class="balhero"><div class="l">지금 통장에 최소 이만큼 있어야 해요</div><div class="v out">${W(need)}</div><div class="mute" style="font-size:12px">${dlab(addDays(td,1))}~${dlab(addDays(p1.adj,-1))}에 나갈 돈 합계${S(onDay.out)?` · 월급날 당일 출금까지 치면 <b>${W(needDay)}</b>`:''}</div></div>
+   <div class="mute" style="font-size:12.5px;margin:6px 0 10px">참고: 다음 월급 ${dlab(p1.adj)}${p1.raw!==p1.adj?` (원래 ${dlab(p1.raw)}, 휴일이라 앞당겨짐)`:''}에 <b class="in">+${W(inc1.amt)}</b> 들어올 예정 <span style="font-size:11px">(${esc(inc1.src)}${inc1.guess?' — 추정':''})</span></div>
    <div class="balin"><label>지금 통장 잔액<input id="balNow" inputmode="numeric" placeholder="입력하면 여유·부족을 계산" value="${bal!=null?bal:''}"></label>${bal!=null?`<div class="balres ${bal>=needDay?'ok':bal>=need?'mid':'bad'}">${bal>=needDay?`여유 ${W(bal-needDay)} — 월급날 출금까지 넉넉해요`:bal>=need?`월급 전까지는 괜찮지만, 월급날 출금까지 보면 ${W(needDay-bal)} 모자라요 (월급이 먼저 들어오면 괜찮음)`:`월급 전에 ${W(need-bal)} 모자라요 — 미리 채워 두세요`}</div>`:''}<div class="mute" style="font-size:11px">잔액은 이 기기에만 저장돼요.</div></div>
    <h3 class="bh">월급 전까지</h3>${table(A.out)}
    ${onDay.out.length?`<h3 class="bh">월급날(${dlab(p1.adj)}) 당일 출금</h3>${table(onDay.out,need)}`:''}
