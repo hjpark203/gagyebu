@@ -153,6 +153,43 @@ dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%
 
 <!-- 대출 -->
 <section id="loans">
+  <div class="card"><div class="row" style="margin-bottom:8px"><h2 style="margin:0;flex:1">대출 목록</h2><button class="sm" onclick="document.getElementById('fLoan').scrollIntoView({behavior:'smooth'})">+ 대출 추가</button></div><div class="scroll"><table id="tLoans"></table></div></div>
+  <div class="kpis" id="loanKpis" style="margin-bottom:14px"></div>
+  <div class="card" >
+    <div class="row" style="margin-bottom:8px"><h2 style="margin:0;flex:1">대출 전체 정리 (엑셀 '대출정리' 형식)</h2>
+      <label>기간<select id="allSpan"><option value="12">12개월</option><option value="36" selected>36개월</option><option value="60">60개월</option><option value="600">전체</option></select></label></div>
+    <div class="scroll" style="max-height:600px"><table id="tAll"></table></div>
+    <p class="mute">대출마다 원금·이자·합계·잔액, 오른쪽에 월 총지불·총원금·총이자·총 부채 잔액과 전세금 중 우리돈(비율)을 보여 줍니다.</p>
+  </div>
+  <div class="card">
+    <h2>중도상환 기록</h2>
+    <form id="fPre" class="grid">
+      <label>대출<select id="preLoan"></select></label>
+      <label>날짜<input type="date" id="preDate" required></label>
+      <label>상환 원금(원)<input id="preAmt" inputmode="numeric" required></label>
+      <label>수수료(원, 있으면)<input id="preFee" inputmode="numeric" placeholder="0"></label>
+      <label style="flex-direction:row;align-items:center;gap:6px;grid-column:1/-1"><input type="checkbox" id="preEntry" checked style="width:auto"> 가계부 지출 내역(항목: 대출, 고정)에도 같이 기록</label>
+      <div class="row" style="grid-column:1/-1"><button class="pri" type="submit">중도상환 넣기</button><span class="mute">넣은 달부터 잔액이 줄고, 다음 달 이자부터 줄어든 잔액으로 다시 계산됩니다. 매달 내는 원금은 그대로라 완제가 앞당겨집니다.</span></div>
+    </form>
+    <div id="preList" class="mute" style="margin-top:8px"></div>
+  </div>
+  <div class="card">
+    <h2>전세금 · 우리돈</h2>
+    <div class="grid">
+      <label style="grid-column:1/-1">전세 보증금 (한 줄에 하나: <b>YYYY-MM 금액</b>, 그 달부터 적용)<textarea id="jsDeposit" rows="2" placeholder="2026-01 261000000"></textarea></label>
+      <label>우리돈 기준월<input type="month" id="jsAsOf"></label>
+      <label>기준월까지 모은 우리돈(원)<input id="jsStart" inputmode="numeric"></label>
+      <label style="grid-column:1/-1">보증금 마련 적금 등 추가 저축 (한 줄에 하나: <b>YYYY-MM 금액</b>)<textarea id="jsSave" rows="2" placeholder="2027-05 500000"></textarea></label>
+    </div>
+    <button style="margin-top:8px" id="btnJsSave">저장</button>
+    <p class="mute">우리돈 = 기준월까지 모은 금액 + 이후 "전세금 우리돈에 넣기"로 표시한 대출의 원금 상환액 + 추가 저축. 엑셀 AY·AZ열과 같은 방식입니다.</p>
+  </div>
+  <div class="card">
+    <div class="row" style="margin-bottom:8px"><h2 style="margin:0;flex:1">월별 상환 계획 (합계)</h2>
+      <label>보기<select id="loanView"><option value="all">전체 합계</option></select></label></div>
+    <div class="scroll"><table id="tSched"></table></div>
+    <p class="mute">이자 = 전월 잔액 × 연 금리 ÷ 12 (엑셀과 같은 방식). 은행의 일할 계산과는 몇백~몇천 원 차이가 날 수 있습니다.</p>
+  </div>
   <div class="card">
     <h2 id="loanFormTitle">대출 추가</h2>
     <form id="fLoan" class="grid">
@@ -177,43 +214,6 @@ dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%
       <label style="flex-direction:row;align-items:center;gap:6px;grid-column:1/-1"><input type="checkbox" name="jeonse" style="width:auto"> 이 대출의 원금 상환을 "전세금 중 우리돈"에 넣기</label>
       <div class="row" style="grid-column:1/-1"><button class="pri" type="submit">저장</button><button type="button" id="btnLoanCancel" style="display:none">취소</button></div>
     </form>
-  </div>
-  <div class="card">
-    <h2>중도상환 기록</h2>
-    <form id="fPre" class="grid">
-      <label>대출<select id="preLoan"></select></label>
-      <label>날짜<input type="date" id="preDate" required></label>
-      <label>상환 원금(원)<input id="preAmt" inputmode="numeric" required></label>
-      <label>수수료(원, 있으면)<input id="preFee" inputmode="numeric" placeholder="0"></label>
-      <label style="flex-direction:row;align-items:center;gap:6px;grid-column:1/-1"><input type="checkbox" id="preEntry" checked style="width:auto"> 가계부 지출 내역(항목: 대출, 고정)에도 같이 기록</label>
-      <div class="row" style="grid-column:1/-1"><button class="pri" type="submit">중도상환 넣기</button><span class="mute">넣은 달부터 잔액이 줄고, 다음 달 이자부터 줄어든 잔액으로 다시 계산됩니다. 매달 내는 원금은 그대로라 완제가 앞당겨집니다.</span></div>
-    </form>
-    <div id="preList" class="mute" style="margin-top:8px"></div>
-  </div>
-  <div class="card"><h2>대출 목록</h2><div class="scroll"><table id="tLoans"></table></div></div>
-  <div class="kpis" id="loanKpis"></div>
-  <div class="card" style="margin-top:14px">
-    <div class="row" style="margin-bottom:8px"><h2 style="margin:0;flex:1">대출 전체 정리 (엑셀 '대출정리' 형식)</h2>
-      <label>기간<select id="allSpan"><option value="12">12개월</option><option value="36" selected>36개월</option><option value="60">60개월</option><option value="600">전체</option></select></label></div>
-    <div class="scroll" style="max-height:600px"><table id="tAll"></table></div>
-    <p class="mute">대출마다 원금·이자·합계·잔액, 오른쪽에 월 총지불·총원금·총이자·총 부채 잔액과 전세금 중 우리돈(비율)을 보여 줍니다.</p>
-  </div>
-  <div class="card">
-    <h2>전세금 · 우리돈</h2>
-    <div class="grid">
-      <label style="grid-column:1/-1">전세 보증금 (한 줄에 하나: <b>YYYY-MM 금액</b>, 그 달부터 적용)<textarea id="jsDeposit" rows="2" placeholder="2026-01 261000000"></textarea></label>
-      <label>우리돈 기준월<input type="month" id="jsAsOf"></label>
-      <label>기준월까지 모은 우리돈(원)<input id="jsStart" inputmode="numeric"></label>
-      <label style="grid-column:1/-1">보증금 마련 적금 등 추가 저축 (한 줄에 하나: <b>YYYY-MM 금액</b>)<textarea id="jsSave" rows="2" placeholder="2027-05 500000"></textarea></label>
-    </div>
-    <button style="margin-top:8px" id="btnJsSave">저장</button>
-    <p class="mute">우리돈 = 기준월까지 모은 금액 + 이후 "전세금 우리돈에 넣기"로 표시한 대출의 원금 상환액 + 추가 저축. 엑셀 AY·AZ열과 같은 방식입니다.</p>
-  </div>
-  <div class="card">
-    <div class="row" style="margin-bottom:8px"><h2 style="margin:0;flex:1">월별 상환 계획 (합계)</h2>
-      <label>보기<select id="loanView"><option value="all">전체 합계</option></select></label></div>
-    <div class="scroll"><table id="tSched"></table></div>
-    <p class="mute">이자 = 전월 잔액 × 연 금리 ÷ 12 (엑셀과 같은 방식). 은행의 일할 계산과는 몇백~몇천 원 차이가 날 수 있습니다.</p>
   </div>
 </section>
 
