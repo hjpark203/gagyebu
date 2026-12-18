@@ -176,7 +176,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .pet.hero.sleep svg.char{transform:rotate(-8deg) translateY(3px)}
 .pet.hero .bub{max-width:260px;white-space:normal;width:max-content;text-align:left;line-height:1.35;top:auto;bottom:calc(100% + 8px)}.pet.hero.riding .bub{bottom:calc(100% + 30px)}
 .trow{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;margin:4px 0}.trow input{margin:0}
-.peach{position:absolute;width:160px;height:150px;z-index:24;pointer-events:none;transform-origin:50% 100%;animation:pgrow .8s cubic-bezier(.3,1.5,.6,1)}.peach svg{width:100%;height:100%}.peach.bye{animation:pfade .9s forwards}
+.peach{position:absolute;width:160px;height:150px;z-index:24;pointer-events:auto;cursor:grab;touch-action:none;transform-origin:50% 100%;animation:pgrow .8s cubic-bezier(.3,1.5,.6,1)}.peach svg{width:100%;height:100%}.peach.bye{animation:pfade .9s forwards}.peach.drag{cursor:grabbing;filter:drop-shadow(0 6px 8px rgba(0,0,0,.25))}
 @keyframes pgrow{from{transform:scale(.1);opacity:0}to{transform:scale(1);opacity:1}}@keyframes pfade{to{opacity:0;transform:scale(.9)}}
 .petal{position:absolute;width:9px;height:7px;border-radius:70% 0 70% 0;background:#f8a5bd;z-index:26;pointer-events:none;animation:petal 3s linear forwards;box-shadow:inset -1px -1px 0 #e77d9b}
 @keyframes petal{0%{transform:translate(0,0) rotate(0);opacity:0}10%{opacity:1}25%{transform:translate(calc(var(--dx)*.3),calc(var(--dy)*.25)) rotate(calc(var(--r)*.3))}50%{transform:translate(calc(var(--dx)*.45 + 18px),calc(var(--dy)*.5)) rotate(calc(var(--r)*.5))}75%{transform:translate(calc(var(--dx)*.75 - 10px),calc(var(--dy)*.78)) rotate(calc(var(--r)*.8))}100%{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
@@ -1156,7 +1156,7 @@ function renderBal(){const sel=$('#balPerson');const v=sel.value;sel.innerHTML=D
 
 
 /* ---------- 새 버전 자동 반영 (GitHub Pages 캐시 대비) ---------- */
-const BUILD='b'+'1797598415';
+const BUILD='b'+'1797598638';
 async function checkUpdate(){try{const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/const BUILD='b'\+'([^']+)'/);if(m&&('b'+m[1])!==BUILD){let n=0;try{n=+sessionStorage.getItem('gb-upd')||0;if(n>=2)return;sessionStorage.setItem('gb-upd',n+1);}catch(e){}location.replace(location.pathname+'?v='+Date.now()+location.hash);}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate();});setInterval(checkUpdate,5*60*1000);setTimeout(checkUpdate,3000);
 
@@ -1897,16 +1897,23 @@ setInterval(()=>{presBeat();},60000);document.addEventListener('visibilitychange
     [['liu','아버님 상환이 1월부터 시작된다 하오'],['guan','매달 백만 원. 가볍지 않소.'],['zhang','내가 대신 갚겠소!!'],['guan','…네 돈은 어디서 나오느냐.'],['zhang','…형님 돈.']]);
 
   function pickAdv(p,s){const A=ADVICE[p.kind];p.advSeen=p.advSeen||[];let i,n=0;do{i=Math.floor(Math.random()*A.length);}while(p.advSeen.includes(i)&&n++<20);p.advSeen.push(i);if(p.advSeen.length>Math.floor(A.length*.7))p.advSeen.shift();try{return A[i](s);}catch(e){return ln(p,'idle');}}
-  function peachTree(x,y,dur){const t=document.createElement('div');t.className='peach';t.style.left=(x-80)+'px';t.style.top=(y-150)+'px';
+  function peachTree(x,y,dur,onMove){const t=document.createElement('div');t.className='peach';t.title='끌어서 옮길 수 있어요';t.style.left=(x-80)+'px';t.style.top=(y-150)+'px';
     const bl=[[40,52,26],[80,36,30],[120,52,26],[60,70,24],[102,70,24],[80,58,22]].map(([cx,cy,r])=>`<circle cx="${cx}" cy="${cy}" r="${r}" fill="#f7b6c8"/>`).join('');
     let fl='';for(let i=0;i<34;i++){const a=Math.random()*6.28,r=Math.random()*46;fl+=`<g transform="translate(${80+Math.cos(a)*r*1.4},${55+Math.sin(a)*r*.75})"><circle r="3.2" fill="#fff0f4"/><circle r="1.1" fill="#e2557a"/></g>`;}
     t.innerHTML=`<svg viewBox="0 0 160 150"><path d="M76 150 q-2 -40 -14 -62 M80 150 q2 -45 18 -66 M78 120 q-20 -18 -34 -22" stroke="#6b4426" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M78 150 v-70" stroke="#6b4426" stroke-width="10" stroke-linecap="round"/>${bl}${fl}<circle cx="55" cy="80" r="5" fill="#f59ab0"/><circle cx="108" cy="84" r="5" fill="#f59ab0"/></svg>`;
-    document.body.appendChild(t);let alive=true;
-    const spawn=()=>{if(!alive)return;const pe=document.createElement('div');pe.className='petal';const sx=x-70+Math.random()*140;pe.style.left=sx+'px';pe.style.top=(y-130+Math.random()*40)+'px';
+    document.body.appendChild(t);let alive=true;const PX={x,y};
+    t.addEventListener('pointerdown',ev=>{ev.preventDefault();ev.stopPropagation();t.setPointerCapture(ev.pointerId);t.classList.add('drag');clearTimeout(killT);const ox=ev.pageX-PX.x,oy=ev.pageY-PX.y;
+      const mv=e=>{PX.x=Math.max(80,Math.min(document.documentElement.scrollWidth-80,e.pageX-ox));PX.y=Math.max(150,e.pageY-oy);t.style.left=(PX.x-80)+'px';t.style.top=(PX.y-150)+'px';onMove&&onMove(PX.x,PX.y);};
+      const up=()=>{t.classList.remove('drag');killT=setTimeout(kill,4000);t.removeEventListener('pointermove',mv);t.removeEventListener('pointerup',up);t.removeEventListener('pointercancel',up);};
+      t.addEventListener('pointermove',mv);t.addEventListener('pointerup',up);t.addEventListener('pointercancel',up);});
+    const spawn=()=>{if(!alive)return;const pe=document.createElement('div');pe.className='petal';const sx=PX.x-70+Math.random()*140;pe.style.left=sx+'px';pe.style.top=(PX.y-130+Math.random()*40)+'px';
       pe.style.setProperty('--dx',(Math.random()*160-60)+'px');pe.style.setProperty('--dy',(110+Math.random()*90)+'px');pe.style.setProperty('--r',(Math.random()*720-360)+'deg');pe.style.animationDuration=(2.2+Math.random()*1.8)+'s';
       document.body.appendChild(pe);setTimeout(()=>pe.remove(),4200);setTimeout(spawn,90+Math.random()*120);};
     for(let i=0;i<6;i++)setTimeout(spawn,i*60);
-    setTimeout(()=>{alive=false;t.classList.add('bye');setTimeout(()=>t.remove(),900);},dur*1000);}
+    const kill=()=>{alive=false;t.classList.add('bye');setTimeout(()=>t.remove(),900);};let killT=setTimeout(kill,dur*1000);}
+  /* 도원결의는 가끔만: 한 번 하면 최소 30분 쉬고, 그 뒤에도 낮은 확률로 */
+  function oathReady(){let t=0;try{t=+localStorage.getItem('gagyebu-oath-at')||0;}catch(e){}return Date.now()-t>30*60*1000&&Math.random()<.25;}
+  function oathMark(){try{localStorage.setItem('gagyebu-oath-at',String(Date.now()));}catch(e){}}
   function heroDecide(p){const r=Math.random(),s=stats();
     if(r<.07&&banter(p))return true;
     if(r<.1){const t=timedLine(p);if(t){setState(p,'sit',2.6);say(p,t,2.6);return true;}}
@@ -1916,7 +1923,7 @@ setInterval(()=>{presBeat();},60000);document.addEventListener('visibilitychange
     if(r<.35){brandish(p);return true;}
     const mates=pets.filter(q=>q!==p&&HERO(q.kind)&&Math.abs(q.y-p.y)<6&&!busy(q)&&!busy(p));
     if(r<.41&&mates.length){const q=mates[0];setState(p,'spar',3);setState(q,'spar',3);p.mate=q;q.mate=p;p.sparLead=true;q.sparLead=false;p.el.classList.add('armed');q.el.classList.add('armed');say(p,ln(p,'weapon'),1.2);return true;}
-    if(r<.43&&pets.filter(q=>HERO(q.kind)).length===3&&!pets.some(q=>busy(q)||q.penned)){const mx=pets.reduce((a,q)=>a+q.x,0)/3;peachTree(mx,p.y,6.4);pets.forEach((q,i)=>{setState(q,'oath',6);q.talk=performance.now()+6000;q.ox=mx+(i-1)*34;q.oi=i;q.riding&&ride(q,false);});return true;}
+    if(r<.415&&oathReady()&&pets.filter(q=>HERO(q.kind)).length===3&&!pets.some(q=>busy(q)||q.penned)){const mx=pets.reduce((a,q)=>a+q.x,0)/3;oathMark();peachTree(mx,p.y,6.4,nx=>pets.forEach(q=>{if(q.state==='oath')q.ox=nx+(q.oi-1)*34;}));pets.forEach((q,i)=>{setState(q,'oath',6);q.talk=performance.now()+6000;q.ox=mx+(i-1)*34;q.oi=i;q.riding&&ride(q,false);});return true;}
     return false;}
   function heroStep(p,dt,st){if(p.riding){p.rideT-=dt;if(p.rideT<=0)ride(p,false);}
     if(st==='spar'){const q=p.mate;p.t-=dt;if(!q||q.state!=='spar'){p.el.classList.remove('armed','swing');decide(p);return;}p.dir=q.x>p.x?1:-1;
