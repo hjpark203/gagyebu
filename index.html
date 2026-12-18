@@ -1156,7 +1156,7 @@ function renderBal(){const sel=$('#balPerson');const v=sel.value;sel.innerHTML=D
 
 
 /* ---------- 새 버전 자동 반영 (GitHub Pages 캐시 대비) ---------- */
-const BUILD='b'+'1797597610';
+const BUILD='b'+'1797597636';
 async function checkUpdate(){try{const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/const BUILD='b'\+'([^']+)'/);if(m&&('b'+m[1])!==BUILD){let n=0;try{n=+sessionStorage.getItem('gb-upd')||0;if(n>=2)return;sessionStorage.setItem('gb-upd',n+1);}catch(e){}location.replace(location.pathname+'?v='+Date.now()+location.hash);}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate();});setInterval(checkUpdate,5*60*1000);setTimeout(checkUpdate,3000);
 
@@ -1190,7 +1190,7 @@ function letSyncBox(m,L,months){if(!L.length||m!==months[0])return '';const W=x=
   return `<div class="card" style="background:#f7faf8"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="flex:1">편지 쓴 뒤 바뀐 가계부</b><button class="sm" ${pending?'disabled':''} onclick="letSync('${m}')">${pending?'다시 쓰기 요청됨':'편지 동기화'}</button></div>
    <div class="mute" style="font-size:12.5px;margin-top:4px">편지 쓴 때: ${wrote?new Date(wrote).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'-'} · 그 뒤 바뀐 지출 <b>${ch.length}건 ${W(ch.reduce((a,x)=>a+x.amount,0))}</b>${big.length?` (30만 원 이상 ${big.length}건)`:''}</div>
    ${ch.length?`<div style="font-size:12.5px;margin-top:4px">${ch.slice(0,5).map(x=>`${x.date.slice(5)} ${esc(pName(x.person))} ${esc(x.vendor)} <b>${W(x.amount)}</b>`).join('<br>')}${ch.length>5?`<br><span class="mute">외 ${ch.length-5}건</span>`:''}</div>`:''}
-   ${pending?`<div style="font-size:12.5px;margin-top:6px;color:#2b5ea8">다시 쓰기 요청이 들어갔어요. 매일 새벽 5시 반쯤 Claude가 이번 달 편지를 새 가계부로 다시 써요.</div>`:req&&req.doneAt?`<div class="mute" style="font-size:12px;margin-top:6px">마지막 다시 쓰기: ${new Date(req.doneAt).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</div>`:''}</div>`;}
+   ${pending?`<div style="font-size:12.5px;margin-top:6px;color:#2b5ea8">다시 쓰기 요청이 들어갔어요. 매주 월요일 아침 8시에 Claude가 최근 편지를 새 가계부로 다시 써요.</div>`:req&&req.doneAt?`<div class="mute" style="font-size:12px;margin-top:6px">마지막 다시 쓰기: ${new Date(req.doneAt).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</div>`:''}</div>`;}
 function letSync(m){D.letterReqs=D.letterReqs||[];const t=now();D.letterReqs.push({id:'lr'+Date.now().toString(36),month:m,by:me()||'',requestedAt:t,updatedAt:t});saveLocal();queuePush();renderLetters();}
 
 let LETM='';
