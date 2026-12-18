@@ -1008,8 +1008,11 @@ function flowsBetween(pid,from,to){/* from 초과 ~ to 이하 (실제 출금일 
   for(const e of ents){const t=meth(e.method).type;if(t==='credit'||e.method==='현금'||!e.method)continue;if(/중도상환/.test(e.vendor||''))continue;/* 내가 골라서 갚은 돈은 '꼭 나갈 돈'이 아님 */if(e.date<=tdy)continue;/* 오늘까지 날짜 = 이미 나감 */const adj=shiftBiz(e.date,1);if(adj>from&&adj<=to)out.push({raw:e.date,date:adj,name:e.vendor||e.category,amt:e.amount,kind:isLoan((e.vendor||'')+e.category)?'대출':'이체',src:'내역'});}
   /* 정기납부 중 내역에 아직 없는 것 */
   for(const r of live(D.recurring||[]).filter(r=>r.person===pid)){const t=meth(r.method).type;if(t==='credit'||r.method==='현금')continue;
-    for(let m=from.slice(0,7),i=0;i<3;i++,m=addMonths(m,1)){if(m<=thisYM())continue;/* 이번 달까지는 내역(엑셀에서 미리 넣은 예정분 포함)을 기준으로 */const [y,mo]=m.split('-').map(Number);const raw=m+'-'+String(Math.min(r.day,lastDay(y,mo))).padStart(2,'0');const adj=shiftBiz(raw,1);if(!(adj>from&&adj<=to))continue;
-      const nr=r.name.replace(/\s/g,'');const has=ents.some(e=>{if(e.date.slice(0,7)!==m)return false;const nv=(e.vendor||'').replace(/\s/g,'');return nv.includes(nr.slice(0,3))||nr.includes(nv.slice(0,3))||(Math.abs(e.amount-r.amount)<=r.amount*.1&&Math.abs(+e.date.slice(8)-r.day)<=3);});
+    for(let m=from.slice(0,7),i=0;i<3;i++,m=addMonths(m,1)){if(m<thisYM())continue;const [y,mo]=m.split('-').map(Number);const raw=m+'-'+String(Math.min(r.day,lastDay(y,mo))).padStart(2,'0');const adj=shiftBiz(raw,1);if(!(adj>from&&adj<=to))continue;
+      if(raw<=today())continue;/* 이미 지난 날짜 */
+      const nr=r.name.replace(/\s/g,'');const mine=live(D.entries).filter(e=>e.person===pid&&e.kind==='out'&&e.date.slice(0,7)===m);
+      const has=mine.some(e=>{const nv=(e.vendor||'').replace(/\s/g,'');return nv.includes(nr.slice(0,3))||nr.includes(nv.slice(0,3))||(Math.abs(e.amount-r.amount)<=r.amount*.02&&Math.abs(+e.date.slice(8)-r.day)<=3);})
+        ||(()=>{const near=mine.filter(e=>Math.abs(+e.date.slice(8)-r.day)<=3&&(e.vendor||'').replace(/\s/g,'').slice(0,2)===nr.slice(0,2));const t=near.reduce((a,e)=>a+e.amount,0);return near.length&&Math.abs(t-r.amount)<=r.amount*.1;})();
       if(!has)out.push({raw,date:adj,name:r.name,amt:r.amount,kind:isLoan(r.name+r.category)?'대출':'이체',src:'정기납부'});}}
   /* 카드값 */
   const all=pieces().filter(x=>x.kind==='out');const used=new Set(all.filter(x=>x.person===pid&&x.method).map(x=>x.method));const miss=[];
