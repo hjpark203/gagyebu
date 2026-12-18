@@ -105,7 +105,7 @@ dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%
       <label>월(정산 기간)<input type="month" id="listMonth" autocomplete="off"></label>
       <label>누구<select id="listPerson"><option value="">전체</option></select></label>
       <label>항목<select id="listCat"><option value="">전체</option></select></label>
-      <label style="flex:1;min-width:140px">검색<input id="listQ" type="search" name="q_list_search" autocomplete="off" placeholder="거래처·비고"></label>
+      <label style="flex:1;min-width:140px">검색<input id="listQ" type="search" name="q_list_search" autocomplete="off" readonly onfocus="this.removeAttribute('readonly')" placeholder="거래처·비고"></label>
     </div>
     <div class="mute" id="listInfo"></div>
     <div class="scroll"><table id="tList"></table></div>
@@ -240,7 +240,7 @@ dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%
       <label>파일 경로<input id="ghPath" placeholder="data.json" autocomplete="off"></label>
       <label>브랜치<input id="ghBranch" placeholder="main" autocomplete="off"></label>
       <label>이 기기 사용자 (기본 선택)<select id="ghUser"></select></label>
-      <label style="grid-column:1/-1">개인 접근 토큰(fine-grained, 이 저장소 Contents 읽기/쓰기만)<input id="ghToken" type="password" autocomplete="off"></label>
+      <label style="grid-column:1/-1">개인 접근 토큰(fine-grained, 이 저장소 Contents 읽기/쓰기만)<input id="ghToken" type="text" autocomplete="off" spellcheck="false" data-lpignore="true" style="-webkit-text-security:disc;text-security:disc"></label>
     </div>
     <div class="row" style="margin-top:10px">
       <button class="pri" id="btnGhSave">저장 후 불러오기</button>
@@ -746,7 +746,7 @@ async function lockText(text,pw){const salt=crypto.getRandomValues(new Uint8Arra
   const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},await pwKey(pw,salt),new TextEncoder().encode(text));return {salt:toB64(salt),iv:toB64(iv),ct:toB64(ct)};}
 async function unlockText(o,pw){const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:fromB64(o.iv)},await pwKey(pw,fromB64(o.salt)),fromB64(o.ct));return new TextDecoder().decode(pt);}
 let KEYS=null;
-function renderPwBox(){$('#pwBox').innerHTML=D.settings.people.map(p=>`<label>${esc(p.name)} 비밀번호<input type="password" data-pid="${esc(p.id)}" class="pw1" autocomplete="new-password"></label><label>${esc(p.name)} 비밀번호 확인<input type="password" data-pid="${esc(p.id)}" class="pw2" autocomplete="new-password"></label>`).join('');}
+function renderPwBox(){$('#pwBox').innerHTML=D.settings.people.map(p=>`<label>${esc(p.name)} 비밀번호<input type="password" data-pid="${esc(p.id)}" class="pw1" autocomplete="new-password" data-lpignore="true"></label><label>${esc(p.name)} 비밀번호 확인<input type="password" data-pid="${esc(p.id)}" class="pw2" autocomplete="new-password" data-lpignore="true"></label>`).join('');}
 $('#btnMakeKeys').onclick=async()=>{
   const g={owner:$('#ghOwner').value.trim(),repo:$('#ghRepo').value.trim(),path:$('#ghPath').value.trim()||'data.json',branch:$('#ghBranch').value.trim()||'main'};const token=$('#ghToken').value.trim();
   if(!g.owner||!g.repo||!token){alert('위 GitHub 칸(아이디, 데이터 저장소 이름, 토큰)을 먼저 채워 주세요.');return;}
