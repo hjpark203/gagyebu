@@ -218,7 +218,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 #tTrend td:nth-child(2),#tTrend th:nth-child(2){position:sticky;left:var(--c1w,74px);z-index:2;background:var(--card,#fff);box-shadow:inset -1px 0 0 var(--line)}
 #tTrend th:nth-child(2){z-index:4}
 #tTrend tr:hover td{background:#f4f8f5}
-.rv{display:flex;gap:6px;align-items:flex-start;margin:1px 0}.rv b{font-size:11.5px;min-width:34px;padding-top:4px}.rv textarea{flex:1;resize:none;overflow:hidden;font:inherit;font-size:12.5px;line-height:1.4;padding:2px 6px;border:1px solid transparent;border-radius:6px;background:transparent;min-height:22px}.rv textarea:hover,.rv textarea:focus{border-color:var(--line);background:#fff}
+.rv{display:flex;gap:6px;align-items:flex-start;margin:1px 0}.rv b{font-size:11.5px;min-width:42px;padding-top:4px}.rv textarea{flex:1;resize:none;overflow:hidden;font:inherit;font-size:12.5px;line-height:1.4;padding:2px 6px;border:1px solid transparent;border-radius:6px;background:transparent;min-height:22px}.rv textarea:hover,.rv textarea:focus{border-color:var(--line);background:#fff}
 .sbox{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:10px 0;background:#fcfcfa}.sbox .st{font-weight:700;margin-bottom:4px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.sbox p{margin:4px 0;line-height:1.55}.sbox table{width:100%;font-size:13px;margin:4px 0}
 .stag{font-size:11px;font-weight:700;padding:1px 7px;border-radius:9px;background:#eee}.stag.red{background:#fde8e6;color:#c0392b}.stag.amber{background:#fff3d6;color:#9a6700}
 .warnp{background:#fff6e5;border-radius:8px;padding:6px 10px;font-size:13px}.srcl{margin:4px 0;padding-left:18px;line-height:1.8;font-size:13.5px}
@@ -753,7 +753,7 @@ function renderTrend(m,p){
   const cats=[...new Set(st.flatMap(t=>Object.keys(t.cat)))];
   const med=a=>{const b=[...a].sort((x,y)=>x-y),k=b.length>>1;return b.length%2?b[k]:(b[k-1]+b[k])/2;};
   const catMed={};for(const c of cats)catMed[c]=med(st.map(t=>t.cat[c]?t.cat[c].fixed+t.cat[c].flex:0));
-  let h='<tr><th>월</th><th class="n">지출</th><th></th><th class="n">평균 대비</th><th>메모 (이유)</th><th>한마디 (아쉬움·이해·전략)</th><th>이벤트성 지출 (평소와 다른 것)</th><th>큰 지출 TOP 3</th><th>평소보다 늘어난 항목</th><th class="n">수입</th><th class="n">남은 돈</th></tr>';
+  let h='<tr><th>월</th><th class="n">지출</th><th></th><th class="n">평균 대비</th><th>메모 (이유)</th><th>한마디 (잘한 점·아쉬움·이해·전략)</th><th>이벤트성 지출 (평소와 다른 것)</th><th>큰 지출 TOP 3</th><th>평소보다 늘어난 항목</th><th class="n">수입</th><th class="n">남은 돈</th></tr>';
   /* 루틴/이벤트 구분: 거래처 이름을 다듬어(괄호·숫자·기호 제거) 전체 기간에서 몇 개 달에 나오는지 셈 */
   const norm=v=>String(v||'').replace(/\(.*?\)|\[.*?\]/g,'').replace(/[\d,._\-\/]+/g,'').replace(/\s+/g,'').slice(0,12);
   const vm={};for(const x of pieces())if(x.kind==='out'){const k=norm(x.vendor||x.category);(vm[k]=vm[k]||new Set()).add(ym(x.date));}
@@ -771,7 +771,7 @@ function renderTrend(m,p){
   $('#tTrend').innerHTML=h;$$('#tTrend .rv textarea').forEach(t=>{t.style.height='auto';t.style.height=t.scrollHeight+'px';});requestAnimationFrame(()=>{const c=$('#tTrend td:first-child');if(c)$('#tTrend').style.setProperty('--c1w',c.getBoundingClientRect().width+'px');});}
 
 function reviewOf(m){return live(D.reviews||[]).find(r=>r.month===m)||{};}
-function reviewCell(m){const r=reviewOf(m);const L=[['bad','아쉬움','#c0392b'],['ok','이해','#2f6fb0'],['plan','전략','#2c7a4b']];
+function reviewCell(m){const r=reviewOf(m);const L=[['good','잘한 점','#2c7a4b'],['bad','아쉬움','#c0392b'],['ok','이해','#2f6fb0'],['plan','전략','#7b4bb7']];
   return L.map(([k,l,c])=>`<div class="rv"><b style="color:${c}">${l}</b><textarea rows="1" placeholder="${l} 한마디" onchange="setReview('${m}','${k}',this.value)" oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'">${esc(r[k]||'')}</textarea></div>`).join('');}
 function setReview(m,k,v){D.reviews=D.reviews||[];let r=D.reviews.find(x=>x.month===m&&!x.deleted);if(!r){r={id:uid(),month:m};D.reviews.push(r);}r[k]=v.trim();r.updatedAt=now();saveLocal();queuePush();}
 function setNote(month,person,text){D.notes=D.notes||[];const n=D.notes.find(x=>x.month===month&&(x.person||'')===person&&!x.deleted);
