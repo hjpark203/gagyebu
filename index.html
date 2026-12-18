@@ -279,7 +279,7 @@ dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%
       <label>항목<select id="listCat"><option value="">전체</option></select></label>
       <label style="flex:1;min-width:140px">검색<input id="listQ" type="search" name="q_list_search" autocomplete="off" readonly onfocus="this.removeAttribute('readonly')" placeholder="거래처·비고"></label>
     </div>
-    <div class="mute" id="listInfo"></div>
+    <div class="mute" id="listInfo"></div><div id="listLater" class="mute" style="display:none;font-size:12.5px;background:#fff6e5;border-radius:8px;padding:6px 10px;margin:4px 0 6px;color:var(--ink)"></div>
     <div class="scroll"><table id="tList"></table></div>
   </div>
 </section>
@@ -328,7 +328,7 @@ dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%
     </div>
   </div>
   <div class="two" id="recBoxes"></div>
-  <div class="card"><h2>분류별 월 합계 (두 사람 비교)</h2><table id="tRecSum"></table></div>
+  <div class="card"><h2>분류별 월 합계 (두 사람 비교)</h2><table id="tRecSum"></table><p class="mute" id="recSumNote" style="margin-bottom:0"></p></div>
 </section>
 
 <!-- 대출 -->
@@ -631,10 +631,15 @@ function renderList(){
   const m=$('#listMonth').value,p=$('#listPerson').value,c=$('#listCat').value,q=$('#listQ').value.trim();
   const rows=live(D.entries).filter(e=>(!m||cycleMonth(e.date,e.person)===m)&&(!p||(p==='_shared'?!e.person:e.person===p))&&(!c||e.category===c)&&(!q||(e.vendor+' '+e.memo).includes(q)))
     .sort((a,b)=>b.date.localeCompare(a.date)||(b.updatedAt||'').localeCompare(a.updatedAt||''));
+  {const td=today();const past=rows.filter(e=>e.date<=td),fut=rows.filter(e=>e.date>td).reverse();rows.length=0;rows.push(...past,...fut);}
   let tin=0,tout=0;rows.forEach(e=>e.kind==='in'?tin+=e.amount:tout+=e.amount);
-  $('#listInfo').textContent=`${rows.length}건 · 수입 ${won(tin)}원 · 지출 ${won(tout)}원 (할부는 결제 총액 기준)`+(m?` · 정산 기간은 사람마다 다릅니다`:'');
+  $('#listInfo').textContent=`${rows.length}건 · 수입 ${won(tin)}원 · 지출 ${won(tout)}원 (할부는 결제 총액 기준)`+(m?' · '+(p&&p!=='_shared'?`${pName(p)} ${+m.slice(5)}월 정산 = ${cycleRange(m,p).map(d=>d.slice(5).replace('-','/')).join('~')}`:D.settings.people.map(x=>`${x.name} ${cycleRange(m,x.id).map(d=>d.slice(5).replace('-','/')).join('~')}`).join(', ')):'');
+  {const later=m?live(D.entries).filter(e=>e.date<=today()&&cycleMonth(e.date,e.person)>m&&(!p||(p==='_shared'?!e.person:e.person===p))&&(!c||e.category===c)):[];
+   const nm=later.length?later.map(e=>cycleMonth(e.date,e.person)).sort()[0]:'';
+   $('#listLater').innerHTML=later.length?`오늘까지 쓴 내역 중 <b>${later.length}건</b>은 정산 기간이 지나서 <b>${+nm.slice(5)}월</b>(정산월)에 들어가 있어요. <a href="#" onclick="$('#listMonth').value='${nm}';renderList();return false">${+nm.slice(5)}월 보기</a>`:'';
+   $('#listLater').style.display=later.length?'':'none';}
   $('#tList').innerHTML='<tr><th>날짜</th><th>누구</th><th>항목</th><th>고정</th><th>거래처</th><th class="n">금액</th><th>결제</th><th>비고</th><th></th></tr>'+
-    rows.slice(0,800).map(e=>`<tr><td>${esc(e.date)}</td><td>${esc(pName(e.person))}</td><td>${esc(e.category)}</td><td>${esc(e.fixed||'')}</td><td>${esc(e.vendor)}</td><td class="n ${e.kind==='in'?'in':'out'}">${e.kind==='in'?'+':''}${won(e.amount)}</td><td>${esc(mLabel(e.method,e.person))}${e.installments>1?` <span class="tag">${e.installments}개월</span>`:''}</td><td>${esc(e.memo)}</td><td><button class="sm" onclick="editEntry('${e.id}')">수정</button> <button class="sm del" onclick="delEntry('${e.id}')">삭제</button></td></tr>`).join('');
+    rows.slice(0,800).map((e,i,A)=>{const fu=e.date>today();return (fu&&(i===0||A[i-1].date<=today())?`<tr><td colspan="9" class="mute" style="background:#f6f6f2;font-size:12px">아래는 아직 안 된 예정 내역(정기납부·할부 등)</td></tr>`:'')+`<tr${fu?' style="opacity:.55"':''}><td>${esc(e.date)}${fu?' <span class="tag">예정</span>':''}</td><td>${esc(pName(e.person))}</td><td>${esc(e.category)}</td><td>${esc(e.fixed||'')}</td><td>${esc(e.vendor)}</td><td class="n ${e.kind==='in'?'in':'out'}">${e.kind==='in'?'+':''}${won(e.amount)}</td><td>${esc(mLabel(e.method,e.person))}${e.installments>1?` <span class="tag">${e.installments}개월</span>`:''}</td><td>${esc(e.memo)}</td><td><button class="sm" onclick="editEntry('${e.id}')">수정</button> <button class="sm del" onclick="delEntry('${e.id}')">삭제</button></td></tr>`;}).join('');
 }
 
 /* ---------- 월 요약 ---------- */
@@ -752,6 +757,7 @@ fR.addEventListener('submit',ev=>{ev.preventDefault();const f=Object.fromEntries
 $('#btnRecCancel').onclick=()=>{recEdit=null;fR.reset();$('#btnRecCancel').style.display='none';};
 function editRec(id){const r=D.recurring.find(x=>x.id===id);recEdit=id;fR.person.value=r.person||'';fillSelects();for(const k of ['day','name','category','amount','method','bank'])fR[k].value=r[k]??'';$('#btnRecCancel').style.display='';fR.scrollIntoView({behavior:'smooth'});}
 function delRec(id){if(!confirm('정기납부 항목을 지울까요?'))return;const r=D.recurring.find(x=>x.id===id);r.deleted=true;r.updatedAt=now();changed();}
+$('#recMonth').addEventListener('input',()=>renderRec());
 $('#btnRecApply').onclick=()=>{const m=$('#recMonth').value;if(!m)return;let n=0;
   for(const r of live(D.recurring)){const key=r.id+'@'+m;if(live(D.entries).some(e=>e.recKey===key))continue;
     const [y,mo]=m.split('-').map(Number);const date=m+'-'+String(Math.min(r.day,lastDay(y,mo))).padStart(2,'0');
@@ -768,9 +774,15 @@ function renderRec(){const rs=live(D.recurring).sort((a,b)=>(a.person||'').local
   const people=[...D.settings.people.map(p=>p.id),''];const cats={};
   for(const r of rs){(cats[r.category]=cats[r.category]||{})[r.person||'']=((cats[r.category]||{})[r.person||'']||0)+r.amount;}
   const tot=pid=>rs.filter(r=>(r.person||'')===pid).reduce((a,r)=>a+r.amount,0);
-  $('#tRecSum').innerHTML='<tr><th>분류</th>'+people.map(p=>`<th class="n">${esc(pName(p))}</th>`).join('')+'<th class="n">합계</th></tr>'+
-    Object.entries(cats).map(([c,o])=>`<tr><td>${esc(c)}</td>${people.map(p=>`<td class="n">${won(o[p]||0)}</td>`).join('')}<td class="n">${won(Object.values(o).reduce((a,b)=>a+b,0))}</td></tr>`).join('')+
-    `<tr><th>합계</th>${people.map(p=>`<th class="n">${won(tot(p))}</th>`).join('')}<th class="n">${won(rs.reduce((a,r)=>a+r.amount,0))}</th></tr>`;}
+  const rm=$('#recMonth').value||thisYM();const act={};try{for(const pp of D.settings.people){const cc=monthStats(rm,pp.id).cat||{};for(const k in cc)act[k]=(act[k]||0)+cc[k].fixed+cc[k].flex;}}catch(e){}
+  const av=c=>act[c]||0;
+  const order=[...(D.settings.categories||[]),...Object.keys(cats),...Object.keys(act)].filter((c,i,a)=>c&&c!=='수입'&&a.indexOf(c)===i);
+  const rows=order.map(c=>[c,cats[c]||{},av(c)]).filter(([c,o,x])=>x||Object.values(o).some(v=>v)).sort((a,b)=>(Object.values(b[1]).reduce((x,y)=>x+y,0)-Object.values(a[1]).reduce((x,y)=>x+y,0))||(b[2]-a[2]));
+  const actT=rows.reduce((a,r)=>a+r[2],0);
+  $('#tRecSum').innerHTML='<tr><th>분류</th>'+people.map(p=>`<th class="n">${esc(pName(p))}</th>`).join('')+'<th class="n">정기 합계</th><th class="n" style="border-left:2px solid var(--line)">'+rm.slice(2).replace('-','.')+' 실제 지출</th><th class="n">정기 외</th></tr>'+
+    rows.map(([c,o,x])=>{const rt=Object.values(o).reduce((a,b)=>a+b,0);return `<tr><td>${esc(c)}</td>${people.map(p=>`<td class="n">${o[p]?won(o[p]):'<span class="mute">0</span>'}</td>`).join('')}<td class="n">${won(rt)}</td><td class="n" style="border-left:2px solid var(--line)">${won(x)}</td><td class="n mute">${won(Math.max(0,x-rt))}</td></tr>`;}).join('')+
+    `<tr><th>합계</th>${people.map(p=>`<th class="n">${won(tot(p))}</th>`).join('')}<th class="n">${won(rs.reduce((a,r)=>a+r.amount,0))}</th><th class="n" style="border-left:2px solid var(--line)">${won(actT)}</th><th></th></tr>`;
+  $('#recSumNote')&&($('#recSumNote').textContent=`식비처럼 정기납부가 없는 분류는 정기 칸이 0으로 나옵니다. 오른쪽 "실제 지출"은 위 "내역에 넣을 월"(${rm})의 각자 정산 기간 지출을 더한 값이고, "정기 외"는 실제 − 정기입니다.`);}
 
 /* ---------- 대출 ---------- */
 const fL=$('#fLoan');let loanEdit=null;
@@ -1712,7 +1724,7 @@ setInterval(()=>{presBeat();},60000);document.addEventListener('visibilitychange
 function renderAll(){$('#emptyBox').style.display=(live(D.entries).length||live(D.loans).length)?'none':'';fillSelects();const on=($('section.on')||{}).id;
   if(on==='entry')renderList();if(on==='summary')renderSummary();if(on==='recurring')renderRec();if(on==='loans')renderLoans();if(on==='tax')renderTax();if(on==='pay')renderPay();if(on==='settings'){renderSettings();renderPwBox();fillJs();}}
 load();
-fE.date.value=today();$('#listQ').value='';setTimeout(()=>{if($('#listQ').value){$('#listQ').value='';renderList();}},800);$('#listMonth').value=thisYM();$('#sumMonth').value=thisYM();$('#recMonth').value=thisYM();$('#taxYear').value=new Date().getFullYear();
+fE.date.value=today();$('#listQ').value='';setTimeout(()=>{if($('#listQ').value){$('#listQ').value='';renderList();}},800);$('#listMonth').value=(me()?cycleMonth(today(),me()):thisYM());$('#sumMonth').value=thisYM();$('#recMonth').value=thisYM();$('#taxYear').value=new Date().getFullYear();
 fillSelects();toggleKind();loanTypeUI();renderAll();
 (async()=>{KEYS=await loadKeys();const g=ghCfg();
   if(KEYS&&!g.token){showLogin();return;}
