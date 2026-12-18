@@ -112,6 +112,7 @@ dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%
   <div class="card row">
     <label>월<input type="month" id="sumMonth"></label>
     <label>누구<select id="sumPerson"><option value="">부부 합산</option></select></label>
+    <label style="flex-direction:row;align-items:center;gap:6px;font-size:13px;color:var(--ink)"><input type="checkbox" id="sumExcl" style="width:auto"> 대출(원금·이자)·이체 빼고 보기</label>
     <span class="mute" id="sumRange"></span>
   </div>
   <div class="kpis" id="sumKpis"></div>
@@ -411,10 +412,15 @@ function renderList(){
 
 /* ---------- 월 요약 ---------- */
 ['#sumMonth','#sumPerson'].forEach(s=>$(s).addEventListener('input',renderSummary));
+let EXCL=false;try{EXCL=localStorage.getItem('gagyebu-excl')==='1';}catch(e){}
+$('#sumExcl').checked=EXCL;$('#sumExcl').addEventListener('change',()=>{EXCL=$('#sumExcl').checked;try{localStorage.setItem('gagyebu-excl',EXCL?'1':'0');}catch(e){}renderSummary();});
+/* 소비가 아닌 돈의 이동: 대출 항목 전체, 거래처 이름에 '이체'·'송금'이 들어간 지출 */
+const isMove=x=>x.kind==='out'&&(x.category==='대출'||/이체|송금/.test(x.vendor||''));
 function monthStats(month,pid){
   const ps=pieces().filter(x=>x.cm===month&&(pid===''||x.person===pid||(pid==='*')));
-  const s={in:0,out:0,fixed:0,flex:0,cat:{},method:{}};
+  const s={in:0,out:0,fixed:0,flex:0,cat:{},method:{},moved:0};
   for(const x of ps){if(x.kind==='in'){s.in+=x.part;continue;}
+    if(EXCL&&isMove(x)){s.moved+=x.part;continue;}
     s.out+=x.part;x.fixed==='고정'?s.fixed+=x.part:s.flex+=x.part;
     const c=s.cat[x.category]||(s.cat[x.category]={fixed:0,flex:0});x.fixed==='고정'?c.fixed+=x.part:c.flex+=x.part;
     s.method[x.method||'(없음)']=(s.method[x.method||'(없음)']||0)+x.part;}
@@ -423,7 +429,7 @@ function renderSummary(){
   const m=$('#sumMonth').value||thisYM(),p=$('#sumPerson').value;
   const s=monthStats(m,p===''?'*':p);
   $('#sumRange').textContent=(p?[p]:D.settings.people.map(x=>x.id)).map(id=>{const [a,b]=cycleRange(m,id);return `${pName(id)}: ${a} ~ ${b}`}).join('  ·  ')+(p?'':'  ·  공동 내역은 달력 기준');
-  $('#sumKpis').innerHTML=[['수입',s.in,'in'],['지출 합계',s.out,'out'],['고정 지출',s.fixed,''],['유동 지출',s.flex,''],['남은 돈 (수입−지출)',s.in-s.out,s.in-s.out>=0?'in':'out']]
+  $('#sumKpis').innerHTML=[['수입',s.in,'in'],['지출 합계',s.out,'out'],['고정 지출',s.fixed,''],['유동 지출',s.flex,''],['남은 돈 (수입−지출)',s.in-s.out,s.in-s.out>=0?'in':'out']].concat(EXCL?[['빼고 본 대출·이체',s.moved,'']]:[])
     .map(([l,v,c])=>`<div class="kpi"><div class="l">${l}</div><div class="v ${c}">${won(v)}</div></div>`).join('');
   const cats=Object.entries(s.cat).sort((a,b)=>(b[1].fixed+b[1].flex)-(a[1].fixed+a[1].flex));
   $('#tCat').innerHTML='<tr><th>항목</th><th class="n">고정</th><th class="n">유동</th><th class="n">합계</th><th class="n">%</th><th></th></tr>'+
@@ -459,7 +465,7 @@ function renderInstDetail(m,p){
 function renderTrend(m,p){
   const ms=[];for(let i=11;i>=0;i--)ms.push(addMonths(m,-i));
   const pid=p===''?'*':p;const st=ms.map(mm=>monthStats(mm,pid));
-  const all=pieces().filter(x=>x.kind==='out'&&(p===''||x.person===p));
+  const all=pieces().filter(x=>x.kind==='out'&&(p===''||x.person===p)&&!(EXCL&&isMove(x)));
   const max=Math.max(1,...st.map(t=>t.out));const avg=st.reduce((a,t)=>a+t.out,0)/st.length;
   const cats=[...new Set(st.flatMap(t=>Object.keys(t.cat)))];
   const med=a=>{const b=[...a].sort((x,y)=>x-y),k=b.length>>1;return b.length%2?b[k]:(b[k-1]+b[k])/2;};
