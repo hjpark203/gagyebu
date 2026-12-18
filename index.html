@@ -882,8 +882,13 @@ $('#allSpan').addEventListener('change',renderLoans);
   t.addEventListener('mouseleave',clear);})();
 $('#fPre').addEventListener('submit',ev=>{ev.preventDefault();const l=D.loans.find(x=>x.id===$('#preLoan').value);if(!l)return;
   const date=$('#preDate').value,amt=num($('#preAmt').value),fee=num($('#preFee').value);if(!amt){alert('금액을 넣어 주세요');return;}
-  const m=date.slice(0,7);if(m<=l.asOf){alert('이 대출의 잔액 기준월('+l.asOf+') 이후 날짜만 넣을 수 있습니다. 그 이전 상환이면 대출 수정에서 기준월 잔액을 고쳐 주세요.');return;}
-  l.extra=[...(l.extra||[]),{month:m,amount:amt}];l.updatedAt=now();
+  const m=date.slice(0,7);if(m<l.asOf){alert('이 대출의 잔액 기준월('+l.asOf+')보다 앞선 날짜예요. 그 이전 상환이면 대출 수정에서 기준월 잔액을 고쳐 주세요.');return;}
+  if(m===l.asOf){/* 기준월 안의 상환: 기준월 잔액에서 바로 빼고, 엑셀 실제 내역(history)의 그 달 줄에도 반영 */
+    const before=+l.balance||0;const pay=Math.min(amt,before);l.balance=before-pay;
+    const h=(l.history||[]).find(x=>x.month===m);if(h){h.principal=(h.principal||0)+pay;if(h.balance!=null)h.balance=Math.max(0,h.balance-pay);}
+    l.extra=[...(l.extra||[]),{month:m,amount:pay,date,inBalance:true}];l.updatedAt=now();
+    if(pay<amt)alert('잔액('+won(before)+')보다 많아서 '+won(pay)+'만 반영했어요.');}
+  else{l.extra=[...(l.extra||[]),{month:m,amount:amt,date}];l.updatedAt=now();}
   if($('#preEntry').checked)D.entries.push({id:uid(),updatedAt:now(),kind:'out',date,person:l.person,category:'대출',fixed:'고정',vendor:l.name+' 중도상환',amount:amt+fee,method:'계좌이체',installments:1,memo:fee?`원금 ${won(amt)} + 수수료 ${won(fee)}`:'중도상환'});
   $('#preAmt').value='';$('#preFee').value='';changed();alert(l.name+'에 '+m+' 중도상환 '+won(amt)+'원을 넣었습니다.');});
 function renderPre(){const s=$('#preLoan'),v=s.value;s.innerHTML=live(D.loans).map(l=>`<option value="${esc(l.id)}">${esc(l.name)} (잔액 기준 ${esc(l.asOf)})</option>`).join('');if(v)s.value=v;
