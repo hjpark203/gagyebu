@@ -120,7 +120,7 @@ dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%
     <div class="card"><h2>결제수단별 지출</h2><table id="tMethod"></table></div>
   </div>
   <div class="two">
-    <div class="card"><h2>앞으로 나갈 할부 (월별)</h2><table id="tInst"></table><p class="mute">할부 내역은 결제 다음 정산월부터가 아니라, 입력한 날짜가 속한 정산월부터 개월 수만큼 나눠서 잡습니다.</p></div>
+    <div class="card"><h2>할부 (월별, 선택한 달부터)</h2><table id="tInst"></table><p class="mute">"할부 개월 수"를 넣은 내역과, 비고에 "할부"라고 적은 내역(엑셀에서 옮긴 할부)을 함께 셉니다. 엑셀처럼 날짜의 달 기준입니다.</p></div>
     <div class="card"><h2>최근 12개월 흐름</h2><div class="scroll" style="max-height:none"><table id="tTrend"></table></div></div>
   </div>
 </section>
@@ -177,6 +177,18 @@ dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%
       <label style="flex-direction:row;align-items:center;gap:6px;grid-column:1/-1"><input type="checkbox" name="jeonse" style="width:auto"> 이 대출의 원금 상환을 "전세금 중 우리돈"에 넣기</label>
       <div class="row" style="grid-column:1/-1"><button class="pri" type="submit">저장</button><button type="button" id="btnLoanCancel" style="display:none">취소</button></div>
     </form>
+  </div>
+  <div class="card">
+    <h2>중도상환 기록</h2>
+    <form id="fPre" class="grid">
+      <label>대출<select id="preLoan"></select></label>
+      <label>날짜<input type="date" id="preDate" required></label>
+      <label>상환 원금(원)<input id="preAmt" inputmode="numeric" required></label>
+      <label>수수료(원, 있으면)<input id="preFee" inputmode="numeric" placeholder="0"></label>
+      <label style="flex-direction:row;align-items:center;gap:6px;grid-column:1/-1"><input type="checkbox" id="preEntry" checked style="width:auto"> 가계부 지출 내역(항목: 대출, 고정)에도 같이 기록</label>
+      <div class="row" style="grid-column:1/-1"><button class="pri" type="submit">중도상환 넣기</button><span class="mute">넣은 달부터 잔액이 줄고, 다음 달 이자부터 줄어든 잔액으로 다시 계산됩니다. 매달 내는 원금은 그대로라 완제가 앞당겨집니다.</span></div>
+    </form>
+    <div id="preList" class="mute" style="margin-top:8px"></div>
   </div>
   <div class="card"><h2>대출 목록</h2><div class="scroll"><table id="tLoans"></table></div></div>
   <div class="kpis" id="loanKpis"></div>
@@ -412,9 +424,9 @@ function renderSummary(){
   const ms=Object.entries(s.method).sort((a,b)=>b[1]-a[1]);
   $('#tMethod').innerHTML='<tr><th>결제수단</th><th>종류</th><th class="n">금액</th></tr>'+ms.map(([k,v])=>{const t=(D.settings.payMethods.find(x=>x.name===k)||{}).type;return `<tr><td>${esc(k)}</td><td class="mute">${METHOD_TYPES[t]||'-'}</td><td class="n">${won(v)}</td></tr>`}).join('')||'<tr><td colspan="3" class="mute">내역 없음</td></tr>';
   // 할부 미래
-  const inst={};for(const x of pieces())if(x.n>1&&x.cm>=m&&(p===''||x.person===p)){(inst[x.cm]=inst[x.cm]||[]).push(x);}
+  const inst={};for(const x of pieces()){if(x.kind!=='out')continue;const isI=x.n>1||/할부/.test(x.memo||'');const k=ym(x.date);if(isI&&k>=m&&(p===''||x.person===p))(inst[k]=inst[k]||[]).push(x);}
   const ks=Object.keys(inst).sort().slice(0,12);
-  $('#tInst').innerHTML='<tr><th>정산월</th><th class="n">할부 합계</th><th>내역</th></tr>'+ks.map(k=>`<tr><td>${k}</td><td class="n">${won(inst[k].reduce((a,x)=>a+x.part,0))}</td><td class="mute" style="white-space:normal">${inst[k].map(x=>esc(x.vendor||x.category)+` ${x.partIdx+1}/${x.n}`).join(', ')}</td></tr>`).join('')||'<tr><td colspan="3" class="mute">남은 할부 없음</td></tr>';
+  $('#tInst').innerHTML='<tr><th>월</th><th class="n">할부 합계</th><th>내역</th></tr>'+ks.map(k=>`<tr><td>${k}</td><td class="n">${won(inst[k].reduce((a,x)=>a+x.part,0))}</td><td class="mute" style="white-space:normal">${inst[k].map(x=>esc(x.vendor||x.category)+(x.n>1?` ${x.partIdx+1}/${x.n}`:'')+(p===''?`(${esc(pName(x.person))})`:'')).join(', ')}</td></tr>`).join('')||'<tr><td colspan="3" class="mute">남은 할부 없음</td></tr>';
   let tr='<tr><th>월</th><th class="n">수입</th><th class="n">고정</th><th class="n">유동</th><th class="n">지출</th><th class="n">남은 돈</th></tr>';
   for(let i=11;i>=0;i--){const mm=addMonths(m,-i),t=monthStats(mm,p===''?'*':p);tr+=`<tr><td>${mm}</td><td class="n in">${won(t.in)}</td><td class="n">${won(t.fixed)}</td><td class="n">${won(t.flex)}</td><td class="n out">${won(t.out)}</td><td class="n ${t.in-t.out>=0?'in':'out'}">${won(t.in-t.out)}</td></tr>`;}
   $('#tTrend').innerHTML=tr;
@@ -489,12 +501,22 @@ function renderLoans(){
   let tr='<tr><th>월</th><th class="n">총 납부</th><th class="n">원금</th><th class="n">이자</th><th class="n">총 잔액</th></tr>',totI=0;
   for(const mth of months){const a=agg[mth];Object.assign(lastBal,a.bal);
     const tb=Object.values(lastBal).reduce((x,y)=>x+y,0);totI+=a.interest;tr+=`<tr><td>${mth}</td><td class="n">${won(a.total)}</td><td class="n">${won(a.principal)}</td><td class="n">${won(a.interest)}</td><td class="n">${won(tb)}</td></tr>`;}
-  $('#tSched').innerHTML=tr;renderAllLoans();
+  $('#tSched').innerHTML=tr;renderAllLoans();renderPre();
   const nm=months[0],a0=nm?agg[nm]:{total:0,interest:0,principal:0};
   $('#loanKpis').innerHTML=[['현재 총 대출 잔액',startBal],[`${nm||'-'} 납부 예정`,a0.total],['  └ 그중 이자',a0.interest],['표시 기간 이자 합계',totI]].map(([l,v])=>`<div class="kpi"><div class="l">${l}</div><div class="v">${won(v)}</div></div>`).join('');
 }
 $('#loanView').addEventListener('change',renderLoans);
 $('#allSpan').addEventListener('change',renderLoans);
+$('#fPre').addEventListener('submit',ev=>{ev.preventDefault();const l=D.loans.find(x=>x.id===$('#preLoan').value);if(!l)return;
+  const date=$('#preDate').value,amt=num($('#preAmt').value),fee=num($('#preFee').value);if(!amt){alert('금액을 넣어 주세요');return;}
+  const m=date.slice(0,7);if(m<=l.asOf){alert('이 대출의 잔액 기준월('+l.asOf+') 이후 날짜만 넣을 수 있습니다. 그 이전 상환이면 대출 수정에서 기준월 잔액을 고쳐 주세요.');return;}
+  l.extra=[...(l.extra||[]),{month:m,amount:amt}];l.updatedAt=now();
+  if($('#preEntry').checked)D.entries.push({id:uid(),updatedAt:now(),kind:'out',date,person:l.person,category:'대출',fixed:'고정',vendor:l.name+' 중도상환',amount:amt+fee,method:'계좌이체',installments:1,memo:fee?`원금 ${won(amt)} + 수수료 ${won(fee)}`:'중도상환'});
+  $('#preAmt').value='';$('#preFee').value='';changed();alert(l.name+'에 '+m+' 중도상환 '+won(amt)+'원을 넣었습니다.');});
+function renderPre(){const s=$('#preLoan'),v=s.value;s.innerHTML=live(D.loans).map(l=>`<option value="${esc(l.id)}">${esc(l.name)} (잔액 기준 ${esc(l.asOf)})</option>`).join('');if(v)s.value=v;
+  if(!$('#preDate').value)$('#preDate').value=today();
+  const rows=live(D.loans).flatMap(l=>(l.extra||[]).map(x=>`${esc(l.name)} · ${x.month} · ${won(x.amount)}원`));
+  $('#preList').innerHTML=rows.length?'넣은 중도상환: '+rows.join(' / ')+' <span>(고치거나 지우려면 대출 목록의 "수정" → 중도·추가 상환 칸)</span>':'';}
 function jsCfg(){return D.settings.jeonse=D.settings.jeonse||{deposit:[],asOf:'',start:0,save:[]};}
 $('#btnJsSave').onclick=()=>{const j=jsCfg();j.deposit=parsePairs($('#jsDeposit').value);j.asOf=$('#jsAsOf').value;j.start=num($('#jsStart').value);j.save=parsePairs($('#jsSave').value);touchS();};
 function renderAllLoans(){
@@ -594,7 +616,7 @@ async function ghPut(g,data,sha){
 /* 두 사람이 따로 고친 내용을 id 기준으로 합치기 (나중에 고친 쪽이 이김) */
 function mergeArr(a=[],b=[]){const m=new Map();for(const x of [...a,...b]){const o=m.get(x.id);if(!o||(x.updatedAt||'')>(o.updatedAt||''))m.set(x.id,x);}return [...m.values()];}
 function merge(local,remote){if(!remote)return local;
-  return {version:1,settings:(remote.settings.updatedAt||'')>(local.settings.updatedAt||'')?remote.settings:local.settings,
+  return {version:1,settings:(remote.settings.updatedAt||'')>(local.settings.updatedAt||'')?{...local.settings,...remote.settings}:{...remote.settings,...local.settings},
     entries:mergeArr(local.entries,remote.entries),recurring:mergeArr(local.recurring,remote.recurring),loans:mergeArr(local.loans,remote.loans)};}
 let busy=false,pushTimer=null;
 async function sync(){const g=ghCfg();if(!g.token||!g.owner||!g.repo){setSync('로컬 저장 (동기화 꺼짐)');return;}
