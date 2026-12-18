@@ -176,6 +176,10 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .pet.hero.sleep svg.char{transform:rotate(-8deg) translateY(3px)}
 .pet.hero .bub{max-width:260px;white-space:normal;width:max-content;text-align:left;line-height:1.35;top:auto;bottom:calc(100% + 8px)}.pet.hero.riding .bub{bottom:calc(100% + 30px)}
 .trow{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;margin:4px 0}.trow input{margin:0}
+.peach{position:absolute;width:160px;height:150px;z-index:24;pointer-events:none;transform-origin:50% 100%;animation:pgrow .8s cubic-bezier(.3,1.5,.6,1)}.peach svg{width:100%;height:100%}.peach.bye{animation:pfade .9s forwards}
+@keyframes pgrow{from{transform:scale(.1);opacity:0}to{transform:scale(1);opacity:1}}@keyframes pfade{to{opacity:0;transform:scale(.9)}}
+.petal{position:absolute;width:9px;height:7px;border-radius:70% 0 70% 0;background:#f8a5bd;z-index:26;pointer-events:none;animation:petal 3s linear forwards;box-shadow:inset -1px -1px 0 #e77d9b}
+@keyframes petal{0%{transform:translate(0,0) rotate(0);opacity:0}10%{opacity:1}25%{transform:translate(calc(var(--dx)*.3),calc(var(--dy)*.25)) rotate(calc(var(--r)*.3))}50%{transform:translate(calc(var(--dx)*.45 + 18px),calc(var(--dy)*.5)) rotate(calc(var(--r)*.5))}75%{transform:translate(calc(var(--dx)*.75 - 10px),calc(var(--dy)*.78)) rotate(calc(var(--r)*.8))}100%{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
 dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%}
 </style>
 </head>
@@ -1247,7 +1251,7 @@ setInterval(()=>{presBeat();},60000);document.addEventListener('visibilitychange
           plats.push({x1,x2,y:r.top+sy,el:cell,cell:true});}}});}
   const floorY=()=>scrollY+innerHeight-2;const base=p=>p.plat?p.plat.y:floorY();
   const other=p=>pets.filter(q=>q!==p).sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0];
-  const busy=p=>['spar','oath','groom','scratch','drag','air','climb','toWall','eat','pair','alert','alertAir','fetch','carry','bat'].includes(p.state);
+  const busy=p=>(p.talk||0)>performance.now()||['spar','oath','groom','scratch','drag','air','climb','toWall','eat','pair','alert','alertAir','fetch','carry','bat'].includes(p.state);
   const sameGround=(a,b)=>!a.penned&&!b.penned&&Math.abs(a.y-b.y)<6&&!busy(a)&&!busy(b);
   function say(p,t,sec){const b=p.el.querySelector('.bub');const o=other(p);b.classList.toggle('hi',!!(o&&o.el.classList.contains('talk')&&Math.abs(o.x-p.x)<90&&!o.el.querySelector('.bub').classList.contains('hi')));b.textContent=t;p.el.classList.add('talk');clearTimeout(p.sayT);p.sayT=setTimeout(()=>p.el.classList.remove('talk'),(sec||1.6)*1000);}
   function setState(p,st,t){p.state=st;p.t=t||0;p.el.classList.remove('sleep','groom','stretch','zoom','roll','eat','search','g-paw','g-face','g-body','g-leg','d-scratch');}
@@ -1379,14 +1383,96 @@ setInterval(()=>{presBeat();},60000);document.addEventListener('visibilitychange
   /* 탈것·무기·대련·도원결의 */
   function ride(p,on){p.riding=on===undefined?!p.riding:on;p.el.classList.toggle('riding',p.riding);if(p.riding){say(p,ln(p,'ride'),1.6);p.rideT=12;setState(p,'walk',4);p.dir=Math.random()<.5?-1:1;}else say(p,ln(p,'dismount'),1.3);}
   function brandish(p){p.el.classList.add('armed','swing');say(p,ln(p,'weapon'),1.6);setState(p,'sit',1.7);setTimeout(()=>p.el.classList.remove('swing','armed'),1650);}
+  /* ---- 대사 확장 ---- */
+  const addL=(k,key,arr)=>{LINES[k][key]=(LINES[k][key]||[]).concat(arr);};
+  addL('liu','idle',['백성의 밥상이 곧 나라의 근본이오','(짚신을 고쳐 신으며) 옛 버릇이 남아 있구려','형제가 셋이면 두려울 것이 없소','허벅지에 살이 붙었구려… 말을 너무 안 탔소 (비육지탄)','공명 선생은 언제 오시려나','인덕은 하루아침에 쌓이지 않소','(손을 모으고 고개를 숙임) 잘 부탁드리오','한 번 맺은 인연은 끝까지 가오','오늘도 아무도 다치지 않았으니 다행이오','허허, 운장은 또 춘추를 읽는군','익덕아, 술은 조금만…','작은 선이라고 하지 않으면 안 되고, 작은 악이라고 해서는 안 되오','천하보다 사람이 먼저요','눈물이 앞을 가리는구려 (그냥 하품이오)','두 아우가 싸우지만 않으면 좋겠소','돗자리 짜던 손이 아직도 기억하오']);
+  addL('guan','idle',['수염이 오늘따라 윤이 나는군','(대추빛 얼굴이 더 붉어짐)','의리를 저버린 자와는 술도 마시지 않소','화살 맞은 팔도 바둑 두며 치료했소','적토마 털을 빗겨 줄 시간이오','오관을 지날 때도 이렇게 걷지는 않았소','이 관우, 말보다 행동이오','형님 앞에서는 수염도 고개를 숙이오','장비, 그 술병 내려놓아라','(춘추를 펼치며) 흠…','천 리 길도 한 걸음부터요','조조가 준 비단옷 위에 형님이 준 헌 옷을 입었소','적 앞에서 등을 보인 적은 없소','…(눈을 가늘게 뜨고 하늘을 봄)','수염 주머니를 어디 두었더라','의(義) 자 하나면 충분하오']);
+  addL('zhang','idle',['배고프다아아!!','누가 내 고기 먹었소?!','장판교에서 소리 한 번 질렀더니 다 도망가더라! 으하하!','관우 형님 수염 한 가닥만 뽑아볼까…','술 없는 날은 하늘도 흐리오','내가 원래 백정 출신이라 칼질은 자신 있소!','유비 형님 또 우시면 내가 대신 화내드리겠소!','심심하다! 누구 한판 붙을 사람!','(고리눈을 부릅뜨고 주변을 둘러봄)','나는 글씨도 잘 쓰오! …진짜요!','으하하! 오늘 기분 좋다!','이 장팔사모가 울고 있소!','잠깐 낮잠… 아니 매복 중이오','어이! 거기! …아무도 없군','에취!! (주변이 흔들림)','형님들, 오늘 저녁은 고기요?']);
+  addL('liu','alert',['%s 소식이 왔구려, 어서 보시오','%s 귀한 인연이 찾아왔소']);addL('guan','alert',['%s 놓치지 마시오.','형님, %s']);addL('zhang','alert',['으아! %s 빨리빨리!!','%s 내가 먼저 봤소!']);
+  addL('liu','grabbed',['허허, 백성이 이 몸을 업어주는구려','어지럽소…']);addL('guan','grabbed',['수염은 잡지 마시오!','적토마는 두고 가는 것이오?']);addL('zhang','grabbed',['내려놔라!! …조금 재밌군','으하하 높다!']);
+  addL('liu','penIn',['신야성에 갇혔던 때가 생각나오']);addL('guan','penIn',['조조에게 잡혀 있던 시절보다 낫소','…춘추라도 넣어주시오']);addL('zhang','penIn',['감옥이다!! 술 반입은 되오?','관우 형님! 꺼내주시오!']);
+  const TIMED={liu:{morning:['좋은 아침이오, 오늘도 백성을 위해!','아침은 꼭 드시오'],night:['밤이 깊었소, 그만 쉬시오','촛불 아끼시오. 전기세도 돈이오'],payday:['오늘은 녹봉날이오! 먼저 저축부터…','월급날이구려. 가족 몫부터 떼어 둡시다'],weekend:['주말엔 가족과 함께하시오','쉬는 날에도 지갑은 쉬지 않는구려']},
+    guan:{morning:['일찍 일어나는 장수가 전투를 이기오','아침 수염 빗질 완료'],night:['이 시간의 결제는 대개 후회로 끝나오','늦은 밤 장바구니는 적의 계략이오'],payday:['급여가 들어왔소. 고정비부터 베어내시오','녹봉날이라고 방심하지 마시오'],weekend:['주말이라 지출이 느슨해지는 법. 경계하시오','휴일에도 장부는 쉬지 않소']},
+    zhang:{morning:['아침부터 고기 먹고 싶소!','으아아 졸려… 어제 술을…'],night:['야식!! 야식 먹읍시다!!','이 시간엔 치킨이 진리요!'],payday:['월급날이다!!! 오늘 회식이오!!','돈 들어왔소! …관우 형님이 쓰지 말래서 안 쓰겠소'],weekend:['주말이다! 술이다! 아니 쉬는 날이다!','주말에 집에만 있으면 몸이 근질거리오!']}};
+  function timedLine(p){const d=new Date(),h=d.getHours(),k=p.kind,T=TIMED[k];const opts=[];if(h>=5&&h<10)opts.push(...T.morning);if(h>=22||h<4)opts.push(...T.night);if(d.getDate()===25||d.getDate()===14)opts.push(...T.payday);if(d.getDay()===0||d.getDay()===6)opts.push(...T.weekend);return opts.length?opts[Math.floor(Math.random()*opts.length)]:null;}
+  function moreStats(){const m=thisYM();let big=null,cnt=0,small=0,days=new Set();try{for(const e of live(D.entries))if(e.kind==='out'&&e.date.startsWith(m)&&!/대출|이체|저축|수입/.test(e.category)&&!/이체|적금|퇴직연금|저축|대출/.test(e.vendor||'')){cnt++;days.add(e.date);if(e.amount<10000)small+=e.amount;if(!big||e.amount>big.amount)big=e;}}catch(x){}
+    const c=k=>{try{const v=monthStats(m,'*').cat[k];return v?v.fixed+v.flex:0;}catch(x){return 0;}};
+    return {cnt,days:days.size,small,big,traffic:c('교통'),culture:c('문화'),shop:c('쇼핑'),phone:c('통신비'),beauty:c('미용'),ins:c('보험'),med:c('의료'),life:c('생활')};}
+  const M$=()=>moreStats();
+  ADVICE.liu.push(
+    s=>{const x=M$();return x.big?`이번 달 가장 큰 지출이 '${x.big.vendor||x.big.category}' ${W$(x.big.amount)}원이오. 필요한 것이었다면 괜찮소. 덕이 있는 지출이었기를.`:'이번 달은 아직 큰 지출이 없구려. 백성이 평안하오.';},
+    s=>{const x=M$();return `이번 달 ${x.cnt}번이나 지갑을 여셨구려. ${x.days}일 동안… 지갑도 쉴 날이 필요하오.`;},
+    s=>{const x=M$();return `만 원도 안 되는 지출만 모아도 ${W$(x.small)}원이오. 작은 것이 모여 산이 되는 법.`;},
+    s=>{const x=M$();return `보험료가 ${W$(x.ins)}원이오. 가족을 지키는 방패이니 아깝게 여기지 마시오. 다만 겹치는 것은 없는지…`;},
+    s=>{const x=M$();return x.med?`의료비 ${W$(x.med)}원… 몸이 아프셨소? (눈물) 건강이 첫째요.`:'의료비가 없구려. 다들 건강하니 그것이 가장 큰 재산이오.';},
+    s=>`대출을 다 갚는 날, 우리 셋이 복숭아밭에서 잔치를 엽시다. 남은 것은 ${W$(s.loan)}원이오.`,
+    s=>`돈 문제로 부부가 다투지 마시오. 나는 아우들과 한 번도 돈으로 싸운 적이 없소. …장비가 술값 뗀 것 빼고.`,
+    s=>`한 달 이자 ${W$(s.intr)}원이면 백성 몇 명이 배불리 먹을 수 있소… 원금을 조금씩 줄여 봅시다.`,
+    s=>`${s.mon}월이구려. 올 한 해도 잘 버텨왔소. 스스로를 칭찬하시오.`);
+  ADVICE.guan.push(
+    s=>{const x=M$();return `통신비 ${W$(x.phone)}원. 요금제는 적군과 같소. 정기적으로 정찰하시오.`;},
+    s=>{const x=M$();return x.big?`'${x.big.vendor||x.big.category}' ${W$(x.big.amount)}원… 이 지출, 춘추에 기록될 만한 대의가 있었소?`:'큰 지출 없이 버티고 있구려. 훌륭하오.';},
+    s=>{const x=M$();return `쇼핑 ${W$(x.shop)}원. 갑옷은 하나면 충분하오. 나는 같은 녹색 전포를 평생 입었소.`;},
+    s=>{const x=M$();return `문화생활 ${W$(x.culture)}원이라. 장수에게도 춘추가 필요하듯, 이 정도는 허락하겠소.`;},
+    s=>{const x=M$();return `이번 달 지출 ${x.cnt}건. 하나하나 베어 나갈 적의 수와 같소. 줄일 수 있는 것부터 치시오.`;},
+    s=>`가계부는 화용도와 같소. 한 번 놓아준 지출은 다시 돌아와 그대를 괴롭히오.`,
+    s=>`목표를 세웠다면 장부에 적으시오. 말로만 하는 다짐은 바람에 날리는 수염과 같소.`,
+    s=>`할부는 오관을 지나는 일과 같소. 한 관문씩 넘어야 끝이 나오. 다음 달 ${W$(s.inst)}원.`,
+    s=>`무엇을 사든 사흘을 기다리시오. 사흘 뒤에도 원하면 그때 사도 늦지 않소.`);
+  ADVICE.zhang.push(
+    s=>{const x=M$();return x.big?`'${x.big.vendor||x.big.category}'에 ${W$(x.big.amount)}원?! 그 가게 어디요! 내가 가서 따지겠소!!`:'이번 달 큰돈 안 썼소? 에이 시시하구먼!';},
+    s=>{const x=M$();return `교통비 ${W$(x.traffic)}원? 나는 말 타고 다니오! …말 사료값이 더 들긴 하오.`;},
+    s=>{const x=M$();return `미용 ${W$(x.beauty)}원! 머리는 나처럼 그냥 뻗치게 두시오! 공짜요!`;},
+    s=>{const x=M$();return `이번 달 ${x.cnt}번 썼다고? 나는 술집만 ${x.cnt*2}번 갔소! 으하하! …농담이오, 형님.`;},
+    s=>{const x=M$();return `만 원짜리 자잘한 거 모으니 ${W$(x.small)}원?! 이 쪼잔한 지출 놈들!!`;},
+    s=>`대출 이자 ${W$(s.intr)}원… 이자를 받아 가는 놈을 장판교 위에 세워놓고 소리 한 번 지르면 깎아줄 거요!`,
+    s=>`돈 모으는 법? 간단하오! 안 쓰면 되오! …나는 못 하지만.`,
+    s=>`형님, 적자 나면 나한테 말하시오! 내가 관우 형님 수염 팔아서 메꾸겠소! …농담이오, 칼 내려놓으시오 형님!`,
+    s=>`식비 ${W$(s.food)}원? 고기는 아끼지 마시오! 대신 술은… 아 이것도 아끼기 싫은데.`,
+    s=>`할부가 남았다고? 할부 놈들 한 줄로 세우시오! 차례로 처리하겠소!!`);
+  /* 둘이 주고받는 만담 */
+  const BANTER=[
+    [['zhang','형님! 이번 달 식비 좀 보시오!'],['guan','…네 술값이 절반이다.'],['zhang','그건 식비가 아니라 사기 진작비요!']],
+    [['liu','아우들, 우리 이번 달은 아껴 씁시다'],['zhang','예 형님! …근데 오늘 고기는 먹읍시다'],['guan','(수염을 쓰다듬으며 한숨)']],
+    [['guan','구독 서비스가 몇 개인지 아시오?'],['zhang','구독이 뭐요? 술 정기배달이오?'],['guan','…말을 말자.']],
+    [['zhang','관우 형님 수염 관리비는 가계부에 어디 적소?'],['guan','미용이다.'],['zhang','그럼 미용비 다 형님 탓이구려!']],
+    [['liu','빚이 줄어드는 걸 보니 눈물이 나오'],['guan','형님, 아직 반도 안 갚았소.'],['liu','(더 크게 움)']],
+    [['zhang','형님! 할부가 뭐요?'],['guan','지금 사고 나중에 괴로워하는 것이다.'],['zhang','아하! 술 마신 다음 날 같은 거구려!']],
+    [['guan','장비, 적자를 메울 방도가 있느냐'],['zhang','쳐들어가서 뺏어오면 되오!'],['liu','…그건 도적이다, 익덕아.']],
+    [['liu','운장, 오늘 저녁은 뭘로 하겠소?'],['guan','집밥이 좋겠소. 배달은 비싸오.'],['zhang','나는 배달 치킨!!'],['guan','…집밥.']],
+    [['zhang','형님! 월급날이오!'],['liu','그래, 먼저 저축하고…'],['guan','고정비 내고…'],['zhang','…남는 게 없소!!']],
+    [['guan','이 장부에 빈칸이 있소.'],['zhang','내가 안 적었소! …아니 기억이 안 나오!'],['guan','영수증은?'],['zhang','…술안주로 먹었소.']],
+    [['liu','우리가 도원에서 결의할 때 돈이 얼마나 있었소?'],['zhang','내 돈이 다였소! 내가 잔치 다 냈소!'],['guan','…그래서 지금도 갚는 중이다.']],
+    [['zhang','형님 적토마는 사료값이 얼마요?'],['guan','적토마는 천 리를 달리오. 연비가 좋소.'],['zhang','내 흑마는 백 리 가면 밥 달라오!']],
+    [['guan','형님, 대출 금리를 확인하셨소?'],['liu','숫자만 보면 눈물이 나서…'],['guan','눈물 말고 금리를 보시오.']],
+    [['zhang','관우 형님! 나랑 가계부 누가 더 잘 쓰나 내기합시다!'],['guan','넌 숫자를 셋 넘게 못 센다.'],['zhang','하나, 둘, 셋, 많다!!']]];
+  function banter(p){const near=pets.filter(q=>q!==p&&HERO(q.kind)&&Math.abs(q.x-p.x)<220&&Math.abs(q.y-p.y)<40&&!busy(q));if(!near.length)return false;
+    const who=new Set([p.kind,...near.map(q=>q.kind)]);const ok=BANTER.filter(b=>b.every(([k])=>who.has(k)));if(!ok.length)return false;
+    const b=ok[Math.floor(Math.random()*ok.length)];const get=k=>[p,...near].find(q=>q.kind===k);const dur=b.length*2.3+.8;
+    [p,...near].filter(q=>b.some(([k])=>k===q.kind)).forEach(q=>{setState(q,'sit',dur);q.talk=performance.now()+dur*1000;});
+    b.forEach(([k,t],i)=>setTimeout(()=>{const q=get(k);if(q&&pets.includes(q)){const o=[p,...near].find(z=>z!==q);if(o)q.dir=o.x>q.x?1:-1;say(q,t,2.4);}},i*2300));return true;}
+
+  function pickAdv(p,s){const A=ADVICE[p.kind];p.advSeen=p.advSeen||[];let i,n=0;do{i=Math.floor(Math.random()*A.length);}while(p.advSeen.includes(i)&&n++<20);p.advSeen.push(i);if(p.advSeen.length>Math.floor(A.length*.7))p.advSeen.shift();try{return A[i](s);}catch(e){return ln(p,'idle');}}
+  function peachTree(x,y,dur){const t=document.createElement('div');t.className='peach';t.style.left=(x-80)+'px';t.style.top=(y-150)+'px';
+    const bl=[[40,52,26],[80,36,30],[120,52,26],[60,70,24],[102,70,24],[80,58,22]].map(([cx,cy,r])=>`<circle cx="${cx}" cy="${cy}" r="${r}" fill="#f7b6c8"/>`).join('');
+    let fl='';for(let i=0;i<34;i++){const a=Math.random()*6.28,r=Math.random()*46;fl+=`<g transform="translate(${80+Math.cos(a)*r*1.4},${55+Math.sin(a)*r*.75})"><circle r="3.2" fill="#fff0f4"/><circle r="1.1" fill="#e2557a"/></g>`;}
+    t.innerHTML=`<svg viewBox="0 0 160 150"><path d="M76 150 q-2 -40 -14 -62 M80 150 q2 -45 18 -66 M78 120 q-20 -18 -34 -22" stroke="#6b4426" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M78 150 v-70" stroke="#6b4426" stroke-width="10" stroke-linecap="round"/>${bl}${fl}<circle cx="55" cy="80" r="5" fill="#f59ab0"/><circle cx="108" cy="84" r="5" fill="#f59ab0"/></svg>`;
+    document.body.appendChild(t);let alive=true;
+    const spawn=()=>{if(!alive)return;const pe=document.createElement('div');pe.className='petal';const sx=x-70+Math.random()*140;pe.style.left=sx+'px';pe.style.top=(y-130+Math.random()*40)+'px';
+      pe.style.setProperty('--dx',(Math.random()*160-60)+'px');pe.style.setProperty('--dy',(110+Math.random()*90)+'px');pe.style.setProperty('--r',(Math.random()*720-360)+'deg');pe.style.animationDuration=(2.2+Math.random()*1.8)+'s';
+      document.body.appendChild(pe);setTimeout(()=>pe.remove(),4200);setTimeout(spawn,90+Math.random()*120);};
+    for(let i=0;i<6;i++)setTimeout(spawn,i*60);
+    setTimeout(()=>{alive=false;t.classList.add('bye');setTimeout(()=>t.remove(),900);},dur*1000);}
   function heroDecide(p){const r=Math.random(),s=stats();
-    if(r<.16){setState(p,'sit',4.2);say(p,ADVICE[p.kind][Math.floor(Math.random()*ADVICE[p.kind].length)](s),4.2);return true;}
+    if(r<.07&&banter(p))return true;
+    if(r<.1){const t=timedLine(p);if(t){setState(p,'sit',2.6);say(p,t,2.6);return true;}}
+    if(r<.16){setState(p,'sit',4.2);say(p,pickAdv(p,s),4.4);return true;}
     if(r<.25){setState(p,'sit',2.2);say(p,ln(p,'idle'),2);return true;}
     if(r<.3&&!p.riding){ride(p,true);return true;}
     if(r<.35){brandish(p);return true;}
     const mates=pets.filter(q=>q!==p&&HERO(q.kind)&&Math.abs(q.y-p.y)<6&&!busy(q)&&!busy(p));
     if(r<.41&&mates.length){const q=mates[0];setState(p,'spar',3);setState(q,'spar',3);p.mate=q;q.mate=p;p.sparLead=true;q.sparLead=false;p.el.classList.add('armed');q.el.classList.add('armed');say(p,ln(p,'weapon'),1.2);return true;}
-    if(r<.43&&pets.filter(q=>HERO(q.kind)).length===3&&!pets.some(q=>busy(q)||q.penned)){const mx=pets.reduce((a,q)=>a+q.x,0)/3;pets.forEach((q,i)=>{setState(q,'oath',6);q.ox=mx+(i-1)*34;q.oi=i;q.riding&&ride(q,false);});return true;}
+    if(r<.43&&pets.filter(q=>HERO(q.kind)).length===3&&!pets.some(q=>busy(q)||q.penned)){const mx=pets.reduce((a,q)=>a+q.x,0)/3;peachTree(mx,p.y,6.4);pets.forEach((q,i)=>{setState(q,'oath',6);q.talk=performance.now()+6000;q.ox=mx+(i-1)*34;q.oi=i;q.riding&&ride(q,false);});return true;}
     return false;}
   function heroStep(p,dt,st){if(p.riding){p.rideT-=dt;if(p.rideT<=0)ride(p,false);}
     if(st==='spar'){const q=p.mate;p.t-=dt;if(!q||q.state!=='spar'){p.el.classList.remove('armed','swing');decide(p);return;}p.dir=q.x>p.x?1:-1;
@@ -1419,7 +1505,7 @@ setInterval(()=>{presBeat();},60000);document.addEventListener('visibilitychange
   function openMenu(p){if(HERO(p.kind)){closeMenu();menu=document.createElement('div');menu.className='petmenu';const nm={liu:'유비',guan:'관우',zhang:'장비'}[p.kind];
       menu.innerHTML=`<b>${nm}</b><button data-k="ride">${p.riding?'말에서 내리기':HORSE[p.kind].name+' 타기'}</button><button data-k="wpn">${HWNAME[p.kind]} 휘두르기</button><button data-k="adv">가계부 훈수 듣기</button>`;
       menu.style.left=(p.x-70)+'px';menu.style.top=(p.y-H-96)+'px';document.body.appendChild(menu);
-      menu.onclick=e=>{const k=e.target.dataset&&e.target.dataset.k;if(!k)return;closeMenu();if(k==='ride')ride(p);else if(k==='wpn')brandish(p);else{statT=0;setState(p,'sit',4.5);say(p,ADVICE[p.kind][Math.floor(Math.random()*ADVICE[p.kind].length)](stats()),4.5);}};
+      menu.onclick=e=>{const k=e.target.dataset&&e.target.dataset.k;if(!k)return;closeMenu();if(k==='ride')ride(p);else if(k==='wpn')brandish(p);else{statT=0;setState(p,'sit',4.5);say(p,pickAdv(p,stats()),4.8);}};
       setTimeout(()=>document.addEventListener('pointerdown',closeOnce,{once:true}),0);return;}
     closeMenu();menu=document.createElement('div');menu.className='petmenu';
     menu.innerHTML=`<b>${p.kind==='dog'?'강아지':'고양이'}</b><button data-k="food">밥 주기</button><button data-k="water">물 주기</button><button data-k="pet">쓰다듬기</button>`;
@@ -1576,19 +1662,21 @@ setInterval(()=>{presBeat();},60000);document.addEventListener('visibilitychange
   function penRect(){return pen.getBoundingClientRect();}
   function updatePen(){if(!pen)return;const r=penRect();penPlat=penPlat||{pen:true,el:pen};penPlat.x1=r.left+14;penPlat.x2=r.right-14;penPlat.y=r.bottom-6+scrollY;}
   const inPen=(cx,cy)=>{if(!pen)return false;const r=penRect();return cx>r.left-10&&cx<r.right+10&&cy>r.top-40&&cy<r.bottom+10;};
-  let cast='pets';try{cast=localStorage.getItem('gagyebu-cast')||'pets';}catch(e){}
+  let cast='heroes';try{cast=localStorage.getItem('gagyebu-cast2')||'heroes';}catch(e){}
   function start(){if(pets.length)return;scan();if(!pen)pen=makePen();pen.style.display='';updatePen();pets=cast==='heroes'?[make('liu',innerWidth*.35),make('guan',innerWidth*.5),make('zhang',innerWidth*.65)]:[make('dog',innerWidth*.3),make('cat',innerWidth*.65)];}
   function stop(){endPair(true);closeMenu();pets.forEach(p=>{if(p.bowl)p.bowl.remove();p.el.remove();});pets=[];if(pen)pen.style.display='none';}
   addEventListener('scroll',rescan,{passive:true,capture:true});addEventListener('resize',rescan);document.addEventListener('click',rescan,true);setInterval(scan,1500);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelAnimationFrame(raf);else{last=performance.now();raf=requestAnimationFrame(loop);}});
   const castLabel=()=>{$('#btnPets').textContent=!on?'펫 끔':cast==='heroes'?'삼국지':'강아지·고양이';$('#btnPets').style.opacity=on?1:.55;};
-  $('#btnPets').title='누를 때마다: 강아지·고양이 → 삼국지(유비·관우·장비) → 끔';
-  $('#btnPets').onclick=()=>{stop();if(!on){on=true;cast='pets';}else if(cast==='pets')cast='heroes';else on=false;try{localStorage.setItem('gagyebu-pets',on?'1':'0');localStorage.setItem('gagyebu-cast',cast);}catch(e){}if(on)start();castLabel();};
+  $('#btnPets').title='누를 때마다: 삼국지(유비·관우·장비) → 강아지·고양이 → 끔';
+  $('#btnPets').onclick=()=>{stop();if(!on){on=true;cast='heroes';}else if(cast==='heroes')cast='pets';else on=false;try{localStorage.setItem('gagyebu-pets',on?'1':'0');localStorage.setItem('gagyebu-cast2',cast);}catch(e){}if(on)start();castLabel();};
   castLabel();setTimeout(()=>{scan();ball=makeBall();last=performance.now();raf=requestAnimationFrame(loop);if(on)start();},600);
   window.petsAlert=(target,text)=>{if(!pets.length||!target)return;const r=target.getBoundingClientRect();const ax=r.left+r.width/2;if(pair)endPair(true);
     pets.forEach((p,i)=>{if(p.penned){p.el.classList.remove('sleep');setState(p,'sit',3);say(p,ln(p,'penAlert'),2.5);return;}if(p.state==='drag'||p.state==='eat')return;if(p.state==='air'||p.state==='climb'){setState(p,'air');}else{setState(p,'alert',7);}p.ax=ax+(i?30:-30);p.t=7;p.el.classList.add('alert');
       say(p,i===0?ln(p,'alert',text):ln(p,'help'),7);});};
   window.__plats=()=>({n:plats.length,cells:plats.filter(q=>q.cell).length,ys:[...new Set(plats.map(q=>Math.round(q.y)))].sort((a,b)=>a-b).slice(0,30)});window.__pen=()=>pets.map(p=>p.penned);window.__ball=()=>ball&&{x:Math.round(ball.x),y:Math.round(ball.y),rest:ball.rest,held:ball.held&&ball.held.kind};window.__throw=(vx,vy)=>{ball.vx=vx;ball.vy=vy;ball.plat=null;ball.rest=false;ball.throwX=ball.x;fetchAll();};
+  window.__oath=()=>{const H=pets.filter(q=>HERO(q.kind));H.forEach(q=>{q.y=H[0].y;q.plat=H[0].plat;q.state='sit';q.talk=0;});const mx=H.reduce((a,q)=>a+q.x,0)/3;peachTree(mx,H[0].y,6.4);H.forEach((q,i)=>{setState(q,'oath',6);q.talk=performance.now()+6000;q.ox=mx+(i-1)*34;q.oi=i;q.riding&&ride(q,false);});};
+  window.__heroTest=()=>{const out=[];for(const k of ['liu','guan','zhang'])ADVICE[k].forEach((f,i)=>{try{out.push(k+i+': '+f(stats()))}catch(e){out.push(k+i+' ERR '+e)}});return out;};
   window.__pets=()=>pets.map(p=>({k:p.kind,s:p.state,x:Math.round(p.x),y:Math.round(p.y)}));
   window.__petsDo=(i,fn)=>fn(pets[i],pets,{feed,startPair,decide,setState,getPair:()=>pair&&{sub:pair.sub,t:pair.t}});
 })();
