@@ -1156,7 +1156,7 @@ function renderBal(){const sel=$('#balPerson');const v=sel.value;sel.innerHTML=D
 
 
 /* ---------- 새 버전 자동 반영 (GitHub Pages 캐시 대비) ---------- */
-const BUILD='b'+'1797596169';
+const BUILD='b'+'1797596516';
 async function checkUpdate(){try{const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/const BUILD='b'\+'([^']+)'/);if(m&&('b'+m[1])!==BUILD){let n=0;try{n=+sessionStorage.getItem('gb-upd')||0;if(n>=2)return;sessionStorage.setItem('gb-upd',n+1);}catch(e){}location.replace(location.pathname+'?v='+Date.now()+location.hash);}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate();});setInterval(checkUpdate,5*60*1000);setTimeout(checkUpdate,3000);
 
@@ -1178,7 +1178,7 @@ function renderStudent(){const W=x=>won(Math.round(x||0));const L=live(D.student
    <p class="mute" style="font-size:12px">${(()=>{const have=new Set(pays.filter(e=>e.person==='hy').map(e=>e.date.slice(0,7)));const miss=[];for(let m=1;m<=+ym.slice(5);m++){const k=ym.slice(0,4)+'-'+String(m).padStart(2,'0');if(!have.has(k))miss.push(m+'월');}return miss.length?`올해 형윤 학자금 납부가 가계부에 안 적힌 달: ${miss.join(', ')}. 실제로 안 나갔는지, 적는 것만 빠졌는지는 한국장학재단 납부내역에서 확인해 보세요.`:'';})()}</p></div>`;}
 
 /* ---------- 한마디 (최근 3개월 기준, 서로에게) ---------- */
-function renderLetters(){const L=live(D.letters||[]).sort((a,b)=>(b.period||'').localeCompare(a.period||'')||(a.to==='hy'?-1:1));
+function renderLetters(){const L=live(D.letters||[]).sort((a,b)=>(b.period||'').localeCompare(a.period||'')||((a.order??9)-(b.order??9)));
   const sec=(t,c,arr)=>arr&&arr.length?`<div class="lt-sec ${c}"><div class="lt-h">${t}</div><ul>${arr.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:'';
   $('#letBody').innerHTML=L.map(l=>l.body?`<div class="card lt letter"><div class="lt-top"><h2>${esc(l.title||(pName(l.to)+'에게'))}</h2><span class="mute" style="font-size:12px">${esc(l.period||'')}</span></div>
     <p class="lt-hi">${esc(l.hi||'')}</p>${l.body.map(([h,t])=>`${h?`<div class="lt-ph">${esc(h)}</div>`:''}<p class="lt-p">${esc(t)}</p>`).join('')}<p class="lt-sign">${esc(l.sign||'')}</p></div>`:`<div class="card lt"><div class="lt-top"><h2>${esc(l.title||(pName(l.to)+'에게'))}</h2><span class="mute" style="font-size:12px">${esc(l.period||'')}</span></div>
