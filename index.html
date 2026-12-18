@@ -94,7 +94,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 @keyframes cblink{0%,100%{background:var(--acc);box-shadow:0 0 0 0 rgba(47,111,94,.6)}50%{background:#e2574c;border-color:#e2574c;box-shadow:0 0 0 6px rgba(226,87,76,.25)}}
 .pres{font-size:12px;border-radius:12px;padding:2px 8px;background:#f1f0ec;color:var(--mute);white-space:nowrap}.pres.on{background:#e3f4ea;color:#1f7a4c;font-weight:600}.pres i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#bbb;margin-right:4px;vertical-align:1px}.pres.on i{background:#2bb36a;animation:pdot 1.6s infinite}
 @keyframes pdot{50%{opacity:.35}}
-.pet .bub{pointer-events:none;position:absolute;left:50%;top:-30px;transform:translateX(-50%) scaleX(var(--fx,1));background:#fff;border:1.5px solid #2b2f36;border-radius:12px;padding:2px 8px;font:700 12px sans-serif;color:#2b2f36;white-space:nowrap;display:none}
+.pet .bub{pointer-events:none;position:absolute;left:50%;top:-30px;transform:translate(calc(-50% + var(--bdx,0px) * var(--fx,1)),var(--bdy,0px)) scaleX(var(--fx,1));background:#fff;border:1.5px solid #2b2f36;border-radius:12px;padding:2px 8px;font:700 12px sans-serif;color:#2b2f36;white-space:nowrap;display:none}
 .pet .bub.hi{top:-52px}.pet .bub:after{content:'';position:absolute;left:50%;bottom:-6px;margin-left:-5px;border:5px solid transparent;border-top-color:#2b2f36;border-bottom:0}
 .pet.alert .bub,.pet.talk .bub{display:block;animation:bob .5s infinite alternate}@keyframes bob{to{margin-top:-3px}}
 .pet.zoom svg{animation:zm .18s infinite alternate}@keyframes zm{to{transform:translateY(-3px) rotate(-4deg)}}
@@ -180,6 +180,33 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 @keyframes pgrow{from{transform:scale(.1);opacity:0}to{transform:scale(1);opacity:1}}@keyframes pfade{to{opacity:0;transform:scale(.9)}}
 .petal{position:absolute;width:9px;height:7px;border-radius:70% 0 70% 0;background:#f8a5bd;z-index:26;pointer-events:none;animation:petal 3s linear forwards;box-shadow:inset -1px -1px 0 #e77d9b}
 @keyframes petal{0%{transform:translate(0,0) rotate(0);opacity:0}10%{opacity:1}25%{transform:translate(calc(var(--dx)*.3),calc(var(--dy)*.25)) rotate(calc(var(--r)*.3))}50%{transform:translate(calc(var(--dx)*.45 + 18px),calc(var(--dy)*.5)) rotate(calc(var(--r)*.5))}75%{transform:translate(calc(var(--dx)*.75 - 10px),calc(var(--dy)*.78)) rotate(calc(var(--r)*.8))}100%{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
+
+@media(max-width:760px){
+  nav{flex-wrap:wrap;overflow:visible;padding:0 6px;gap:0}nav button{padding:8px 9px;font-size:13.5px}
+  .top{padding:8px 10px}.top .sm{padding:4px 8px}
+  .row>h2{flex:1 1 100%!important;margin-bottom:4px!important}
+  .card h2{font-size:15.5px}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}.kpi{padding:9px 10px;min-width:0}.kpi .l{font-size:11.5px}.kpi .v{font-size:17px;overflow-wrap:anywhere}
+  table{font-size:12.5px}td,th{padding:6px 5px}
+  .card td:not(.n){white-space:normal;word-break:keep-all}.card td:first-child{white-space:nowrap}.card td button{white-space:nowrap}
+  .card table{min-width:0}
+  #tTrend{display:block}#tTrend tbody{display:block}#tTrend tr:has(th){display:none}
+  #tTrend tr{display:grid;grid-template-columns:auto auto minmax(40px,1fr) auto;column-gap:8px;row-gap:4px;align-items:start;padding:10px 0;border-bottom:1px solid var(--line)}
+  #tTrend td{border:0!important;padding:0!important;min-width:0!important;width:auto!important}
+  #tTrend td[data-l]{grid-column:1/-1;font-size:12.5px}
+  #tTrend td[data-l]::before{content:attr(data-l);display:block;font-size:11px;color:var(--mute);margin-bottom:1px}
+  #tTrend td[data-l="수입"],#tTrend td[data-l="남은 돈"]{grid-column:auto/span 2;text-align:left}
+  #tTrend td:nth-child(3){align-self:center}
+  .pet.hero{width:40px!important;height:39px!important}
+  .pet.hero .horse{left:-12px;width:64px;height:33px}.pet.hero.riding svg.char{transform:translateY(-17px) scale(.92)}
+  .pet.hero .wpn{width:17px;height:44px;left:-10px}.pet.hero.riding .wpn{bottom:20px}
+  .pet.hero .bub{max-width:min(240px,80vw);font-size:11.5px}.pet.hero.riding .bub{bottom:calc(100% + 22px)}
+  .pen{width:104px!important;height:50px!important;left:6px;bottom:6px;opacity:.9}.pen .sign{font-size:10px}
+  .top h1{flex:1 1 auto!important;font-size:15.5px}#sync{max-width:66px!important}
+  .peach{transform:scale(.75);transform-origin:50% 100%}
+  .petmenu{max-width:calc(100vw - 8px)}
+  .trow input:not([type=checkbox]){width:110px!important}
+}
 dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%}
 </style>
 </head>
@@ -710,7 +737,7 @@ function renderTrend(m,p){
     const notes=live(D.notes||[]).filter(n=>n.month===mm&&(p===''||n.person===p||!n.person));
     const myNote=(notes.find(n=>(n.person||'')===p)||{}).text||'';
     const others=p===''?notes.filter(n=>n.person).map(n=>`<div class="mute">${esc(pName(n.person))}: ${esc(n.text)}</div>`).join(''):'';
-    h+=`<tr style="vertical-align:top"><td><a href="#" onclick="$('#sumMonth').value='${mm}';renderSummary();window.scrollTo({top:0,behavior:'smooth'});return false">${mm}</a></td><td class="n out"><b>${won(t.out)}</b><div class="mute" style="font-weight:400">루틴 ${won(t.out-evSum)}</div></td><td style="width:110px"><div class="bar" style="height:10px"><i style="width:${t.out/max*100}%;${diff>30?'background:var(--red)':''}"></i></div></td><td class="n ${diff>0?'out':'in'}">${diff>0?'+':''}${diff.toFixed(0)}%</td><td style="min-width:160px;white-space:normal">${others}<input value="${esc(myNote)}" placeholder="${p===''?'공동 메모':'메모'}" onchange="setNote('${mm}','${p}',this.value)" style="padding:3px 6px;font-size:13px" autocomplete="off"></td><td style="white-space:normal;min-width:220px">${evHtml}</td><td style="white-space:normal;min-width:180px">${top||'<span class="mute">-</span>'}</td><td style="white-space:normal;min-width:140px">${up||'<span class="mute">-</span>'}</td><td class="n in">${won(t.in)}</td><td class="n ${t.in-t.out>=0?'in':'out'}">${won(t.in-t.out)}</td></tr>`;});
+    h+=`<tr style="vertical-align:top"><td><a href="#" onclick="$('#sumMonth').value='${mm}';renderSummary();window.scrollTo({top:0,behavior:'smooth'});return false">${mm}</a></td><td class="n out"><b>${won(t.out)}</b><div class="mute" style="font-weight:400">루틴 ${won(t.out-evSum)}</div></td><td style="width:110px"><div class="bar" style="height:10px"><i style="width:${t.out/max*100}%;${diff>30?'background:var(--red)':''}"></i></div></td><td class="n ${diff>0?'out':'in'}">${diff>0?'+':''}${diff.toFixed(0)}%</td><td data-l="메모" style="min-width:160px;white-space:normal">${others}<input value="${esc(myNote)}" placeholder="${p===''?'공동 메모':'메모'}" onchange="setNote('${mm}','${p}',this.value)" style="padding:3px 6px;font-size:13px" autocomplete="off"></td><td data-l="이벤트성 지출" style="white-space:normal;min-width:220px">${evHtml}</td><td data-l="큰 지출 TOP3" style="white-space:normal;min-width:180px">${top||'<span class="mute">-</span>'}</td><td data-l="평소보다 늘어난 항목" style="white-space:normal;min-width:140px">${up||'<span class="mute">-</span>'}</td><td data-l="수입" class="n in">${won(t.in)}</td><td data-l="남은 돈" class="n ${t.in-t.out>=0?'in':'out'}">${won(t.in-t.out)}</td></tr>`;});
   $('#tTrend').innerHTML=h;}
 function setNote(month,person,text){D.notes=D.notes||[];const n=D.notes.find(x=>x.month===month&&(x.person||'')===person&&!x.deleted);
   if(n){n.text=text.trim();n.updatedAt=now();if(!n.text)n.deleted=true;}else if(text.trim())D.notes.push({id:uid(),month,person,text:text.trim(),updatedAt:now()});saveLocal();queuePush();}
@@ -1253,7 +1280,7 @@ setInterval(()=>{presBeat();},60000);document.addEventListener('visibilitychange
   const other=p=>pets.filter(q=>q!==p).sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0];
   const busy=p=>(p.talk||0)>performance.now()||['spar','oath','groom','scratch','drag','air','climb','toWall','eat','pair','alert','alertAir','fetch','carry','bat'].includes(p.state);
   const sameGround=(a,b)=>!a.penned&&!b.penned&&Math.abs(a.y-b.y)<6&&!busy(a)&&!busy(b);
-  function say(p,t,sec){const b=p.el.querySelector('.bub');const o=other(p);b.classList.toggle('hi',!!(o&&o.el.classList.contains('talk')&&Math.abs(o.x-p.x)<90&&!o.el.querySelector('.bub').classList.contains('hi')));b.textContent=t;p.el.classList.add('talk');clearTimeout(p.sayT);p.sayT=setTimeout(()=>p.el.classList.remove('talk'),(sec||1.6)*1000);}
+  function say(p,t,sec){const b=p.el.querySelector('.bub');const o=other(p);b.classList.toggle('hi',!!(o&&o.el.classList.contains('talk')&&Math.abs(o.x-p.x)<90&&!o.el.querySelector('.bub').classList.contains('hi')));b.textContent=t;p.el.classList.add('talk');b.style.setProperty('--bdx','0px');{const r=b.getBoundingClientRect(),W=document.documentElement.clientWidth;let dx=0;if(r.width){if(r.left<4)dx=4-r.left;else if(r.right>W-4)dx=W-4-r.right;}if(dx)b.style.setProperty('--bdx',dx+'px');b.style.setProperty('--bdy','0px');let dy=0;for(let k=0;k<4;k++){const a=b.getBoundingClientRect();const hit=pets.filter(q=>q!==p&&q.el.classList.contains('talk')).map(q=>q.el.querySelector('.bub').getBoundingClientRect()).find(o=>o.width&&a.left<o.right&&a.right>o.left&&a.top<o.bottom&&a.bottom>o.top);if(!hit)break;dy-=a.bottom-hit.top+4;b.style.setProperty('--bdy',dy+'px');}}clearTimeout(p.sayT);p.sayT=setTimeout(()=>p.el.classList.remove('talk'),(sec||1.6)*1000);}
   function setState(p,st,t){p.state=st;p.t=t||0;p.el.classList.remove('sleep','groom','stretch','zoom','roll','eat','search','g-paw','g-face','g-body','g-leg','d-scratch');}
   /* ---- 공 ---- */
   const BR=SM?8:9;let ball=null;
@@ -1504,12 +1531,12 @@ setInterval(()=>{presBeat();},60000);document.addEventListener('visibilitychange
   function closeMenu(){if(menu){menu.remove();menu=null;}}
   function openMenu(p){if(HERO(p.kind)){closeMenu();menu=document.createElement('div');menu.className='petmenu';const nm={liu:'유비',guan:'관우',zhang:'장비'}[p.kind];
       menu.innerHTML=`<b>${nm}</b><button data-k="ride">${p.riding?'말에서 내리기':HORSE[p.kind].name+' 타기'}</button><button data-k="wpn">${HWNAME[p.kind]} 휘두르기</button><button data-k="adv">가계부 훈수 듣기</button>`;
-      menu.style.left=(p.x-70)+'px';menu.style.top=(p.y-H-96)+'px';document.body.appendChild(menu);
+      menu.style.left=Math.max(scrollX+4,Math.min(p.x-70,scrollX+document.documentElement.clientWidth-164))+'px';menu.style.top=(p.y-H-96)+'px';document.body.appendChild(menu);
       menu.onclick=e=>{const k=e.target.dataset&&e.target.dataset.k;if(!k)return;closeMenu();if(k==='ride')ride(p);else if(k==='wpn')brandish(p);else{statT=0;setState(p,'sit',4.5);say(p,pickAdv(p,stats()),4.8);}};
       setTimeout(()=>document.addEventListener('pointerdown',closeOnce,{once:true}),0);return;}
     closeMenu();menu=document.createElement('div');menu.className='petmenu';
     menu.innerHTML=`<b>${p.kind==='dog'?'강아지':'고양이'}</b><button data-k="food">밥 주기</button><button data-k="water">물 주기</button><button data-k="pet">쓰다듬기</button>`;
-    menu.style.left=(p.x-70)+'px';menu.style.top=(p.y-H-96)+'px';document.body.appendChild(menu);
+    menu.style.left=Math.max(scrollX+4,Math.min(p.x-70,scrollX+document.documentElement.clientWidth-164))+'px';menu.style.top=(p.y-H-96)+'px';document.body.appendChild(menu);
     menu.onclick=e=>{const k=e.target.dataset&&e.target.dataset.k;if(!k)return;closeMenu();if(k==='pet'){setState(p,'sit',2);p.el.classList.add('happy');say(p,ln(p,'pet'),2);setTimeout(()=>p.el.classList.remove('happy'),2000);}else feed(p,k);};
     setTimeout(()=>document.addEventListener('pointerdown',closeOnce,{once:true}),0);}
   function closeOnce(e){if(menu&&!menu.contains(e.target))closeMenu();else if(menu)document.addEventListener('pointerdown',closeOnce,{once:true});}
@@ -1678,7 +1705,7 @@ setInterval(()=>{presBeat();},60000);document.addEventListener('visibilitychange
   window.__oath=()=>{const H=pets.filter(q=>HERO(q.kind));H.forEach(q=>{q.y=H[0].y;q.plat=H[0].plat;q.state='sit';q.talk=0;});const mx=H.reduce((a,q)=>a+q.x,0)/3;peachTree(mx,H[0].y,6.4);H.forEach((q,i)=>{setState(q,'oath',6);q.talk=performance.now()+6000;q.ox=mx+(i-1)*34;q.oi=i;q.riding&&ride(q,false);});};
   window.__heroTest=()=>{const out=[];for(const k of ['liu','guan','zhang'])ADVICE[k].forEach((f,i)=>{try{out.push(k+i+': '+f(stats()))}catch(e){out.push(k+i+' ERR '+e)}});return out;};
   window.__pets=()=>pets.map(p=>({k:p.kind,s:p.state,x:Math.round(p.x),y:Math.round(p.y)}));
-  window.__petsDo=(i,fn)=>fn(pets[i],pets,{feed,startPair,decide,setState,getPair:()=>pair&&{sub:pair.sub,t:pair.t}});
+  window.__petsDo=(i,fn)=>fn(pets[i],pets,{say,feed,startPair,decide,setState,getPair:()=>pair&&{sub:pair.sub,t:pair.t}});
 })();
 
 /* ---------- 전체 그리기 ---------- */
