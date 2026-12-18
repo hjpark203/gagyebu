@@ -207,6 +207,8 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
   .petmenu{max-width:calc(100vw - 8px)}
   .trow input:not([type=checkbox]){width:110px!important}
 }
+.entrybox{background:#f7faf8;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 12px}.entrybox h2{margin-top:0}
+@media(max-width:760px){.entrybox{padding:10px}}
 dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%}
 </style>
 </head>
@@ -257,27 +259,27 @@ dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%
 <!-- 입력·내역 -->
 <section id="entry" class="on">
   <div class="card">
-    <h2 id="formTitle">새 내역</h2>
-    <form id="fEntry" class="grid" autocomplete="off">
-      <label>구분<select name="kind"><option value="out">지출</option><option value="in">수입</option></select></label>
-      <label>날짜<input type="date" name="date" required autocomplete="off"></label>
-      <label>누구<select name="person" class="selPerson"></select></label>
-      <label>항목<select name="category" class="selCat"></select></label>
-      <label class="onlyOut">고정/유동<select name="fixed"><option>유동</option><option>고정</option></select></label>
-      <label>거래처·내용<input name="vendor" placeholder="예: 쿠팡, 월급" autocomplete="off"></label>
-      <label>금액(원)<input name="amount" inputmode="numeric" required placeholder="0" autocomplete="off"></label>
-      <label class="onlyOut">결제수단<select name="method" class="selMethod"></select></label>
-      <label class="onlyOut">할부(개월)<input name="installments" type="number" min="1" max="60" value="1" autocomplete="off"></label>
-      <label>비고<input name="memo" autocomplete="off"></label>
-      <div class="row" style="grid-column:1/-1"><button class="pri" type="submit">저장</button><button type="button" id="btnCancelEdit" style="display:none">취소</button><span class="mute" id="amtHint"></span></div>
-    </form>
-  </div>
-  <div class="card">
     <div class="row" style="margin-bottom:10px">
       <label>기간<select id="listRange"><option value="recent">최근 3개월</option><option value="month">정산월 선택</option></select></label><label id="listMonthL">월(정산 기간)<input type="month" id="listMonth" autocomplete="off"></label>
       <label>누구<select id="listPerson"><option value="">전체</option></select></label>
       <label>항목<select id="listCat"><option value="">전체</option></select></label>
       <label style="flex:1;min-width:140px">검색<input id="listQ" type="search" name="q_list_search" autocomplete="off" readonly onfocus="this.removeAttribute('readonly')" placeholder="거래처·비고"></label>
+    </div>
+  <div class="entrybox">
+      <h2 id="formTitle">새 내역</h2>
+      <form id="fEntry" class="grid" autocomplete="off">
+        <label>구분<select name="kind"><option value="out">지출</option><option value="in">수입</option></select></label>
+        <label>날짜<input type="date" name="date" required autocomplete="off"></label>
+        <label>누구<select name="person" class="selPerson"></select></label>
+        <label>항목<select name="category" class="selCat"></select></label>
+        <label class="onlyOut">고정/유동<select name="fixed"><option>유동</option><option>고정</option></select></label>
+        <label>거래처·내용<input name="vendor" placeholder="예: 쿠팡, 월급" autocomplete="off"></label>
+        <label>금액(원)<input name="amount" inputmode="numeric" required placeholder="0" autocomplete="off"></label>
+        <label class="onlyOut">결제수단<select name="method" class="selMethod"></select></label>
+        <label class="onlyOut">할부(개월)<input name="installments" type="number" min="1" max="60" value="1" autocomplete="off"></label>
+        <label>비고<input name="memo" autocomplete="off"></label>
+        <div class="row" style="grid-column:1/-1"><button class="pri" type="submit">저장</button><button type="button" id="btnCancelEdit" style="display:none">취소</button><span class="mute" id="amtHint"></span></div>
+      </form>
     </div>
     <div class="mute" id="listInfo"></div><div id="listLater" class="mute" style="display:none;font-size:12.5px;background:#fff6e5;border-radius:8px;padding:6px 10px;margin:4px 0 6px;color:var(--ink)"></div>
     <div class="scroll"><table id="tList"></table></div>
