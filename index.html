@@ -274,7 +274,7 @@ dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%
   </div>
   <div class="card">
     <div class="row" style="margin-bottom:10px">
-      <label>월(정산 기간)<input type="month" id="listMonth" autocomplete="off"></label>
+      <label>기간<select id="listRange"><option value="recent">최근 3개월</option><option value="month">정산월 선택</option></select></label><label id="listMonthL">월(정산 기간)<input type="month" id="listMonth" autocomplete="off"></label>
       <label>누구<select id="listPerson"><option value="">전체</option></select></label>
       <label>항목<select id="listCat"><option value="">전체</option></select></label>
       <label style="flex:1;min-width:140px">검색<input id="listQ" type="search" name="q_list_search" autocomplete="off" readonly onfocus="this.removeAttribute('readonly')" placeholder="거래처·비고"></label>
@@ -618,7 +618,7 @@ fE.addEventListener('submit',ev=>{ev.preventDefault();
   if(editId){const i=D.entries.findIndex(x=>x.id===editId);const old=D.entries[i];D.entries[i]={...old,...e};}else D.entries.push(e);
   editId=null;$('#formTitle').textContent='새 내역';$('#btnCancelEdit').style.display='none';
   const keep={kind:f.kind,date:f.date,person:f.person,method:f.method};fE.reset();Object.assign(fE,{});for(const k in keep)fE[k].value=keep[k];fE.installments.value=1;$('#amtHint').textContent='';toggleKind();
-  $('#listMonth').value=cycleMonth(e.date,e.person);changed();});
+  if($('#listRange').value==='month')$('#listMonth').value=cycleMonth(e.date,e.person);changed();});
 $('#btnCancelEdit').onclick=()=>{editId=null;fE.reset();fE.date.value=today();$('#formTitle').textContent='새 내역';$('#btnCancelEdit').style.display='none';toggleKind();};
 function editEntry(id){const e=D.entries.find(x=>x.id===id);if(!e)return;editId=id;
   fE.kind.value=e.kind;toggleKind();fE.person.value=e.person||'';fillSelects();
@@ -626,14 +626,16 @@ function editEntry(id){const e=D.entries.find(x=>x.id===id);if(!e)return;editId=
   fE.amount.value=e.amount;fE.installments.value=e.installments||1;
   $('#formTitle').textContent='내역 수정';$('#btnCancelEdit').style.display='';window.scrollTo({top:0,behavior:'smooth'});}
 function delEntry(id){if(!confirm('이 내역을 지울까요?'))return;const e=D.entries.find(x=>x.id===id);if(e){e.deleted=true;e.updatedAt=now();}changed();}
-['#listMonth','#listPerson','#listCat','#listQ'].forEach(s=>$(s).addEventListener('input',renderList));
+['#listPerson','#listCat','#listQ','#listRange'].forEach(s=>$(s).addEventListener('input',renderList));$('#listMonth').addEventListener('input',()=>{$('#listRange').value='month';renderList();});
 function renderList(){
-  const m=$('#listMonth').value,p=$('#listPerson').value,c=$('#listCat').value,q=$('#listQ').value.trim();
-  const rows=live(D.entries).filter(e=>(!m||cycleMonth(e.date,e.person)===m)&&(!p||(p==='_shared'?!e.person:e.person===p))&&(!c||e.category===c)&&(!q||(e.vendor+' '+e.memo).includes(q)))
+  const recent=$('#listRange').value==='recent';$('#listMonthL').style.display=recent?'none':'';
+  const from3=(()=>{const d=new Date(today()+'T00:00:00');d.setMonth(d.getMonth()-3);d.setDate(d.getDate()+1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');})();
+  const m=recent?'':$('#listMonth').value,p=$('#listPerson').value,c=$('#listCat').value,q=$('#listQ').value.trim();
+  const rows=live(D.entries).filter(e=>(recent?(e.date>=from3&&e.date<=today()):(!m||cycleMonth(e.date,e.person)===m))&&(!p||(p==='_shared'?!e.person:e.person===p))&&(!c||e.category===c)&&(!q||(e.vendor+' '+e.memo).includes(q)))
     .sort((a,b)=>b.date.localeCompare(a.date)||(b.updatedAt||'').localeCompare(a.updatedAt||''));
   {const td=today();const past=rows.filter(e=>e.date<=td),fut=rows.filter(e=>e.date>td).reverse();rows.length=0;rows.push(...past,...fut);}
   let tin=0,tout=0;rows.forEach(e=>e.kind==='in'?tin+=e.amount:tout+=e.amount);
-  $('#listInfo').textContent=`${rows.length}건 · 수입 ${won(tin)}원 · 지출 ${won(tout)}원 (할부는 결제 총액 기준)`+(m?' · '+(p&&p!=='_shared'?`${pName(p)} ${+m.slice(5)}월 정산 = ${cycleRange(m,p).map(d=>d.slice(5).replace('-','/')).join('~')}`:D.settings.people.map(x=>`${x.name} ${cycleRange(m,x.id).map(d=>d.slice(5).replace('-','/')).join('~')}`).join(', ')):'');
+  $('#listInfo').textContent=`${rows.length}건 · 수입 ${won(tin)}원 · 지출 ${won(tout)}원 (할부는 결제 총액 기준)`+(recent?` · 최근 3개월 ${from3.slice(5).replace('-','/')}~${today().slice(5).replace('-','/')} (날짜 기준, 오늘 이후 예정 내역 제외)`:'')+(m?' · '+(p&&p!=='_shared'?`${pName(p)} ${+m.slice(5)}월 정산 = ${cycleRange(m,p).map(d=>d.slice(5).replace('-','/')).join('~')}`:D.settings.people.map(x=>`${x.name} ${cycleRange(m,x.id).map(d=>d.slice(5).replace('-','/')).join('~')}`).join(', ')):'');
   {const later=m?live(D.entries).filter(e=>e.date<=today()&&cycleMonth(e.date,e.person)>m&&(!p||(p==='_shared'?!e.person:e.person===p))&&(!c||e.category===c)):[];
    const nm=later.length?later.map(e=>cycleMonth(e.date,e.person)).sort()[0]:'';
    $('#listLater').innerHTML=later.length?`오늘까지 쓴 내역 중 <b>${later.length}건</b>은 정산 기간이 지나서 <b>${+nm.slice(5)}월</b>(정산월)에 들어가 있어요. <a href="#" onclick="$('#listMonth').value='${nm}';renderList();return false">${+nm.slice(5)}월 보기</a>`:'';
