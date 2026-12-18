@@ -123,8 +123,9 @@ dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%
     <p class="mute">이 달에 나가는 할부를 하나씩 나눠 보여 줍니다. 오른쪽은 다음 달부터 나갈 금액입니다. 엑셀에서 옮긴 할부는 같은 사람·거래처·결제수단끼리 한 건으로 묶고, 거래처 이름의 "(2/3회차)"에서 회차를 읽습니다.</p></div>
   <div class="two">
     <div class="card"><h2>할부 (월별, 선택한 달부터)</h2><table id="tInst"></table><p class="mute">"할부 개월 수"를 넣은 내역과, 비고에 "할부"라고 적은 내역(엑셀에서 옮긴 할부)을 함께 셉니다. 엑셀처럼 날짜의 달 기준입니다.</p></div>
-    <div class="card"><h2>최근 12개월 흐름</h2><div class="scroll" style="max-height:none"><table id="tTrend"></table></div></div>
   </div>
+  <div class="card"><h2>최근 12개월 — 왜 이렇게 썼나</h2><div class="scroll" style="max-height:none"><table id="tTrend"></table></div>
+    <p class="mute">막대는 12개월 중 가장 많이 쓴 달 대비 길이. "평소보다 늘어난 항목"은 그 항목의 12개월 중앙값보다 10만 원 이상 더 쓴 것. 메모 칸에 그 달 이유(결혼식, 이사 등)를 적어 두면 저장됩니다. 월을 누르면 그 달 요약으로 이동합니다.</p></div>
 </section>
 
 <!-- 정기납부 -->
@@ -323,7 +324,7 @@ function defaultData(){
 let D;
 function load(){
   try{const s=localStorage.getItem(LS_DATA); D=s?JSON.parse(s):defaultData();}catch(e){D=defaultData();}
-  D.entries=D.entries||[];D.recurring=D.recurring||[];D.loans=D.loans||[];
+  D.entries=D.entries||[];D.notes=D.notes||[];D.recurring=D.recurring||[];D.loans=D.loans||[];
 }
 function saveLocal(){try{localStorage.setItem(LS_DATA,JSON.stringify(D));}catch(e){setSync('이 브라우저는 로컬 저장을 막고 있습니다');}}
 function changed(){saveLocal();renderAll();queuePush();}
@@ -434,9 +435,7 @@ function renderSummary(){
   const ks=Object.keys(inst).sort().slice(0,12);
   $('#tInst').innerHTML='<tr><th>월</th><th class="n">할부 합계</th><th>내역</th></tr>'+ks.map(k=>`<tr><td>${k}</td><td class="n">${won(inst[k].reduce((a,x)=>a+x.part,0))}</td><td class="mute" style="white-space:normal">${inst[k].map(x=>esc(x.vendor||x.category)+(x.n>1?` ${x.partIdx+1}/${x.n}`:'')+(p===''?`(${esc(pName(x.person))})`:'')).join(', ')}</td></tr>`).join('')||'<tr><td colspan="3" class="mute">남은 할부 없음</td></tr>';
   renderInstDetail(m,p);
-  let tr='<tr><th>월</th><th class="n">수입</th><th class="n">고정</th><th class="n">유동</th><th class="n">지출</th><th class="n">남은 돈</th></tr>';
-  for(let i=11;i>=0;i--){const mm=addMonths(m,-i),t=monthStats(mm,p===''?'*':p);tr+=`<tr><td>${mm}</td><td class="n in">${won(t.in)}</td><td class="n">${won(t.fixed)}</td><td class="n">${won(t.flex)}</td><td class="n out">${won(t.out)}</td><td class="n ${t.in-t.out>=0?'in':'out'}">${won(t.in-t.out)}</td></tr>`;}
-  $('#tTrend').innerHTML=tr;
+  renderTrend(m,p);
 }
 
 function renderInstDetail(m,p){
@@ -456,6 +455,26 @@ function renderInstDetail(m,p){
     (rows.map(r=>`<tr><td>${esc(pName(r.person))}</td><td>${esc(r.category)}</td><td>${esc(r.name)}</td><td>${esc(r.method||'')}</td><td class="n">${r.no}/${r.total}</td><td class="n"><b>${won(r.amt)}</b></td><td class="n">${r.leftN}</td><td class="n">${won(r.left)}</td><td>${r.last}</td>${r.next.map(v=>`<td class="n${v?'':' mute'}" style="border-left:1px solid var(--line)">${v?won(v):'-'}</td>`).join('')}</tr>`).join('')
      ||`<tr><td colspan="${9+nexts.length}" class="mute">이 달에 나가는 할부가 없습니다</td></tr>`)+
     (rows.length?`<tr><th colspan="5">합계 (${rows.length}건)</th><th class="n">${won(sum(r=>r.amt))}</th><th></th><th class="n">${won(sum(r=>r.left))}</th><th></th>${nexts.map((n,i)=>`<th class="n" style="border-left:1px solid var(--line)">${won(sum(r=>r.next[i]))}</th>`).join('')}</tr>`:'');}
+
+function renderTrend(m,p){
+  const ms=[];for(let i=11;i>=0;i--)ms.push(addMonths(m,-i));
+  const pid=p===''?'*':p;const st=ms.map(mm=>monthStats(mm,pid));
+  const all=pieces().filter(x=>x.kind==='out'&&(p===''||x.person===p));
+  const max=Math.max(1,...st.map(t=>t.out));const avg=st.reduce((a,t)=>a+t.out,0)/st.length;
+  const cats=[...new Set(st.flatMap(t=>Object.keys(t.cat)))];
+  const med=a=>{const b=[...a].sort((x,y)=>x-y),k=b.length>>1;return b.length%2?b[k]:(b[k-1]+b[k])/2;};
+  const catMed={};for(const c of cats)catMed[c]=med(st.map(t=>t.cat[c]?t.cat[c].fixed+t.cat[c].flex:0));
+  let h='<tr><th>월</th><th class="n">지출</th><th></th><th class="n">평균 대비</th><th>메모 (이유)</th><th>큰 지출 TOP 3</th><th>평소보다 늘어난 항목</th><th class="n">수입</th><th class="n">남은 돈</th></tr>';
+  ms.forEach((mm,i)=>{const t=st[i];const diff=avg?(t.out-avg)/avg*100:0;
+    const top=all.filter(x=>x.cm===mm).sort((a,b)=>b.part-a.part).slice(0,3).map(x=>`${esc(x.vendor||x.category)} <b>${won(x.part)}</b>${p===''?`<span class="mute">(${esc(pName(x.person))})</span>`:''}`).join('<br>');
+    const up=cats.map(c=>{const v=t.cat[c]?t.cat[c].fixed+t.cat[c].flex:0;return [c,v-catMed[c]];}).filter(([c,d])=>d>=100000).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([c,d])=>`${esc(c)} <span class="out">+${won(d)}</span>`).join('<br>');
+    const notes=live(D.notes||[]).filter(n=>n.month===mm&&(p===''||n.person===p||!n.person));
+    const myNote=(notes.find(n=>(n.person||'')===p)||{}).text||'';
+    const others=p===''?notes.filter(n=>n.person).map(n=>`<div class="mute">${esc(pName(n.person))}: ${esc(n.text)}</div>`).join(''):'';
+    h+=`<tr style="vertical-align:top"><td><a href="#" onclick="$('#sumMonth').value='${mm}';renderSummary();window.scrollTo({top:0,behavior:'smooth'});return false">${mm}</a></td><td class="n out"><b>${won(t.out)}</b></td><td style="width:110px"><div class="bar" style="height:10px"><i style="width:${t.out/max*100}%;${diff>30?'background:var(--red)':''}"></i></div></td><td class="n ${diff>0?'out':'in'}">${diff>0?'+':''}${diff.toFixed(0)}%</td><td style="min-width:160px;white-space:normal">${others}<input value="${esc(myNote)}" placeholder="${p===''?'공동 메모':'메모'}" onchange="setNote('${mm}','${p}',this.value)" style="padding:3px 6px;font-size:13px"></td><td style="white-space:normal;min-width:180px">${top||'<span class="mute">-</span>'}</td><td style="white-space:normal;min-width:140px">${up||'<span class="mute">-</span>'}</td><td class="n in">${won(t.in)}</td><td class="n ${t.in-t.out>=0?'in':'out'}">${won(t.in-t.out)}</td></tr>`;});
+  $('#tTrend').innerHTML=h;}
+function setNote(month,person,text){D.notes=D.notes||[];const n=D.notes.find(x=>x.month===month&&(x.person||'')===person&&!x.deleted);
+  if(n){n.text=text.trim();n.updatedAt=now();if(!n.text)n.deleted=true;}else if(text.trim())D.notes.push({id:uid(),month,person,text:text.trim(),updatedAt:now()});saveLocal();queuePush();}
 
 /* ---------- 정기납부 ---------- */
 const fR=$('#fRec');let recEdit=null;
@@ -643,7 +662,7 @@ async function ghPut(g,data,sha){
 function mergeArr(a=[],b=[]){const m=new Map();for(const x of [...a,...b]){const o=m.get(x.id);if(!o||(x.updatedAt||'')>(o.updatedAt||''))m.set(x.id,x);}return [...m.values()];}
 function merge(local,remote){if(!remote)return local;
   return {version:1,settings:(remote.settings.updatedAt||'')>(local.settings.updatedAt||'')?{...local.settings,...remote.settings}:{...remote.settings,...local.settings},
-    entries:mergeArr(local.entries,remote.entries),recurring:mergeArr(local.recurring,remote.recurring),loans:mergeArr(local.loans,remote.loans)};}
+    entries:mergeArr(local.entries,remote.entries),notes:mergeArr(local.notes,remote.notes),recurring:mergeArr(local.recurring,remote.recurring),loans:mergeArr(local.loans,remote.loans)};}
 let busy=false,pushTimer=null;
 async function sync(){const g=ghCfg();if(!g.token||!g.owner||!g.repo){setSync('로컬 저장 (동기화 꺼짐)');return;}
   if(busy)return;busy=true;setSync('동기화 중…');
