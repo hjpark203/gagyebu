@@ -190,6 +190,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
   table{font-size:12.5px}td,th{padding:6px 5px}
   .card td:not(.n){white-space:normal;word-break:keep-all}.card td:first-child{white-space:nowrap}.card td button{white-space:nowrap}
   .card table{min-width:0}
+  .trendWrap{max-height:70vh!important}#tTrend td,#tTrend th{position:static!important;box-shadow:none!important}
   #tTrend{display:block}#tTrend tbody{display:block}#tTrend tr:has(th){display:none}
   #tTrend tr{display:grid;grid-template-columns:auto auto minmax(40px,1fr) auto;column-gap:8px;row-gap:4px;align-items:start;padding:10px 0;border-bottom:1px solid var(--line)}
   #tTrend td{border:0!important;padding:0!important;min-width:0!important;width:auto!important}
@@ -209,6 +210,14 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 }
 .entrybox{background:#f7faf8;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 12px}.entrybox h2{margin-top:0}
 @media(max-width:760px){.entrybox{padding:10px}}
+.trendWrap{max-height:560px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+#tTrend{border-collapse:separate;border-spacing:0}
+#tTrend th{position:sticky;top:0;z-index:3;background:var(--card,#fff);box-shadow:inset 0 -1px 0 var(--line)}
+#tTrend td:first-child,#tTrend th:first-child{position:sticky;left:0;z-index:2;background:var(--card,#fff);box-shadow:inset -1px 0 0 var(--line)}
+#tTrend th:first-child{z-index:4}
+#tTrend td:nth-child(2),#tTrend th:nth-child(2){position:sticky;left:var(--c1w,74px);z-index:2;background:var(--card,#fff);box-shadow:inset -1px 0 0 var(--line)}
+#tTrend th:nth-child(2){z-index:4}
+#tTrend tr:hover td{background:#f4f8f5}
 dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%}
 </style>
 </head>
@@ -303,7 +312,7 @@ dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%
   <div class="card"><h2 id="instDetailTitle">할부 세부</h2><div class="scroll" style="max-height:none"><table id="tInstDetail"></table></div>
     <p class="mute">이 달에 나가는 할부를 하나씩 나눠 보여 줍니다. 오른쪽은 다음 달부터 나갈 금액입니다. 엑셀에서 옮긴 할부는 같은 사람·거래처·결제수단끼리 한 건으로 묶고, 거래처 이름의 "(2/3회차)"에서 회차를 읽습니다.</p></div>
   <div class="card"><h2>할부 (월별, 선택한 달부터)</h2><table id="tInst"></table><p class="mute">"할부 개월 수"를 넣은 내역과, 비고에 "할부"라고 적은 내역(엑셀에서 옮긴 할부)을 함께 셉니다. 엑셀처럼 날짜의 달 기준입니다.</p></div>
-  <div class="card"><div class="row" style="margin-bottom:8px"><h2 style="margin:0;flex:1">최근 12개월 — 왜 이렇게 썼나</h2><label style="flex-direction:row;align-items:center;gap:6px;font-size:13px;color:var(--ink)"><input type="checkbox" id="sumExcl2" style="width:auto"> 대출 원금·이체 빼고 보기 (이자는 남김)</label></div><div class="scroll" style="max-height:none"><table id="tTrend"></table></div>
+  <div class="card"><div class="row" style="margin-bottom:8px"><h2 style="margin:0;flex:1">최근 12개월 — 왜 이렇게 썼나</h2><label style="flex-direction:row;align-items:center;gap:6px;font-size:13px;color:var(--ink)"><input type="checkbox" id="sumExcl2" style="width:auto"> 대출 원금·이체 빼고 보기 (이자는 남김)</label></div><div class="scroll trendWrap"><table id="tTrend"></table></div>
     <p class="mute">막대는 12개월 중 가장 많이 쓴 달 대비 길이. "이벤트성 지출"은 평소 루틴과 다른 지출입니다: 경조사, 그리고 전체 기간에서 2개월 이하로만 나온 거래처의 5만 원 이상 유동 지출(고정·할부·대출 제외). 지출 아래 "루틴"은 그걸 뺀 평소 생활비입니다. "평소보다 늘어난 항목"은 그 항목의 12개월 중앙값보다 10만 원 이상 더 쓴 것. 메모 칸에 그 달 이유(결혼식, 이사 등)를 적어 두면 저장됩니다. 월을 누르면 그 달 요약으로 이동합니다.</p></div>
 </section>
 
@@ -751,7 +760,7 @@ function renderTrend(m,p){
     const myNote=(notes.find(n=>(n.person||'')===p)||{}).text||'';
     const others=p===''?notes.filter(n=>n.person).map(n=>`<div class="mute">${esc(pName(n.person))}: ${esc(n.text)}</div>`).join(''):'';
     h+=`<tr style="vertical-align:top"><td><a href="#" onclick="$('#sumMonth').value='${mm}';renderSummary();window.scrollTo({top:0,behavior:'smooth'});return false">${mm}</a></td><td class="n out"><b>${won(t.out)}</b><div class="mute" style="font-weight:400">루틴 ${won(t.out-evSum)}</div></td><td style="width:110px"><div class="bar" style="height:10px"><i style="width:${t.out/max*100}%;${diff>30?'background:var(--red)':''}"></i></div></td><td class="n ${diff>0?'out':'in'}">${diff>0?'+':''}${diff.toFixed(0)}%</td><td data-l="메모" style="min-width:160px;white-space:normal">${others}<input value="${esc(myNote)}" placeholder="${p===''?'공동 메모':'메모'}" onchange="setNote('${mm}','${p}',this.value)" style="padding:3px 6px;font-size:13px" autocomplete="off"></td><td data-l="이벤트성 지출" style="white-space:normal;min-width:220px">${evHtml}</td><td data-l="큰 지출 TOP3" style="white-space:normal;min-width:180px">${top||'<span class="mute">-</span>'}</td><td data-l="평소보다 늘어난 항목" style="white-space:normal;min-width:140px">${up||'<span class="mute">-</span>'}</td><td data-l="수입" class="n in">${won(t.in)}</td><td data-l="남은 돈" class="n ${t.in-t.out>=0?'in':'out'}">${won(t.in-t.out)}</td></tr>`;});
-  $('#tTrend').innerHTML=h;}
+  $('#tTrend').innerHTML=h;requestAnimationFrame(()=>{const c=$('#tTrend td:first-child');if(c)$('#tTrend').style.setProperty('--c1w',c.getBoundingClientRect().width+'px');});}
 function setNote(month,person,text){D.notes=D.notes||[];const n=D.notes.find(x=>x.month===month&&(x.person||'')===person&&!x.deleted);
   if(n){n.text=text.trim();n.updatedAt=now();if(!n.text)n.deleted=true;}else if(text.trim())D.notes.push({id:uid(),month,person,text:text.trim(),updatedAt:now()});saveLocal();queuePush();}
 
