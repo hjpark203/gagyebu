@@ -224,6 +224,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .warnp{background:#fff6e5;border-radius:8px;padding:6px 10px;font-size:13px}.srcl{margin:4px 0;padding-left:18px;line-height:1.8;font-size:13.5px}
 .yearcard{background:linear-gradient(180deg,#f6fbf7,#fff)}.yearcard .rv textarea{font-size:13.5px;line-height:1.55}
 .ktag{font-size:10.5px;padding:0 6px;border-radius:8px;background:#eee;font-weight:700}.k카드{background:#e8f0fe;color:#1a56b0}.k대출{background:#fde8e6;color:#b03a2e}.k이체{background:#eef6ee;color:#2c7a4b}
+.lt-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.lt-top h2{margin:0}.lt-lead{font-size:15px;font-weight:600;margin:8px 0 10px}.lt-sec{border-radius:10px;padding:8px 12px;margin:6px 0}.lt-sec ul{margin:4px 0 0;padding-left:18px}.lt-sec li{margin:3px 0;line-height:1.55;font-size:13.5px}.lt-h{font-weight:700;font-size:13px}.lt-sec.g{background:#eef7f1}.lt-sec.g .lt-h{color:#2c7a4b}.lt-sec.b{background:#fff6e8}.lt-sec.b .lt-h{color:#9a6700}.lt-sec.p{background:#eef3fb}.lt-sec.p .lt-h{color:#2b5ea8}.lt-last{margin:10px 0 0;font-size:14px;color:#555;font-style:italic}
 .balhero{background:#fff6f3;border:1px solid #f3cfc4;border-radius:12px;padding:12px 16px;margin:8px 0}.balhero .l{font-size:13px;color:#555}.balhero .v{font-size:28px;font-weight:800;margin:2px 0}
 .balin{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:end;margin:10px 0;padding:10px;background:#f7faf8;border-radius:10px}.balin label{min-width:200px}.balres{font-weight:700;font-size:14px;padding:6px 10px;border-radius:8px}.balres.ok{background:#e9f6ee;color:#2c7a4b}.balres.mid{background:#fff3d6;color:#9a6700}.balres.bad{background:#fde8e6;color:#c0392b}
 .bh{font-size:14px;margin:14px 0 4px}
@@ -247,15 +248,17 @@ dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%
   <div class="top"><h1>우리집 가계부</h1><button id="chatBtn" class="sm" title="형주·형윤 채팅" style="background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600">채팅 <span id="chatBadge" style="display:none;background:var(--red);border-radius:10px;padding:0 6px;margin-left:2px"></span></button><span id="presence" style="display:flex;gap:6px;align-items:center"></span><span id="sync">로컬 저장</span><button class="sm" id="btnSync" title="GitHub와 동기화">동기화</button><button class="sm" id="btnPets" title="강아지·고양이 보이기/숨기기">펫</button><button class="sm" id="btnLogout" style="display:none">로그아웃</button></div>
   <nav id="tabs">
     <button data-t="entry" class="on">입력·내역</button>
+    <button data-t="refund">환급</button>
     <button data-t="summary">월 요약</button>
     <button data-t="recurring">정기납부</button>
     <button data-t="loans">대출</button>
+    <button data-t="student">학자금</button>
     <button data-t="pay">급여</button>
     <button data-t="tax">연말정산</button>
     <button data-t="balance">통장 잔액</button>
     <button data-t="events">경조사</button>
-    <button data-t="refund">환급</button>
     <button data-t="strategy">전략</button>
+    <button data-t="letters">한마디</button>
     <button data-t="settings">설정</button>
   </nav>
 </header>
@@ -479,6 +482,8 @@ dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%
   <form id="fRf" class="row" style="margin-top:10px" onsubmit="event.preventDefault();addRf()"><label>누구<select name="person"></select></label><label>날짜<input type="date" name="date"></label><label>종류<select name="kind"></select></label><label style="min-width:110px">보낸 사람<input name="from" placeholder="예: 이현서"></label><label>금액<input name="amount" inputmode="numeric" style="width:110px"></label><label style="flex:1;min-width:120px">메모<input name="memo"></label><label style="flex-direction:row;align-items:center;gap:4px;align-self:end"><input type="checkbox" name="neg" style="width:auto">내가 보낸 돈(−)</label><button class="pri" type="submit">추가</button></form>
   <div id="rfBody" style="margin-top:10px"></div></div></section>
 <section id="strategy"><div id="stratBody"></div></section>
+<section id="student"><div id="slBody"></div></section>
+<section id="letters"><div id="letBody"></div></section>
 
 <section id="settings">
   <div class="card">
@@ -1146,6 +1151,32 @@ function renderBal(){const sel=$('#balPerson');const v=sel.value;sel.innerHTML=D
    <p class="mute" style="font-size:12px">출금일: 대출 이자·원리금, 카드값, 자동이체는 주말·공휴일이면 다음 영업일로, 월급은 이전 영업일로 옮겨 계산했어요(공휴일은 우주항공청 월력요항 기준). 카드값은 이용기간 동안 가계부에 적힌 사용액(할부는 그 달 몫)이에요. 현금 결제·신용카드 사용 건은 통장에서 바로 빠지지 않아 뺐어요. 오늘까지 날짜로 적힌 내역은 이미 나간 돈이라 빼고, 중도상환처럼 직접 골라서 갚은 돈도 뺐어요.</p></div>
   ${p2?`<div class="card"><h2>그다음 월급(${dlab(p2.adj)})까지 미리 보기</h2>${table(B.out)}<p><b>월급 ${W(inc1.amt)} − 나갈 돈 ${W(S(B.out))} = ${W(inc1.amt-S(B.out))}</b> <span class="mute">(카드값 중 '아직 쓰는 중'은 앞으로 더 늘어요)</span></p></div>`:''}`;
   const bi=$('#balNow');bi.onchange=()=>{try{localStorage.setItem('gagyebu-bal-'+pid,String(num(bi.value)||''));}catch(e){}renderBal();};}
+
+
+
+/* ---------- 학자금 (형윤, 한국장학재단 엑셀 '형윤학자금' 시트) ---------- */
+function renderStudent(){const W=x=>won(Math.round(x||0));const L=live(D.studentLoans||[]).sort((a,b)=>a.start.localeCompare(b.start));const ym=today().slice(0,7);
+  const tA=L.reduce((a,x)=>a+x.amount,0),tB=L.reduce((a,x)=>a+x.balance,0),tM=L.reduce((a,x)=>a+x.total,0);
+  const agg=(D.loans||[]).find(l=>!l.deleted&&/학자금/.test(l.name));
+  const st=x=>x.repayFrom>ym?`<span class="tag" style="background:#fff3d6;color:#9a6700">거치 중 (이자만)</span>`:`<span class="tag" style="background:#e9f6ee;color:#2c7a4b">상환 중</span>`;
+  const endYm=x=>{const [y,m]=x.start.split('-').map(Number);const t=y*12+m-1+x.term;return Math.floor(t/12)+'-'+String(t%12+1).padStart(2,'0');};
+  const pays=live(D.entries).filter(e=>e.kind==='out'&&/학자금/.test(e.vendor||'')).sort((a,b)=>b.date.localeCompare(a.date));const bm={};for(const e of pays){const k=e.person+'|'+e.date.slice(0,7);(bm[k]=bm[k]||{p:e.person,m:e.date.slice(0,7),n:0,s:0,v:e.vendor});bm[k].n++;bm[k].s+=e.amount;}
+  $('#slBody').innerHTML=`<div class="card"><h2>형윤 학자금 대출 (${L.length}건)</h2>
+   <div class="kpis"><div class="kpi"><div class="l">처음 빌린 돈</div><div class="v">${W(tA)}</div></div><div class="kpi"><div class="l">엑셀 표의 남은 돈</div><div class="v out">${W(tB)}</div></div>${agg?`<div class="kpi"><div class="l">대출 탭 기준 지금 남은 돈 (${esc(agg.asOf||'')})</div><div class="v out">${W(agg.balance)}</div></div>`:''}<div class="kpi"><div class="l">매달 내는 돈 (원금+이자, 엑셀 합계)</div><div class="v">${W(tM)}</div><div class="mute" style="font-size:11px">매월 25일 · 주말이면 다음 영업일</div></div></div>
+   <div style="overflow-x:auto"><table class="sltab"><tr><th>빌린 때</th><th>종류</th><th class="n">빌린 돈</th><th class="n">남은 돈</th><th class="n">금리</th><th>갚는 방식</th><th>원금 갚기 시작</th><th>끝나는 때</th><th class="n">매달 (원금+이자)</th><th>상태</th></tr>
+   ${L.map(x=>`<tr><td>${x.start}</td><td>${esc(x.kind)}</td><td class="n">${W(x.amount)}</td><td class="n">${W(x.balance)}</td><td class="n">${x.rate}%</td><td>${esc(x.method)}</td><td>${x.repayFrom}${x.grace?` <span class="mute" style="font-size:11px">(거치 ${x.grace}개월)</span>`:''}</td><td>${endYm(x)}</td><td class="n">${W(x.total)}<div class="mute" style="font-size:11px">원금 ${W(x.principal)} + 이자 ${W(x.interest)}</div></td><td>${st(x)}</td></tr>`).join('')}
+   <tr style="font-weight:700"><td colspan="2">합계</td><td class="n">${W(tA)}</td><td class="n">${W(tB)}</td><td></td><td></td><td></td><td></td><td class="n">${W(tM)}</td><td></td></tr></table></div>
+   <p class="mute" style="font-size:12px">엑셀 '형윤학자금' 시트 그대로예요. 엑셀의 남은 돈은 올해 봄 무렵에 적은 숫자예요(시트 업데이트일자 2026-03-26, 정확한 기준일은 엑셀에 없음). 그래서 지금은 그보다 줄어 있어요. 지금 남은 돈은 대출 탭의 '형윤 학자금대출'에서 매달 자동으로 계산돼요. 금리가 1.7~2.2%로 다른 대출(5~6%대)보다 훨씬 낮아서, 중도상환은 금리 높은 대출부터 하는 게 이득이에요.</p>
+   <p class="mute" style="font-size:12px">원금균등: 매달 원금은 같고, 이자는 남은 원금에 붙어 갈수록 줄어요. 원리금균등: 원금+이자 합계가 매달 거의 같아요. 2019년 8월·10월에 빌린 2건은 거치기간이 끝나 2026년 8월·10월부터 원금도 갚기 시작해서, 매달 내는 돈이 6월 66.2만 원 → 10월 70.5만 원으로 늘었어요.</p></div>
+  <div class="card"><h2>가계부에 적힌 학자금 납부</h2><table><tr><th>달</th><th>누구</th><th class="n">건수</th><th class="n">합계</th></tr>${Object.values(bm).map(r=>`<tr><td>${r.m}</td><td>${esc(pName(r.p))}${/전액/.test(r.v)?' <span class="mute" style="font-size:11px">(형주 학자금 전액상환)</span>':''}</td><td class="n">${r.n}</td><td class="n">${W(r.s)}</td></tr>`).join('')}</table>
+   <p class="mute" style="font-size:12px">${(()=>{const have=new Set(pays.filter(e=>e.person==='hy').map(e=>e.date.slice(0,7)));const miss=[];for(let m=1;m<=+ym.slice(5);m++){const k=ym.slice(0,4)+'-'+String(m).padStart(2,'0');if(!have.has(k))miss.push(m+'월');}return miss.length?`올해 형윤 학자금 납부가 가계부에 안 적힌 달: ${miss.join(', ')}. 실제로 안 나갔는지, 적는 것만 빠졌는지는 한국장학재단 납부내역에서 확인해 보세요.`:'';})()}</p></div>`;}
+
+/* ---------- 한마디 (최근 3개월 기준, 서로에게) ---------- */
+function renderLetters(){const L=live(D.letters||[]).sort((a,b)=>(b.period||'').localeCompare(a.period||'')||(a.to==='hy'?-1:1));
+  const sec=(t,c,arr)=>arr&&arr.length?`<div class="lt-sec ${c}"><div class="lt-h">${t}</div><ul>${arr.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:'';
+  $('#letBody').innerHTML=L.map(l=>`<div class="card lt"><div class="lt-top"><h2>${esc(l.title||(pName(l.to)+'에게 한마디'))}</h2><span class="mute" style="font-size:12px">${esc(l.period||'')}</span></div>
+    ${l.lead?`<p class="lt-lead">${esc(l.lead)}</p>`:''}${sec('잘하고 있어요','g',l.good)}${sec('살짝 챙겨 보면','b',l.tip)}${sec('다음 석 달','p',l.next)}
+    ${l.last?`<p class="lt-last">${esc(l.last)}</p>`:''}</div>`).join('')||'<p class="mute">아직 한마디가 없어요</p>';}
 
 /* ---------- 전략 ---------- */
 function cardInfo(pid,y){const cfg=taxCfg(pid);const gs=cfg.fromSlips!==false?grossFromSlips(pid,y):null;const S=gs!=null?gs:(+cfg.salary||0);const excl=D.settings.excludedCats||[];
@@ -2001,7 +2032,7 @@ setInterval(()=>{presBeat();},60000);document.addEventListener('visibilitychange
 
 /* ---------- 전체 그리기 ---------- */
 function renderAll(){$('#emptyBox').style.display=(live(D.entries).length||live(D.loans).length)?'none':'';fillSelects();const on=($('section.on')||{}).id;
-  if(on==='entry'){renderList();renderWork();}if(on==='summary')renderSummary();if(on==='recurring')renderRec();if(on==='loans')renderLoans();if(on==='tax')renderTax();if(on==='strategy')renderStrategy();if(on==='balance')renderBal();if(on==='events')renderEvents();if(on==='refund')renderRf();if(on==='pay')renderPay();if(on==='settings'){renderSettings();renderPwBox();fillJs();}}
+  if(on==='entry'){renderList();renderWork();}if(on==='summary')renderSummary();if(on==='recurring')renderRec();if(on==='loans')renderLoans();if(on==='tax')renderTax();if(on==='strategy')renderStrategy();if(on==='letters')renderLetters();if(on==='student')renderStudent();if(on==='balance')renderBal();if(on==='events')renderEvents();if(on==='refund')renderRf();if(on==='pay')renderPay();if(on==='settings'){renderSettings();renderPwBox();fillJs();}}
 load();
 fE.date.value=today();$('#listQ').value='';setTimeout(()=>{if($('#listQ').value){$('#listQ').value='';renderList();}},800);$('#listMonth').value=(me()?cycleMonth(today(),me()):thisYM());$('#sumMonth').value=thisYM();$('#recMonth').value=thisYM();$('#taxYear').value=new Date().getFullYear();
 fillSelects();toggleKind();loanTypeUI();renderAll();
