@@ -994,6 +994,7 @@ function renderStrategy(){const y=String(new Date().getFullYear()),td=today(),W=
   h1+=box('연금저축·IRP 납입 → 세액공제',`<p>12월 31일까지 <b>계좌에 입금이 끝난 돈</b>만 올해 공제돼요(마지막 날은 금융사 마감 시간에 걸릴 수 있음). 연금저축 600만 원, IRP 합쳐 900만 원까지 공제 대상입니다.</p><table>${ppl.map(p=>{const S=cardInfo(p.id,y).S;const r=S<=55e6?.15:.12;const put=+(taxCfg(p.id).pens||0);return `<tr><td>${esc(p.name)} (총급여 ${W(S)})</td><td>공제율 ${r*100}% (+지방세 10%)</td><td class="n">900만 원 넣으면 최대 ${W(9e6*r*1.1)}</td><td class="mute">${put?`입력한 납입 ${W(put)}`:'납입액 미입력'}</td></tr>`;}).join('')}</table><p class="mute">돌려받는 세금보다 낸 세금(결정세액)이 적으면 그만큼만 줄어요. 연금저축은 중도 인출 시 16.5%를 다시 내야 할 수 있어, 묶어둘 수 있는 돈만 넣는 게 좋아요.</p>`,['D-'+dleft,'red']);
   h1+=box('카드 사용 — 남은 기간 무엇으로 결제할까',`<table>${ppl.map(p=>{const c=cardInfo(p.id,y);const full=c.raw>=c.lim;return `<tr><td>${esc(p.name)}</td><td>문턱(총급여 25%) ${W(c.T)}</td><td>신용 ${W(c.C)} · 체크/현금영수증 ${W(c.K)}</td><td class="n">${full?'<b>한도 '+W(c.lim)+' 이미 다 참</b>':'예상 공제 '+W(c.ded)+' / 한도 '+W(c.lim)}</td></tr>`;}).join('')}</table><p class="mute">25%까지는 공제가 없고, 넘는 부분부터 신용 15%·체크·현금영수증 30%·전통시장 40%예요. 기본 한도를 이미 채웠다면 남은 기간엔 결제수단을 바꿔도 공제가 늘지 않으니 카드 혜택(할인·적립)이 좋은 쪽으로 쓰면 돼요. 총급여 7천만 원 이하는 도서·공연·영화·수영장·헬스장 30%가 따로 있어요.</p>`,['12/31','red']);
   h1+=box('주택청약종합저축 소득공제',`<p>총급여 7천만 원 이하, 올해 무주택 세대의 <b>세대주 또는 세대주의 배우자</b>면 청약 납입액 연 300만 원까지 40%(최대 120만 원)를 소득에서 빼요. 두 사람 모두 총급여 7천만 원 이하예요. 은행에 <b>무주택확인서</b>를 다음 해 2월 말까지 내야 반영되고, 가입 5년 안에 해지하면 추징될 수 있어요.</p>`,['2월 말','amber']);
+  h1+=box('월세 세액공제',`<p>총급여 8천만 원 이하 무주택 세대의 근로자가 <b>본인 주민등록 주소와 같은 집</b>의 월세를 내면 연 1,000만 원까지 15%(총급여 5,500만 원 이하 17%)를 세금에서 빼요. 2026년 지급분부터는 세대주와 다른 시·군·구에 사는 배우자도 자기 월세를 따로 공제받을 수 있어요(같이 사는 가족도 무주택이어야 함). 형주 파주 임대료(연 ${W(live(D.recurring||[]).filter(r=>r.person==='hj'&&/임대료/.test(r.name)).reduce((a,r)=>a+r.amount*12,0))})가 요건에 맞으면 약 ${W(live(D.recurring||[]).filter(r=>r.person==='hj'&&/임대료/.test(r.name)).reduce((a,r)=>a+r.amount*12,0)*.15)}. 연말정산 탭 "월세" 칸에서 넣기를 누르면 예상 환급에 반영돼요.</p>`,['확인','amber']);
   {const hy=ppl.find(p=>p.id==='hy');const amt=hy?rentLoanAuto('hy',y):0;
    h1+=box('전세대출 원리금 상환액 소득공제',`<p>무주택 세대주가 국민주택규모(85㎡ 이하) 집을 빌리려고 받은 대출의 원리금 상환액 40%를 연 400만 원까지(청약 공제와 합산) 소득에서 빼요. ${amt?`대출 탭 기준 올해 형윤 버팀목 원리금은 <b>${W(amt)}</b> → 공제 ${W(Math.min(4e6,amt*.4))}.`:''} 입주·전입일 전후 3개월 안에 받은 대출이어야 하는 등 요건이 있어요. 연말정산 탭에서 금액을 넣으면 예상 환급에 반영돼요.</p>`);}
   /* 2. 지출 줄이기 */
@@ -1046,11 +1047,12 @@ function rentLoanAuto(pid,y){let t=0;try{for(const l of live(D.loans).filter(l=>
 function setTax(pid,k,v){const c=taxCfg(pid);c[k]=v;D.settings.updatedAt=now();changed();}
 function taxEstimate(pid,y,S,cardDed,autoIns,autoMed){const c=taxCfg(pid);const v=k=>c[k]===''||c[k]==null?null:+c[k];
   const deps=v('deps')||1, pen=slipDed(pid,y,['국민연금']), hi=slipDed(pid,y,['건강보험','장기요양보험','고용보험','건강보험정산']);
-  const ins=v('ins')!=null?v('ins'):autoIns, med=v('med')!=null?v('med'):autoMed, edu=v('edu')||0, don=v('don')||0, pens=v('pens')||0, rent=v('rentLoan')||0;
+  const ins=v('ins')!=null?v('ins'):autoIns, med=v('med')!=null?v('med'):autoMed, edu=v('edu')||0, don=v('don')||0, pens=v('pens')||0, rent=v('rentLoan')||0, mrent=v('mrent')||0;
   const wd=earnDed(S), wi=Math.max(0,S-wd), rentD=Math.min(4e6,rent*.4);
   const run=std=>{const inc=deps*15e5+pen+(std?0:hi+rentD)+cardDed;const base=Math.max(0,wi-inc);const t=Math.floor(baseTax(base));
     const L=[['근로소득세액공제',wageCredit(t,S)]];
     if(std)L.push(['표준세액공제',13e4]);else{L.push(['보험료 (보장성, 12%)',Math.min(ins,1e6)*.12],['의료비 (총급여 3% 초과분 15%)',Math.max(0,med-S*.03)*.15],['교육비 (15%)',edu*.15],['기부금 (15%, 1천만 초과 30%)',Math.min(don,1e7)*.15+Math.max(0,don-1e7)*.3]);}
+    if(!std&&mrent)L.push([`월세 (${S<=55e6?'17':'15'}%, 연 1천만 원 한도)`,Math.min(mrent,1e7)*(S<=55e6?.17:.15)]);
     L.push([`연금계좌 (${S<=55e6?'15':'12'}%)`,Math.min(pens,9e6)*(S<=55e6?.15:.12)]);if(c.marriage)L.push(['혼인세액공제',5e5]);
     let rem=t;const Lc=L.map(([n,a])=>{const u=Math.min(rem,Math.floor(a));rem-=u;return [n,u];});
     return {std,inc,base,t,L:Lc,fin:Math.floor(rem/10)*10};};
@@ -1058,7 +1060,9 @@ function taxEstimate(pid,y,S,cardDed,autoIns,autoMed){const c=taxCfg(pid);const 
   const paid=slipDed(pid,y,['소득세']),paidL=slipDed(pid,y,['지방소득세']),months=new Set(slipsOf(pid,y).filter(s=>s.kind!=='retire').map(s=>s.date.slice(0,7))).size;
   const loc=Math.floor(R.fin*.1/10)*10;
   const noTax=slipsOf(pid,y).filter(s=>s.kind!=='retire'&&sum(s.pay)>0&&!((s.ded||{})['소득세']));
-  return {noTax,c,deps,pen,hi,ins,med,edu,don,pens,rent,rentD,wd,wi,R,paid,paidL,loc,months,autoRent:rentLoanAuto(pid,y)};}
+  const mrGroups={};for(const e of live(D.entries))if(e.kind==='out'&&e.person===pid&&e.date.startsWith(y)&&/임대료|월세/.test(e.vendor||'')){const k=(e.vendor||'').replace(/\s/g,'');(mrGroups[k]=mrGroups[k]||{name:e.vendor,sum:0,n:0}).sum+=e.amount;mrGroups[k].n++;}
+  const autoMrent=Object.values(mrGroups);
+  return {autoMrent,mrent,noTax,c,deps,pen,hi,ins,med,edu,don,pens,rent,rentD,wd,wi,R,paid,paidL,loc,months,autoRent:rentLoanAuto(pid,y)};}
 function taxEstHTML(p,y,S,E){const R=E.R,diff=R.fin-E.paid,diffL=E.loc-E.paidL,tot=diff+diffL;const W=x=>won(Math.round(x));
   const inp=(k,label,ph)=>`<div class="trow"><span>${label}</span><input style="width:130px;text-align:right" inputmode="numeric" value="${E.c[k]??''}" placeholder="${ph??''}" onchange="setTax('${p.id}','${k}',this.value===''?'':num(this.value))"></div>`;
   return `<div class="card"><h2>${esc(p.name)} · 예상 연말정산 결과</h2>
@@ -1080,6 +1084,7 @@ function taxEstHTML(p,y,S,E){const R=E.R,diff=R.fin-E.paid,diffL=E.loc-E.paidL,t
    <div class="trow"><span>혼인세액공제 50만원</span><input type="checkbox" style="width:auto" ${E.c.marriage?'checked':''} onchange="setTax('${p.id}','marriage',this.checked)"></div>
    <div class="mute" style="font-size:11px;margin:-2px 0 6px">2024~2026년에 <b>혼인신고</b>한 경우 1인 50만원, 생애 1회. 결혼식이 아니라 혼인신고일 기준이고, 2026년분까지만 적용돼요.</div>
    ${inp('ins','보장성보험료',`자동 ${W(E.ins)}`)}${inp('med','의료비 (실손 받은 돈 빼고)',`자동 ${W(E.med)}`)}${inp('edu','교육비','0')}${inp('don','기부금','0')}${inp('pens','연금저축·IRP 납입','0')}
+   ${inp('mrent','월세 (세액공제)','0')}${E.autoMrent.length?`<div class="mute" style="font-size:11px">가계부의 ${y}년 임대료·월세 (예정 포함): ${E.autoMrent.map(g=>`${esc(g.name)} ${g.n}번 ${W(g.sum)} <a href="#" onclick="setTax('${p.id}','mrent',${g.sum});return false">넣기</a>`).join(' · ')} — 계약서 주소가 본인 주민등록 주소인 집 것만, 무주택 세대·85㎡ 이하 또는 기준시가 4억 이하일 때</div>`:''}
    ${inp('rentLoan','전세대출 원리금 상환액','0')}${E.autoRent?`<div class="mute" style="font-size:11px">대출 탭 기준 ${y}년 전세대출 원리금 ${W(E.autoRent)} · <a href="#" onclick="setTax('${p.id}','rentLoan',${E.autoRent});return false">넣기</a> — 무주택 세대주, 국민주택규모(85㎡ 이하), 입주·전입 전후 3개월 내 대출 등 요건을 맞출 때만</div>`:''}
    </div></div>
    ${E.noTax.length?`<p style="font-size:12px;background:#fff6e5;border-radius:8px;padding:8px 10px">⚠ 소득세가 안 적힌 명세서 ${E.noTax.length}건 (${E.noTax.map(s=>s.date.slice(5)+' '+W(sum(s.pay))+'원').join(', ')}). 실제로 세금을 안 뗀 돈이면 위 계산대로 연말정산 때 그만큼 세금이 더 나오고, 다른 명세서에 합쳐서 뗐다면 실제 결과는 더 나을 수 있어요. 다른 회사에서 받은 급여가 있으면 그 회사의 근로소득 원천징수영수증을 지금 회사에 내야 합산돼요.</p>`:''}
