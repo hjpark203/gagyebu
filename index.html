@@ -129,7 +129,7 @@ dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%
   <div class="two">
     <div class="card"><h2>할부 (월별, 선택한 달부터)</h2><table id="tInst"></table><p class="mute">"할부 개월 수"를 넣은 내역과, 비고에 "할부"라고 적은 내역(엑셀에서 옮긴 할부)을 함께 셉니다. 엑셀처럼 날짜의 달 기준입니다.</p></div>
   </div>
-  <div class="card"><h2>최근 12개월 — 왜 이렇게 썼나</h2><div class="scroll" style="max-height:none"><table id="tTrend"></table></div>
+  <div class="card"><div class="row" style="margin-bottom:8px"><h2 style="margin:0;flex:1">최근 12개월 — 왜 이렇게 썼나</h2><label style="flex-direction:row;align-items:center;gap:6px;font-size:13px;color:var(--ink)"><input type="checkbox" id="sumExcl2" style="width:auto"> 대출 원금·이체 빼고 보기 (이자는 남김)</label></div><div class="scroll" style="max-height:none"><table id="tTrend"></table></div>
     <p class="mute">막대는 12개월 중 가장 많이 쓴 달 대비 길이. "평소보다 늘어난 항목"은 그 항목의 12개월 중앙값보다 10만 원 이상 더 쓴 것. 메모 칸에 그 달 이유(결혼식, 이사 등)를 적어 두면 저장됩니다. 월을 누르면 그 달 요약으로 이동합니다.</p></div>
 </section>
 
@@ -417,7 +417,8 @@ function renderList(){
 /* ---------- 월 요약 ---------- */
 ['#sumMonth','#sumPerson'].forEach(s=>$(s).addEventListener('input',renderSummary));
 let EXCL=false;try{EXCL=localStorage.getItem('gagyebu-excl')==='1';}catch(e){}
-$('#sumExcl').checked=EXCL;$('#sumExcl').addEventListener('change',()=>{EXCL=$('#sumExcl').checked;try{localStorage.setItem('gagyebu-excl',EXCL?'1':'0');}catch(e){}renderSummary();});
+$('#sumExcl').checked=$('#sumExcl2').checked=EXCL;
+['#sumExcl','#sumExcl2'].forEach(id=>$(id).addEventListener('change',ev=>{EXCL=ev.target.checked;$('#sumExcl').checked=$('#sumExcl2').checked=EXCL;try{localStorage.setItem('gagyebu-excl',EXCL?'1':'0');}catch(e){}renderSummary();}));
 /* 소비가 아닌 돈의 이동: 대출 원금(이자 부분은 남김), 거래처 이름에 '이체'·'송금'이 들어간 지출.
    x.interest가 있으면 그만큼이 이자, 없으면 이름에 '이자'가 있으면 전부 이자, 아니면 전부 원금으로 봄 */
 const keepPart=x=>{if(x.kind!=='out')return x.part;if(/이체|송금/.test(x.vendor||''))return 0;if(x.category!=='대출')return x.part;
