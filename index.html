@@ -323,7 +323,7 @@ dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%
     <p class="mute">이 달에 나가는 할부를 하나씩 나눠 보여 줍니다. 오른쪽은 다음 달부터 나갈 금액입니다. 엑셀에서 옮긴 할부는 같은 사람·거래처·결제수단끼리 한 건으로 묶고, 거래처 이름의 "(2/3회차)"에서 회차를 읽습니다.</p></div>
   <div class="card"><h2>할부 (월별, 선택한 달부터)</h2><table id="tInst"></table><p class="mute">"할부 개월 수"를 넣은 내역과, 비고에 "할부"라고 적은 내역(엑셀에서 옮긴 할부)을 함께 셉니다. 엑셀처럼 날짜의 달 기준입니다.</p></div>
   <div class="card"><div class="row" style="margin-bottom:8px"><h2 style="margin:0;flex:1">최근 12개월 — 왜 이렇게 썼나</h2><label style="flex-direction:row;align-items:center;gap:6px;font-size:13px;color:var(--ink)"><input type="checkbox" id="sumExcl2" style="width:auto"> 대출 원금·이체 빼고 보기 (이자는 남김)</label></div><div class="scroll trendWrap"><table id="tTrend"></table></div>
-    <p class="mute">막대는 12개월 중 가장 많이 쓴 달 대비 길이. "이벤트성 지출"은 평소 루틴과 다른 지출입니다: 경조사, 그리고 전체 기간에서 2개월 이하로만 나온 거래처의 5만 원 이상 유동 지출(고정·할부·대출 제외). 지출 아래 "루틴"은 그걸 뺀 평소 생활비입니다. "평소보다 늘어난 항목"은 그 항목의 12개월 중앙값보다 10만 원 이상 더 쓴 것. 메모 칸에 그 달 이유(결혼식, 이사 등)를 적어 두면 저장됩니다. 월을 누르면 그 달 요약으로 이동합니다.</p></div>
+    <p class="mute">막대는 12개월 중 가장 많이 쓴 달 대비 길이. "중앙값 대비"는 12개월 지출을 줄 세운 가운데 값과 비교한 것(결혼식 같은 큰 달에 기준이 끌려가지 않음). "이벤트성 지출"은 평소 루틴과 다른 지출입니다: 경조사, 그리고 전체 기간에서 2개월 이하로만 나온 거래처의 5만 원 이상 유동 지출(고정·할부·대출 제외). 지출 아래 "루틴"은 그걸 뺀 평소 생활비입니다. "평소보다 늘어난 항목"은 그 항목의 12개월 중앙값보다 10만 원 이상 더 쓴 것. 메모 칸에 그 달 이유(결혼식, 이사 등)를 적어 두면 저장됩니다. 월을 누르면 그 달 요약으로 이동합니다.</p></div>
 </section>
 
 <!-- 정기납부 -->
@@ -756,11 +756,11 @@ function renderTrend(m,p){
   const ms=[];for(let i=11;i>=0;i--)ms.push(addMonths(m,-i));
   const pid=p===''?'*':p;const st=ms.map(mm=>monthStats(mm,pid));
   const all=pieces().filter(x=>x.kind==='out'&&(p===''||x.person===p)).map(x=>EXCL&&isMove(x)?{...x,part:keepPart(x),vendor:(x.vendor||'')+(keepPart(x)?' (이자분)':'')}:x).filter(x=>x.part>0);
-  const max=Math.max(1,...st.map(t=>t.out));const avg=st.reduce((a,t)=>a+t.out,0)/st.length;
+  const max=Math.max(1,...st.map(t=>t.out));const avg=(()=>{const v=st.map(t=>t.out).sort((a,b)=>a-b);const n=v.length;return n?(n%2?v[(n-1)/2]:(v[n/2-1]+v[n/2])/2):0;})();/* 결혼식 같은 큰 달에 끌려가지 않게 중앙값 기준 */
   const cats=[...new Set(st.flatMap(t=>Object.keys(t.cat)))];
   const med=a=>{const b=[...a].sort((x,y)=>x-y),k=b.length>>1;return b.length%2?b[k]:(b[k-1]+b[k])/2;};
   const catMed={};for(const c of cats)catMed[c]=med(st.map(t=>t.cat[c]?t.cat[c].fixed+t.cat[c].flex:0));
-  let h='<tr><th>월</th><th class="n">지출</th><th></th><th class="n">평균 대비</th><th>메모 (이유)</th><th>한마디 (잘한 점·아쉬움·이해·전략)</th><th>이벤트성 지출 (평소와 다른 것)</th><th>큰 지출 TOP 3</th><th>평소보다 늘어난 항목</th><th class="n">수입</th><th class="n">남은 돈</th></tr>';
+  let h='<tr><th>월</th><th class="n">지출</th><th></th><th class="n">중앙값 대비</th><th>메모 (이유)</th><th>한마디 (잘한 점·아쉬움·이해·전략)</th><th>이벤트성 지출 (평소와 다른 것)</th><th>큰 지출 TOP 3</th><th>평소보다 늘어난 항목</th><th class="n">수입</th><th class="n">남은 돈</th></tr>';
   /* 루틴/이벤트 구분: 거래처 이름을 다듬어(괄호·숫자·기호 제거) 전체 기간에서 몇 개 달에 나오는지 셈 */
   const norm=v=>String(v||'').replace(/\(.*?\)|\[.*?\]/g,'').replace(/[\d,._\-\/]+/g,'').replace(/\s+/g,'').slice(0,12);
   const vm={};for(const x of pieces())if(x.kind==='out'){const k=norm(x.vendor||x.category);(vm[k]=vm[k]||new Set()).add(ym(x.date));}
