@@ -1156,7 +1156,7 @@ function renderBal(){const sel=$('#balPerson');const v=sel.value;sel.innerHTML=D
 
 
 /* ---------- 새 버전 자동 반영 (GitHub Pages 캐시 대비) ---------- */
-const BUILD='b'+'1797597058';
+const BUILD='b'+'1797597610';
 async function checkUpdate(){try{const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/const BUILD='b'\+'([^']+)'/);if(m&&('b'+m[1])!==BUILD){let n=0;try{n=+sessionStorage.getItem('gb-upd')||0;if(n>=2)return;sessionStorage.setItem('gb-upd',n+1);}catch(e){}location.replace(location.pathname+'?v='+Date.now()+location.hash);}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate();});setInterval(checkUpdate,5*60*1000);setTimeout(checkUpdate,3000);
 
@@ -1216,7 +1216,7 @@ function renderStrategy(){const y=String(new Date().getFullYear()),td=today(),W=
   /* 1. 올해 안에 */
   let h1='';
   const mar=ppl.filter(p=>taxCfg(p.id).marriage).length;
-  h1+=box('혼인신고 → 혼인세액공제 1인 50만 원',`<p>2024~2026년에 <b>혼인신고</b>한 사람은 신고한 해에 1인 50만 원(생애 1회)을 세금에서 직접 뺍니다. 결혼식이 아니라 신고일 기준이라, 올해 받으려면 <b>12월 31일까지 신고</b>해야 해요. 2026년 신고분까지만 있는 제도예요.</p><p class="mute">${mar?`연말정산 탭에 ${mar}명 체크됨.`:'아직 연말정산 탭에 체크한 사람이 없어요. 신고했다면 체크하세요.'}</p>`,['D-'+dleft,'red']);
+  h1+=box('혼인세액공제 — 우리는 해당 없음',`<p>혼인세액공제(1인 50만 원)는 2024~2026년에 <b>혼인신고</b>한 경우에만 받을 수 있어요. 우리는 혼인신고를 2029~2030년쯤 할 계획이라 지금 제도로는 받을 수 없어요. 그때 비슷한 제도가 새로 생기거나 연장됐는지 신고 전에 다시 확인해요.</p>`,['참고','amber']);
   h1+=box('연금저축·IRP 납입 → 세액공제',`<p>12월 31일까지 <b>계좌에 입금이 끝난 돈</b>만 올해 공제돼요(마지막 날은 금융사 마감 시간에 걸릴 수 있음). 연금저축 600만 원, IRP 합쳐 900만 원까지 공제 대상입니다.</p><table>${ppl.map(p=>{const S=cardInfo(p.id,y).S;const r=S<=55e6?.15:.12;const put=+(taxCfg(p.id).pens||0);return `<tr><td>${esc(p.name)} (총급여 ${W(S)})</td><td>공제율 ${r*100}% (+지방세 10%)</td><td class="n">900만 원 넣으면 최대 ${W(9e6*r*1.1)}</td><td class="mute">${put?`입력한 납입 ${W(put)}`:'납입액 미입력'}</td></tr>`;}).join('')}</table><p class="mute">돌려받는 세금보다 낸 세금(결정세액)이 적으면 그만큼만 줄어요. 연금저축은 중도 인출 시 16.5%를 다시 내야 할 수 있어, 묶어둘 수 있는 돈만 넣는 게 좋아요.</p>`,['D-'+dleft,'red']);
   h1+=box('카드 사용 — 남은 기간 무엇으로 결제할까',`<table>${ppl.map(p=>{const c=cardInfo(p.id,y);const full=c.raw>=c.lim;return `<tr><td>${esc(p.name)}</td><td>문턱(총급여 25%) ${W(c.T)}</td><td>신용 ${W(c.C)} · 체크/현금영수증 ${W(c.K)}</td><td class="n">${full?'<b>한도 '+W(c.lim)+' 이미 다 참</b>':'예상 공제 '+W(c.ded)+' / 한도 '+W(c.lim)}</td></tr>`;}).join('')}</table><p class="mute">25%까지는 공제가 없고, 넘는 부분부터 신용 15%·체크·현금영수증 30%·전통시장 40%예요. 기본 한도를 이미 채웠다면 남은 기간엔 결제수단을 바꿔도 공제가 늘지 않으니 카드 혜택(할인·적립)이 좋은 쪽으로 쓰면 돼요. 총급여 7천만 원 이하는 도서·공연·영화·수영장·헬스장 30%가 따로 있어요.</p>`,['12/31','red']);
   h1+=box('주택청약종합저축 소득공제',`<p>총급여 7천만 원 이하, 올해 무주택 세대의 <b>세대주 또는 세대주의 배우자</b>면 청약 납입액 연 300만 원까지 40%(최대 120만 원)를 소득에서 빼요. 두 사람 모두 총급여 7천만 원 이하예요. 은행에 <b>무주택확인서</b>를 다음 해 2월 말까지 내야 반영되고, 가입 5년 안에 해지하면 추징될 수 있어요.</p>`,['2월 말','amber']);
@@ -1826,6 +1826,75 @@ setInterval(()=>{presBeat();},60000);document.addEventListener('visibilitychange
     const b=ok[Math.floor(Math.random()*ok.length)];const get=k=>[p,...near].find(q=>q.kind===k);const dur=b.length*2.3+.8;
     [p,...near].filter(q=>b.some(([k])=>k===q.kind)).forEach(q=>{setState(q,'sit',dur);q.talk=performance.now()+dur*1000;});
     b.forEach(([k,t],i)=>setTimeout(()=>{const q=get(k);if(q&&pets.includes(q)){const o=[p,...near].find(z=>z!==q);if(o)q.dir=o.x>q.x?1:-1;say(q,t,2.4);}},i*2300));return true;}
+
+  /* ---- 가계부 맞춤 대사 (우리 집 사정 반영) ---- */
+  let famC=null,famT=0;
+  function fam(){if(famC&&performance.now()-famT<30000)return famC;const m=thisYM(),pm=addMonths(m,-1),td=today();const E=live(D.entries||[]).filter(e=>e.kind==='out');
+    const sum=(f)=>{let n=0,a=0;for(const e of E)if(f(e)){n++;a+=e.amount;}return {n,a};};
+    const smk=mm=>sum(e=>e.person==='hy'&&e.date.startsWith(mm)&&/세금/.test(e.vendor||''));
+    const cof=mm=>sum(e=>e.date.startsWith(mm)&&/커피|카페|스타벅스|메가|컴포즈|빽다방|이디야|투썸/.test(e.vendor||''));
+    const dlv=mm=>sum(e=>e.date.startsWith(mm)&&/이츠|배민|배달|요기요/.test(e.vendor||''));
+    const work=mm=>sum(e=>e.person==='hy'&&e.date.startsWith(mm)&&e.work);
+    const groc=mm=>sum(e=>e.date.startsWith(mm)&&/쿠팡(?!이츠)|이마트|홈플러스|트레이더스|코스트코|식자재|롯데마트|컬리/.test(e.vendor||'')&&/식비|생활/.test(e.category));
+    const prepay=sum(e=>e.date.startsWith(td.slice(0,4))&&e.category==='대출'&&/중도|만기일시|대출상환|대출 상환/.test(e.vendor||'')&&e.amount>=300000);
+    const paju=sum(e=>e.date.startsWith(m)&&e.category==='파주');
+    const nb=E.filter(e=>/^노트북 \(/.test(e.vendor||'')&&e.date>td).length;
+    const inst=[...new Set(E.filter(e=>e.date>td&&/\(\d+\/\d+회차/.test(e.vendor||'')).map(e=>(e.vendor||'').replace(/\s*\(\d+\/\d+회차\)?/,'')))];
+    const dd=s=>Math.round((new Date(s)-new Date(td))/864e5);
+    const ny=+td.slice(0,4)+(td.slice(5)>'01-11'?1:0);const anniv=dd(ny+'-01-11');const dad=dd('2027-01-25');
+    let ev=null;try{for(const x of live(D.events||[])){const n=evNext(x,td);if(n&&(!ev||n<ev.d))ev={d:n,name:x.name};}}catch(e){}
+    let stud=0;try{const l=live(D.loans).find(l=>/학자금/.test(l.name));if(l)stud=l.balance;}catch(e){}
+    const rf=live(D.refundLog||[]).filter(r=>(r.date||'').startsWith(m)).reduce((a,r)=>a+(+r.amount||0),0);
+    famC={m:+m.slice(5),smk:smk(m),smkP:smk(pm),cof:cof(m),dlv:dlv(m),work:work(m),groc:groc(m),prepay,paju,nb,inst,anniv,dad,ev:ev&&{...ev,dd:dd(ev.d)},stud,rf};famT=performance.now();return famC;}
+  const F$=()=>fam();
+  ADVICE.liu.push(
+    s=>{const f=F$();return f.smk.n?`(눈물을 훔치며) 형윤 공, 이번 달 담배를 벌써 ${f.smk.n}번 샀구려… ${W$(f.smk.a)}원이오. 돈보다 그대 폐가 걱정이오.`:'형윤 공이 이번 달 담배를 한 번도 안 샀구려! 이 유비, 기뻐서 눈물이 나오!';},
+    s=>{const f=F$();return f.smk.a<f.smkP.a?`형윤 공, 지난달보다 담배값이 ${W$(f.smkP.a-f.smk.a)}원 줄었소. 작은 덕이 쌓여 큰 덕이 되는 법이오.`:`형윤 공, 담배가 지난달(${W$(f.smkP.a)}원)보다 늘었구려… 7월엔 10만 원까지 줄였던 그대가 아니오.`;},
+    s=>{const f=F$();return `올해 미리 갚은 빚만 ${W$(f.prepay.a)}원이오. 형주 공의 정성에 이 유비, 고개를 숙이오. (깊이 절함)`;},
+    s=>{const f=F$();return f.paju.a?`이번 달에도 파주에 ${W$(f.paju.a)}원을 보냈구려. 부모를 섬기는 마음이 곧 천하의 근본이오.`:'파주 어머님은 평안하시오? 효는 백행의 근본이오.';},
+    s=>{const f=F$();return f.anniv>0&&f.anniv<=40?`결혼 1주년이 ${f.anniv}일 남았소! 도원에서 우리가 맹세했듯, 두 분도 한 해를 지켜냈구려. (눈물)`:'부부의 인연은 도원결의보다 깊소. 서로 아끼시오.';},
+    s=>{const f=F$();return f.dad>0?`아버님께 매달 100만 원 갚는 날이 ${f.dad}일 뒤부터요. 빌린 은혜는 반드시 갚는 것이 도리요.`:'아버님께 갚는 돈, 이번 달도 잊지 마시오. 은혜를 갚는 것이 의리요.';},
+    s=>{const f=F$();return f.ev?`'${f.ev.name}'이(가) ${f.ev.dd}일 뒤요. 사람을 챙기는 일엔 미리 돈을 떼어 두시오.`:'다가오는 경조사는 없구려. 이럴 때 미리 모아 둡시다.';},
+    s=>{const f=F$();return f.work.a?`형윤 공이 회사 밥값으로 이번 달 ${W$(f.work.a)}원을 냈구려… 식대도 안 나오는 곳에서 사람들을 먹이다니, 그대야말로 인덕의 사람이오.`:'형윤 공, 이번 달은 회사 밥값이 적구려. 그대 지갑도 좀 쉬어야지요.';},
+    s=>{const f=F$();return f.groc.n?`이번 달 장을 ${f.groc.n}번, ${W$(f.groc.a)}원어치 봤구려. 집에서 지은 밥이 가장 귀한 밥이오.`:'이번 달은 아직 장을 안 봤구려. 쌀독은 비지 않았소?';},
+    s=>{const f=F$();return `형주 공 노트북 할부, 형윤 공 카드로 ${f.nb}번 더 남았소. 아내를 위해 짐을 지는 것, 그것이 장부의 의리요.`;},
+    s=>{const f=F$();return `학자금이 ${W$(f.stud)}원 남았소. 배움의 빚은 부끄러운 빚이 아니오. 천천히, 그러나 꾸준히.`;});
+  ADVICE.guan.push(
+    s=>{const f=F$();return f.smk.n?`(수염을 쓰다듬으며) 형윤, 이번 달 담배 ${f.smk.n}번에 ${W$(f.smk.a)}원. 가계부에 '세금'이라 적는다고 내가 모를 줄 알았소?`:'형윤, 이번 달 담배가 없소. …이 관우, 그대를 다시 보았소.';},
+    s=>{const f=F$();return `커피 ${f.cof.n}잔에 ${W$(f.cof.a)}원. 나는 춘추 한 권과 맑은 물이면 밤을 새우오.`;},
+    s=>{const f=F$();return f.dlv.n?`배달 ${f.dlv.n}번, ${W$(f.dlv.a)}원. 지친 날의 배달은 허락하오. 다만 네 번을 넘기면 내 언월도가 움직이오.`:'이번 달 배달이 한 번도 없소. 장하오. 군율이 바로 섰구려.';},
+    s=>{const f=F$();return `할부가 ${f.inst.length}개 남았소. (${f.inst.slice(0,3).join(', ')}${f.inst.length>3?' 등':''}) 하나씩 베어 나가시오. 오관을 넘듯이.`;},
+    s=>{const f=F$();return `올해 미리 갚은 빚 ${W$(f.prepay.a)}원. 형주 공의 의지는 이 관우의 언월도보다 날카롭소.`;},
+    s=>{const f=F$();return f.rf?`이번 달 돌려받은 돈 ${W$(f.rf)}원. 받을 것은 반드시 받는 것, 그것도 의리요.`:'형윤, 회사 밥값 먼저 낸 것 중 돌려받을 것이 있다면 환급 탭에 적으시오. 장부는 정확해야 하오.';},
+    s=>{const f=F$();return f.dad>0&&f.dad<60?`아버님 상환이 ${f.dad}일 뒤 시작이오. 매달 100만 원. 첫 달은 통장 잔액 탭부터 확인하시오.`:'고정으로 나가는 돈이 늘면 먼저 통장 잔액 탭을 보시오. 전장의 지도와 같소.';},
+    s=>`형윤의 회사는 식대가 없고, 형주의 회사는 식대가 있소. 세상이 불공평해도, 장부는 공평해야 하오. 둘이 함께 보시오.`,
+    s=>{const f=F$();return f.work.n?`형윤이 이번 달 회사 밥을 ${f.work.n}번 샀소. 의리 있는 사내요. 다만 받을 돈은 받으시오.`:'회사 밥값 체크를 잊지 마시오. 우리 밥과 회사 밥은 구분해야 하오.';},
+    s=>`월별 편지를 읽어 보았소. …(헛기침) 수염에 뭐가 들어갔나, 눈이 따갑구려.`);
+  ADVICE.zhang.push(
+    s=>{const f=F$();return f.smk.n?`형윤 아우!! 담배 ${f.smk.n}번?! 나도 술 끊을 테니 같이 줄입시다!! …한 잔만 하고.`:'형윤 아우가 담배를 안 샀다고?! 으하하! 오늘은 축하주…아니 축하 고기요!!';},
+    s=>{const f=F$();return `'세금'이 담배라는 거 나만 몰랐소?! 나는 진짜 세금인 줄 알고 감탄했소!! 나라에 충성하는 사내라고!!`;},
+    s=>{const f=F$();return `커피를 ${f.cof.n}번이나?! 그 쓴 걸 왜 사 먹소! 나는 술… 아니 막걸리로 버티오!`;},
+    s=>{const f=F$();return f.dlv.n?`배달 ${f.dlv.n}번! 치킨이었소? 족발이었소?! 왜 나는 안 불렀소!!`:'배달이 한 번도 없다고?! 형주 형수님 밥이 그렇게 맛있소?! 나도 한 그릇!!';},
+    s=>{const f=F$();return f.groc.n?`장보기 ${f.groc.n}번에 ${W$(f.groc.a)}원! 고기는 몇 근 샀소?! 백정 출신으로서 검수하겠소!`:'장을 안 봤다고? 고기는 어디서 나오오?!';},
+    s=>{const f=F$();return `빚을 올해 ${W$(f.prepay.a)}원이나 미리 갚았다고?! 형주 형수님이 나보다 세오!! 장판교에 세워도 되겠소!`;},
+    s=>{const f=F$();return f.work.a?`회사 밥값 ${W$(f.work.a)}원?! 식대를 안 준다니, 그 회사 어디요! 내가 가서 소리 한 번 지르면 바로 주오!!`:'회사 밥값이 별로 없구먼! 형윤 아우, 굶은 건 아니지요?!';},
+    s=>{const f=F$();return `형주 형수님 노트북을 형윤 아우 카드로 샀다고? 으하하! 사내답소! 할부 ${f.nb}번 남았다고? …그건 좀 길구먼.`;},
+    s=>{const f=F$();return f.anniv>0&&f.anniv<=40?`결혼 1주년 ${f.anniv}일 남았소!! 잔치요 잔치!! 고기 굽고 술… 형님들 째려보지 마시오!`:'부부 싸움 나면 나를 부르시오! 내가 중간에서 소리 지르면 둘 다 놀라서 화해하오!';},
+    s=>{const f=F$();return f.ev?`'${f.ev.name}' ${f.ev.dd}일 남았소! 봉투에 얼마 넣을지 관우 형님한테 물어보시오! 나는 다 넣을 거라!`:'경조사가 없다고? 그럼 우리가 잔치를 열면 되오!!';},
+    s=>`월급이 두 군데로 나뉘어 나오다가 한 군데로 합쳐졌다고? 나도 두 형님한테 나눠서 용돈 받다가… 아무 데서도 안 주던데!`);
+  BANTER.push(
+    [['guan','형윤의 장부에 "세금"이 매일 있소.'],['zhang','성실한 납세자구려!!'],['guan','…담배다.'],['zhang','…세금 맞네! 건강세!']],
+    [['liu','형주 공이 올해 빚을 또 갚았다 하오'],['zhang','형수님 최고!!'],['guan','(수염을 쓰다듬으며 고개를 끄덕임)'],['liu','(눈물)']],
+    [['zhang','형윤 아우 회사는 왜 밥을 안 주오?!'],['guan','사업자가 둘이라 사정이 복잡했다 하오.'],['zhang','둘이면 밥도 두 번 줘야지!!']],
+    [['liu','형윤 공이 형주 공 노트북을 사 주었다 하오'],['guan','의리 있는 사내요.'],['zhang','형님들은 왜 나한테 장팔사모 안 사 주오?!'],['guan','…그건 네가 직접 만들었다.']],
+    [['zhang','형님! 4월 이사하고 장보기가 확 늘었소!'],['liu','형주 공이 아침을 챙긴다 하오'],['zhang','그럼 편의점이 망하겠소!'],['guan','…형윤의 담배가 있는 한 망하지 않소.']],
+    [['guan','배달을 한 달에 세 번으로 정하면 어떻겠소'],['zhang','세 번?! 하루에?!'],['guan','한 달에.'],['zhang','(쓰러짐)']],
+    [['liu','결혼 1주년이 다가오는구려'],['zhang','잔치요 잔치!!'],['guan','예산부터 정하시오.'],['zhang','관우 형님은 잔치에도 예산을 정하오?!'],['guan','특히 잔치에.']],
+    [['zhang','형님, 편지 탭 봤소? 우리 얘기는 없던데!'],['guan','우리는 가계부의 수호신이지 주인공이 아니다.'],['zhang','…그래도 한 줄은 써 주지!']],
+    [['liu','파주 어머님께 꼬박꼬박 보내는 형주 공을 보시오'],['guan','효심이 깊소.'],['zhang','나도 효도할 거요! …근데 우리 엄니 어디 계시오?']],
+    [['guan','형윤, 커피와 담배를 합치면 한 달 삼십만 원이 넘소.'],['zhang','삼십만 원이면 고기가 몇 근이오?!'],['liu','…셈은 운장에게 맡기자, 익덕아.']],
+    [['zhang','형님들! 할부가 끝나는 달이 언제요?'],['guan','형주 노트북은 내년 9월.'],['zhang','그때까지 나는 뭘 하오?'],['guan','기다리는 것도 병법이다.']],
+    [['liu','아버님 상환이 1월부터 시작된다 하오'],['guan','매달 백만 원. 가볍지 않소.'],['zhang','내가 대신 갚겠소!!'],['guan','…네 돈은 어디서 나오느냐.'],['zhang','…형님 돈.']]);
 
   function pickAdv(p,s){const A=ADVICE[p.kind];p.advSeen=p.advSeen||[];let i,n=0;do{i=Math.floor(Math.random()*A.length);}while(p.advSeen.includes(i)&&n++<20);p.advSeen.push(i);if(p.advSeen.length>Math.floor(A.length*.7))p.advSeen.shift();try{return A[i](s);}catch(e){return ln(p,'idle');}}
   function peachTree(x,y,dur){const t=document.createElement('div');t.className='peach';t.style.left=(x-80)+'px';t.style.top=(y-150)+'px';
