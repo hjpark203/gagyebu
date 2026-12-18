@@ -218,6 +218,10 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 #tTrend td:nth-child(2),#tTrend th:nth-child(2){position:sticky;left:var(--c1w,74px);z-index:2;background:var(--card,#fff);box-shadow:inset -1px 0 0 var(--line)}
 #tTrend th:nth-child(2){z-index:4}
 #tTrend tr:hover td{background:#f4f8f5}
+.rv{display:flex;gap:6px;align-items:flex-start;margin:1px 0}.rv b{font-size:11.5px;min-width:34px;padding-top:4px}.rv textarea{flex:1;resize:none;overflow:hidden;font:inherit;font-size:12.5px;line-height:1.4;padding:2px 6px;border:1px solid transparent;border-radius:6px;background:transparent;min-height:22px}.rv textarea:hover,.rv textarea:focus{border-color:var(--line);background:#fff}
+.sbox{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:10px 0;background:#fcfcfa}.sbox .st{font-weight:700;margin-bottom:4px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.sbox p{margin:4px 0;line-height:1.55}.sbox table{width:100%;font-size:13px;margin:4px 0}
+.stag{font-size:11px;font-weight:700;padding:1px 7px;border-radius:9px;background:#eee}.stag.red{background:#fde8e6;color:#c0392b}.stag.amber{background:#fff3d6;color:#9a6700}
+.warnp{background:#fff6e5;border-radius:8px;padding:6px 10px;font-size:13px}.srcl{margin:4px 0;padding-left:18px;line-height:1.8;font-size:13.5px}
 dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%}
 </style>
 </head>
@@ -236,6 +240,7 @@ dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%
     <button data-t="loans">대출</button>
     <button data-t="pay">급여</button>
     <button data-t="tax">연말정산</button>
+    <button data-t="strategy">전략</button>
     <button data-t="settings">설정</button>
   </nav>
 </header>
@@ -448,6 +453,8 @@ dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%
 </section>
 
 <!-- 설정 -->
+<section id="strategy"><div id="stratBody"></div></section>
+
 <section id="settings">
   <div class="card">
     <h2>GitHub 동기화 (두 사람이 같은 데이터를 보려면)</h2>
@@ -745,7 +752,7 @@ function renderTrend(m,p){
   const cats=[...new Set(st.flatMap(t=>Object.keys(t.cat)))];
   const med=a=>{const b=[...a].sort((x,y)=>x-y),k=b.length>>1;return b.length%2?b[k]:(b[k-1]+b[k])/2;};
   const catMed={};for(const c of cats)catMed[c]=med(st.map(t=>t.cat[c]?t.cat[c].fixed+t.cat[c].flex:0));
-  let h='<tr><th>월</th><th class="n">지출</th><th></th><th class="n">평균 대비</th><th>메모 (이유)</th><th>이벤트성 지출 (평소와 다른 것)</th><th>큰 지출 TOP 3</th><th>평소보다 늘어난 항목</th><th class="n">수입</th><th class="n">남은 돈</th></tr>';
+  let h='<tr><th>월</th><th class="n">지출</th><th></th><th class="n">평균 대비</th><th>메모 (이유)</th><th>한마디 (아쉬움·이해·전략)</th><th>이벤트성 지출 (평소와 다른 것)</th><th>큰 지출 TOP 3</th><th>평소보다 늘어난 항목</th><th class="n">수입</th><th class="n">남은 돈</th></tr>';
   /* 루틴/이벤트 구분: 거래처 이름을 다듬어(괄호·숫자·기호 제거) 전체 기간에서 몇 개 달에 나오는지 셈 */
   const norm=v=>String(v||'').replace(/\(.*?\)|\[.*?\]/g,'').replace(/[\d,._\-\/]+/g,'').replace(/\s+/g,'').slice(0,12);
   const vm={};for(const x of pieces())if(x.kind==='out'){const k=norm(x.vendor||x.category);(vm[k]=vm[k]||new Set()).add(ym(x.date));}
@@ -759,8 +766,13 @@ function renderTrend(m,p){
     const notes=live(D.notes||[]).filter(n=>n.month===mm&&(p===''||n.person===p||!n.person));
     const myNote=(notes.find(n=>(n.person||'')===p)||{}).text||'';
     const others=p===''?notes.filter(n=>n.person).map(n=>`<div class="mute">${esc(pName(n.person))}: ${esc(n.text)}</div>`).join(''):'';
-    h+=`<tr style="vertical-align:top"><td><a href="#" onclick="$('#sumMonth').value='${mm}';renderSummary();window.scrollTo({top:0,behavior:'smooth'});return false">${mm}</a></td><td class="n out"><b>${won(t.out)}</b><div class="mute" style="font-weight:400">루틴 ${won(t.out-evSum)}</div></td><td style="width:110px"><div class="bar" style="height:10px"><i style="width:${t.out/max*100}%;${diff>30?'background:var(--red)':''}"></i></div></td><td class="n ${diff>0?'out':'in'}">${diff>0?'+':''}${diff.toFixed(0)}%</td><td data-l="메모" style="min-width:160px;white-space:normal">${others}<input value="${esc(myNote)}" placeholder="${p===''?'공동 메모':'메모'}" onchange="setNote('${mm}','${p}',this.value)" style="padding:3px 6px;font-size:13px" autocomplete="off"></td><td data-l="이벤트성 지출" style="white-space:normal;min-width:220px">${evHtml}</td><td data-l="큰 지출 TOP3" style="white-space:normal;min-width:180px">${top||'<span class="mute">-</span>'}</td><td data-l="평소보다 늘어난 항목" style="white-space:normal;min-width:140px">${up||'<span class="mute">-</span>'}</td><td data-l="수입" class="n in">${won(t.in)}</td><td data-l="남은 돈" class="n ${t.in-t.out>=0?'in':'out'}">${won(t.in-t.out)}</td></tr>`;});
-  $('#tTrend').innerHTML=h;requestAnimationFrame(()=>{const c=$('#tTrend td:first-child');if(c)$('#tTrend').style.setProperty('--c1w',c.getBoundingClientRect().width+'px');});}
+    h+=`<tr style="vertical-align:top"><td><a href="#" onclick="$('#sumMonth').value='${mm}';renderSummary();window.scrollTo({top:0,behavior:'smooth'});return false">${mm}</a></td><td class="n out"><b>${won(t.out)}</b><div class="mute" style="font-weight:400">루틴 ${won(t.out-evSum)}</div></td><td style="width:110px"><div class="bar" style="height:10px"><i style="width:${t.out/max*100}%;${diff>30?'background:var(--red)':''}"></i></div></td><td class="n ${diff>0?'out':'in'}">${diff>0?'+':''}${diff.toFixed(0)}%</td><td data-l="메모" style="min-width:160px;white-space:normal">${others}<input value="${esc(myNote)}" placeholder="${p===''?'공동 메모':'메모'}" onchange="setNote('${mm}','${p}',this.value)" style="padding:3px 6px;font-size:13px" autocomplete="off"></td><td data-l="한마디" style="min-width:300px;white-space:normal">${reviewCell(mm)}</td><td data-l="이벤트성 지출" style="white-space:normal;min-width:220px">${evHtml}</td><td data-l="큰 지출 TOP3" style="white-space:normal;min-width:180px">${top||'<span class="mute">-</span>'}</td><td data-l="평소보다 늘어난 항목" style="white-space:normal;min-width:140px">${up||'<span class="mute">-</span>'}</td><td data-l="수입" class="n in">${won(t.in)}</td><td data-l="남은 돈" class="n ${t.in-t.out>=0?'in':'out'}">${won(t.in-t.out)}</td></tr>`;});
+  $('#tTrend').innerHTML=h;$$('#tTrend .rv textarea').forEach(t=>{t.style.height='auto';t.style.height=t.scrollHeight+'px';});requestAnimationFrame(()=>{const c=$('#tTrend td:first-child');if(c)$('#tTrend').style.setProperty('--c1w',c.getBoundingClientRect().width+'px');});}
+
+function reviewOf(m){return live(D.reviews||[]).find(r=>r.month===m)||{};}
+function reviewCell(m){const r=reviewOf(m);const L=[['bad','아쉬움','#c0392b'],['ok','이해','#2f6fb0'],['plan','전략','#2c7a4b']];
+  return L.map(([k,l,c])=>`<div class="rv"><b style="color:${c}">${l}</b><textarea rows="1" placeholder="${l} 한마디" onchange="setReview('${m}','${k}',this.value)" oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'">${esc(r[k]||'')}</textarea></div>`).join('');}
+function setReview(m,k,v){D.reviews=D.reviews||[];let r=D.reviews.find(x=>x.month===m&&!x.deleted);if(!r){r={id:uid(),month:m};D.reviews.push(r);}r[k]=v.trim();r.updatedAt=now();saveLocal();queuePush();}
 function setNote(month,person,text){D.notes=D.notes||[];const n=D.notes.find(x=>x.month===month&&(x.person||'')===person&&!x.deleted);
   if(n){n.text=text.trim();n.updatedAt=now();if(!n.text)n.deleted=true;}else if(text.trim())D.notes.push({id:uid(),month,person,text:text.trim(),updatedAt:now()});saveLocal();queuePush();}
 
@@ -966,6 +978,63 @@ function renderPay(){const ps=$('#payPerson'),v=ps.value;ps.innerHTML=D.settings
   const netW=work.reduce((a,s)=>a+(s.net!=null?s.net:sum(s.pay)-sum(s.ded)),0);const months=new Set(work.map(s=>s.date.slice(0,7))).size;const tax=work.reduce((a,s)=>a+((s.ded||{})['소득세']||0)+((s.ded||{})['지방소득세']||0),0);
   $('#payKpis').innerHTML=[['지급 합계 (퇴직금 제외)',gross,''],['비과세',ntSum,''],['총급여 (연말정산용)',gross-ntSum,'in'],['실수령 합계',netW,''],[`월평균 실수령 (${months}개월)`,months?netW/months:0,''],['원천징수 세금 (소득세+지방)',tax,'out']]
     .map(([l,v,c])=>`<div class="kpi"><div class="l">${l}</div><div class="v ${c}">${won(v)}</div></div>`).join('');}
+
+/* ---------- 전략 ---------- */
+function cardInfo(pid,y){const cfg=taxCfg(pid);const gs=cfg.fromSlips!==false?grossFromSlips(pid,y):null;const S=gs!=null?gs:(+cfg.salary||0);const excl=D.settings.excludedCats||[];
+  let C=0,K=0;for(const e of live(D.entries))if(e.kind==='out'&&e.person===pid&&e.date.startsWith(y)&&!excl.includes(e.category)){const t=(D.settings.payMethods.find(m=>m.name===e.method)||{}).type;if(t==='credit')C+=e.amount;else if(t==='check'||t==='cashReceipt')K+=e.amount;}
+  const T=S*.25;const ded=C>=T?(C-T)*.15+K*.3:Math.max(0,K-(T-C))*.3;const lim=+cfg.limit||3e6;return {S,C,K,T,ded:Math.min(ded,lim),raw:ded,lim};}
+function renderStrategy(){const y=String(new Date().getFullYear()),td=today(),W=x=>won(Math.round(x||0));
+  const dleft=Math.max(0,Math.round((new Date(y+'-12-31T23:59:59')-new Date())/864e5));
+  const box=(t,b,tag)=>`<div class="sbox"><div class="st">${tag?`<span class="stag ${tag[1]}">${tag[0]}</span>`:''}${t}</div>${b}</div>`;
+  const ppl=D.settings.people;
+  /* 1. 올해 안에 */
+  let h1='';
+  const mar=ppl.filter(p=>taxCfg(p.id).marriage).length;
+  h1+=box('혼인신고 → 혼인세액공제 1인 50만 원',`<p>2024~2026년에 <b>혼인신고</b>한 사람은 신고한 해에 1인 50만 원(생애 1회)을 세금에서 직접 뺍니다. 결혼식이 아니라 신고일 기준이라, 올해 받으려면 <b>12월 31일까지 신고</b>해야 해요. 2026년 신고분까지만 있는 제도예요.</p><p class="mute">${mar?`연말정산 탭에 ${mar}명 체크됨.`:'아직 연말정산 탭에 체크한 사람이 없어요. 신고했다면 체크하세요.'}</p>`,['D-'+dleft,'red']);
+  h1+=box('연금저축·IRP 납입 → 세액공제',`<p>12월 31일까지 <b>계좌에 입금이 끝난 돈</b>만 올해 공제돼요(마지막 날은 금융사 마감 시간에 걸릴 수 있음). 연금저축 600만 원, IRP 합쳐 900만 원까지 공제 대상입니다.</p><table>${ppl.map(p=>{const S=cardInfo(p.id,y).S;const r=S<=55e6?.15:.12;const put=+(taxCfg(p.id).pens||0);return `<tr><td>${esc(p.name)} (총급여 ${W(S)})</td><td>공제율 ${r*100}% (+지방세 10%)</td><td class="n">900만 원 넣으면 최대 ${W(9e6*r*1.1)}</td><td class="mute">${put?`입력한 납입 ${W(put)}`:'납입액 미입력'}</td></tr>`;}).join('')}</table><p class="mute">돌려받는 세금보다 낸 세금(결정세액)이 적으면 그만큼만 줄어요. 연금저축은 중도 인출 시 16.5%를 다시 내야 할 수 있어, 묶어둘 수 있는 돈만 넣는 게 좋아요.</p>`,['D-'+dleft,'red']);
+  h1+=box('카드 사용 — 남은 기간 무엇으로 결제할까',`<table>${ppl.map(p=>{const c=cardInfo(p.id,y);const full=c.raw>=c.lim;return `<tr><td>${esc(p.name)}</td><td>문턱(총급여 25%) ${W(c.T)}</td><td>신용 ${W(c.C)} · 체크/현금영수증 ${W(c.K)}</td><td class="n">${full?'<b>한도 '+W(c.lim)+' 이미 다 참</b>':'예상 공제 '+W(c.ded)+' / 한도 '+W(c.lim)}</td></tr>`;}).join('')}</table><p class="mute">25%까지는 공제가 없고, 넘는 부분부터 신용 15%·체크·현금영수증 30%·전통시장 40%예요. 기본 한도를 이미 채웠다면 남은 기간엔 결제수단을 바꿔도 공제가 늘지 않으니 카드 혜택(할인·적립)이 좋은 쪽으로 쓰면 돼요. 총급여 7천만 원 이하는 도서·공연·영화·수영장·헬스장 30%가 따로 있어요.</p>`,['12/31','red']);
+  h1+=box('주택청약종합저축 소득공제',`<p>총급여 7천만 원 이하, 올해 무주택 세대의 <b>세대주 또는 세대주의 배우자</b>면 청약 납입액 연 300만 원까지 40%(최대 120만 원)를 소득에서 빼요. 두 사람 모두 총급여 7천만 원 이하예요. 은행에 <b>무주택확인서</b>를 다음 해 2월 말까지 내야 반영되고, 가입 5년 안에 해지하면 추징될 수 있어요.</p>`,['2월 말','amber']);
+  {const hy=ppl.find(p=>p.id==='hy');const amt=hy?rentLoanAuto('hy',y):0;
+   h1+=box('전세대출 원리금 상환액 소득공제',`<p>무주택 세대주가 국민주택규모(85㎡ 이하) 집을 빌리려고 받은 대출의 원리금 상환액 40%를 연 400만 원까지(청약 공제와 합산) 소득에서 빼요. ${amt?`대출 탭 기준 올해 형윤 버팀목 원리금은 <b>${W(amt)}</b> → 공제 ${W(Math.min(4e6,amt*.4))}.`:''} 입주·전입일 전후 3개월 안에 받은 대출이어야 하는 등 요건이 있어요. 연말정산 탭에서 금액을 넣으면 예상 환급에 반영돼요.</p>`);}
+  /* 2. 지출 줄이기 */
+  const from=(()=>{const d=new Date(td+'T00:00:00');d.setMonth(d.getMonth()-3);return d.toISOString().slice(0,10);})();
+  const recent=live(D.entries).filter(e=>e.kind==='out'&&e.date>from&&e.date<=td);
+  let h2='';
+  {const subs={};for(const e of recent.filter(e=>e.category==='컨텐츠')){const k=(e.vendor||'').toLowerCase().replace(/[^a-z가-힣0-9]/g,'').replace(/^apple/,'');(subs[k]=subs[k]||{name:e.vendor,sum:0,n:0,who:new Set(),amts:new Set()});subs[k].sum+=e.amount;subs[k].n++;subs[k].who.add(pName(e.person));subs[k].amts.add(e.amount);}
+   const list=Object.values(subs).sort((a,b)=>b.sum-a.sum);const tot=list.reduce((a,x)=>a+x.sum,0);
+   const dup=[];const byDay={};for(const e of recent.filter(e=>e.category==='컨텐츠')){const k=e.date+'|'+e.amount;(byDay[k]=byDay[k]||[]).push(e);}for(const k in byDay)if(byDay[k].length>1)dup.push(byDay[k]);
+   h2+=box(`구독·콘텐츠 — 최근 3개월 ${W(tot)} (월 ${W(tot/3)})`,`<table>${list.slice(0,10).map(x=>`<tr><td>${esc(x.name)}</td><td class="mute">${[...x.who].join('·')}</td><td class="n">${x.n}번 · ${W(x.sum)}</td></tr>`).join('')}</table>${dup.length?`<p class="warnp">⚠ 같은 날 같은 금액이 두 번 나간 구독: ${dup.map(g=>`${g[0].date.slice(5)} ${g.map(e=>esc(e.vendor)).join(' + ')} (${W(g[0].amount)}씩)`).join(', ')} — 같은 서비스가 두 계정·두 결제수단으로 겹친 건 아닌지 확인해 보세요.</p>`:''}<p class="mute">한 달에 한 번도 안 쓴 구독부터 해지하고, 둘이 따로 내는 서비스는 가족 요금제로 묶을 수 있는지 보세요.</p>`);}
+  {const rs=live(D.recurring||[]);const cat=c=>rs.filter(r=>r.category===c);
+   const tel=cat('통신비'),ins=cat('보험');
+   h2+=box(`통신비 — 정기납부 월 ${W(tel.reduce((a,r)=>a+r.amount,0))}`,`<table>${tel.map(r=>`<tr><td>${esc(r.name)}</td><td class="mute">${esc(pName(r.person))}</td><td class="n">${W(r.amount)}</td></tr>`).join('')}</table><p class="mute">약정·기기 할부가 끝났는지, 데이터를 실제로 얼마나 쓰는지 보고 요금제를 낮추거나 알뜰폰을 비교해 보세요.</p>`);
+   h2+=box(`보험 — 정기납부 월 ${W(ins.reduce((a,r)=>a+r.amount,0))}`,`<table>${ins.map(r=>`<tr><td>${esc(r.name)}</td><td class="mute">${esc(pName(r.person))}</td><td class="n">${W(r.amount)}</td></tr>`).join('')}</table><p class="mute">실손보험은 두 개 들어도 실제 낸 병원비를 나눠 받는 <b>비례보상</b>이라 한 사람이 실손을 중복으로 갖고 있으면 보험료만 더 내는 셈이에요(회사 단체실손 포함). 운전자보험도 차·사람별로 겹치는지 확인해 보세요.</p>`);}
+  {const med=m=>{const v=[...m].sort((a,b)=>a-b);return v.length?v[Math.floor(v.length/2)]:0;};
+   const months=[...Array(12)].map((_,i)=>addMonths(thisYM(),-11+i));const fm=months.map(m=>live(D.entries).filter(e=>e.kind==='out'&&e.category==='식비'&&e.date.startsWith(m)).reduce((a,e)=>a+e.amount,0));
+   const last3=fm.slice(-3).reduce((a,b)=>a+b,0)/3;const md=med(fm.slice(0,-1));
+   const eat=recent.filter(e=>e.category==='식비');const top=Object.entries(eat.reduce((o,e)=>{const k=e.vendor||'';o[k]=(o[k]||0)+e.amount;return o;},{})).sort((a,b)=>b[1]-a[1]).slice(0,5);
+   h2+=box(`식비 — 최근 3개월 월평균 ${W(last3)} (1년 중앙값 ${W(md)})`,`<p>최근 3개월 식비가 많이 나간 곳: ${top.map(([k,v])=>`${esc(k)} ${W(v)}`).join(', ')}</p><p class="mute">외식·배달은 한 달 금액을 정해 두고, 장보기는 주 1회로 묶으면 자잘한 편의점·배달이 줄어요.</p>`);}
+  /* 3. 대출 이자 */
+  let h3='';
+  {const L=live(D.loans).map(l=>{let bal=+l.balance||0,intr=0;try{const sc=schedule(l);const cur=sc.filter(r=>r.month<=thisYM()).pop();if(cur)bal=cur.balance;const nx=sc.find(r=>r.month===addMonths(thisYM(),1));if(nx)intr=nx.interest;}catch(e){}return {l,bal,intr,rate:+l.rate||0};}).filter(x=>x.bal>0).sort((a,b)=>b.rate-a.rate);
+   const totI=L.reduce((a,x)=>a+x.intr,0);
+   h3+=box(`대출 — 다음 달 이자 합계 ${W(totI)}`,`<table><tr><th>대출</th><th class="n">금리</th><th class="n">잔액</th><th class="n">다음 달 이자</th><th class="n">100만 원 갚으면 월 이자 감소</th></tr>${L.map(x=>`<tr><td>${esc(x.l.name)}</td><td class="n">${x.rate?x.rate+'%':'-'}</td><td class="n">${W(x.bal)}</td><td class="n">${W(x.intr)}</td><td class="n">${x.rate?W(1e6*x.rate/100/12):'-'}</td></tr>`).join('')}</table><p class="mute">여유 돈이 생기면 금리가 높은 대출부터 갚을수록 이자가 많이 줄어요(위 표 위쪽부터). 갚기 전에 중도상환수수료가 있는지, 마이너스통장은 한도를 줄이지 않고 잔액만 갚을 수 있는지 은행에 확인하세요. 예금 이자에는 이자소득세(지방세 포함 15.4%)가 붙지만 대출 원금을 갚아 줄어든 이자에는 세금이 없어서, 같은 금리라면 갚는 쪽이 이득이에요.</p>`);}
+  /* 4. 기본 */
+  let h4='';
+  {const rs=live(D.recurring||[]);const fixed=rs.reduce((a,r)=>a+r.amount,0);
+   h4+=box('비상금 기준',`<p>두 사람 정기납부만 월 ${W(fixed)}이에요. 흔히 생활비 3~6개월치를 비상금으로 두라고 하는데, 정기납부 기준으로 3개월이면 ${W(fixed*3)}, 6개월이면 ${W(fixed*6)}이에요. 비상금은 언제든 꺼낼 수 있는 통장에 두고, 그 이상 모인 돈부터 대출 상환·연금저축·투자를 고르는 순서가 안전해요.</p>`);
+   h4+=box('투자·금융상품',`<p>이 화면은 세금·지출 관련 사실 정리이고, 어떤 상품을 사라는 투자 조언은 하지 않아요. 상품을 고를 때는 수수료, 중도 해지 조건, 원금 손실 가능성을 먼저 보고 금융감독원 '금융상품 한눈에'에서 비교해 보세요.</p>`);}
+  $('#stratBody').innerHTML=`<div class="card"><h2>올해 안에 챙길 것 (세금)</h2>${h1}</div><div class="card"><h2>지출 줄이기 (최근 3개월 내역 기준)</h2>${h2}</div><div class="card"><h2>대출 이자 줄이기</h2>${h3}</div><div class="card"><h2>기본 순서</h2>${h4}</div>
+   <div class="card"><h2>근거 자료</h2><ul class="srcl">
+   <li><a href="https://www.nts.go.kr/nts/cm/cntnts/cntntsView.do?cntntsId=239096" target="_blank" rel="noopener">국세청 — 혼인세액공제</a></li>
+   <li><a href="https://www.nts.go.kr/nts/cm/cntnts/cntntsView.do?cntntsId=7875" target="_blank" rel="noopener">국세청 — 연금계좌·근로소득 세액공제</a></li>
+   <li><a href="https://www.fnnews.com/news/202612170701431211" target="_blank" rel="noopener">파이낸셜뉴스(뉴시스) — 2026년 귀속 연말정산 점검(카드 공제율·문화체육)</a></li>
+   <li><a href="https://nts.go.kr/nts/cm/cntnts/cntntsView.do?cntntsId=239022" target="_blank" rel="noopener">국세청 — 주택마련저축 소득공제</a></li>
+   <li><a href="https://www.law.go.kr/lsLawLinkInfo.do%3FchrClsCd%3D010202%26lsJoLnkSeq%3D1011241749" target="_blank" rel="noopener">조세특례제한법 제87조 — 청약저축 공제 대상(세대주·배우자)</a></li>
+   <li><a href="https://www.nts.go.kr/nts/cm/cntnts/cntntsView.do?cntntsId=239033" target="_blank" rel="noopener">국세청 — 주택임차차입금 원리금 상환액 공제</a></li>
+   <li><a href="https://www.imaeil.com/page/view/2026101310071052561" target="_blank" rel="noopener">매일신문 — 연말 IRP 납입 마감 시각 주의</a></li>
+   <li><a href="https://shinhangroup.com/kr/archive/insight/extend/detail/32968" target="_blank" rel="noopener">신한금융 — 실손 중복가입 비례보상</a></li>
+   <li><a href="https://finlife.fss.or.kr" target="_blank" rel="noopener">금융감독원 금융상품 한눈에</a></li></ul>
+   <p class="mute">세법은 2026년 귀속 기준이에요. 2027년부터 대중교통 40% 우대가 없어지는 등 바뀌는 내용이 있으니 내년엔 다시 확인하세요. 세무·투자 자문이 아니라 정보 정리입니다.</p></div>`;}
 
 /* ---------- 연말정산 ---------- */
 /* 연말정산 예상 환급액 (2026년 귀속 기준 세법: 소득세법 제47·55·59조, 조특법 제92조 등 — 국세청 안내 기준) */
@@ -1747,7 +1816,7 @@ setInterval(()=>{presBeat();},60000);document.addEventListener('visibilitychange
 
 /* ---------- 전체 그리기 ---------- */
 function renderAll(){$('#emptyBox').style.display=(live(D.entries).length||live(D.loans).length)?'none':'';fillSelects();const on=($('section.on')||{}).id;
-  if(on==='entry')renderList();if(on==='summary')renderSummary();if(on==='recurring')renderRec();if(on==='loans')renderLoans();if(on==='tax')renderTax();if(on==='pay')renderPay();if(on==='settings'){renderSettings();renderPwBox();fillJs();}}
+  if(on==='entry')renderList();if(on==='summary')renderSummary();if(on==='recurring')renderRec();if(on==='loans')renderLoans();if(on==='tax')renderTax();if(on==='strategy')renderStrategy();if(on==='pay')renderPay();if(on==='settings'){renderSettings();renderPwBox();fillJs();}}
 load();
 fE.date.value=today();$('#listQ').value='';setTimeout(()=>{if($('#listQ').value){$('#listQ').value='';renderList();}},800);$('#listMonth').value=(me()?cycleMonth(today(),me()):thisYM());$('#sumMonth').value=thisYM();$('#recMonth').value=thisYM();$('#taxYear').value=new Date().getFullYear();
 fillSelects();toggleKind();loanTypeUI();renderAll();
