@@ -346,6 +346,8 @@ const num=v=>{const n=Number(String(v??'').replace(/[^\d.\-]/g,''));return isFin
 const live=a=>a.filter(x=>!x.deleted);
 const pName=id=>(D.settings.people.find(p=>p.id===id)||{}).name||id||'공동';
 const ym=d=>d.slice(0,7);
+const mOwner=(method,person)=>{const m=(D.settings.payMethods||[]).find(x=>x.name===method);return (m&&m.owner)||person||'';};
+const mLabel=(method,person)=>method?method+(mOwner(method,person)?' · '+pName(mOwner(method,person)):''):'';
 function addMonths(s,k){const [y,m]=s.split('-').map(Number);const t=new Date(y,m-1+k,1);return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0');}
 function lastDay(y,m){return new Date(y,m,0).getDate();}
 function addMonthsDate(dt,k){const [y,m,d]=dt.split('-').map(Number);const t=addMonths(dt.slice(0,7),k);const [ty,tm]=t.split('-').map(Number);return t+'-'+String(Math.min(d,lastDay(ty,tm))).padStart(2,'0');}
@@ -384,7 +386,7 @@ function fillSelects(){
    if(add.length){add.forEach(n=>D.settings.payMethods.push({name:n,type:'none',owner:''}));saveLocal();}}
   $$('.selMethod').forEach(s=>{const v=s.value;const f=s.form;const pid=f&&f.person?f.person.value:'';
     const ms=D.settings.payMethods.filter(m=>!m.owner||!pid||m.owner===pid);
-    s.innerHTML=ms.map(m=>`<option>${esc(m.name)}</option>`).join('');if(v&&[...s.options].some(o=>o.value===v))s.value=v;});
+    s.innerHTML=ms.map(m=>`<option value="${esc(m.name)}">${esc(m.name)}${m.type!=='none'?' ('+({credit:'신용',check:'체크',cashReceipt:'현금영수증'}[m.type])+')':''} · ${m.owner?esc(pName(m.owner)):(pid?esc(pName(pid)):'공용')}</option>`).join('');if(v&&[...s.options].some(o=>o.value===v))s.value=v;});
   $('#newMethodType').innerHTML=Object.entries(METHOD_TYPES).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
   const lv=$('#loanView'),lvv=lv.value;lv.innerHTML='<option value="all">전체 합계</option>'+D.settings.people.map(p=>`<option value="p:${esc(p.id)}">${esc(p.name)} 합계</option>`).join('')+live(D.loans).map(l=>`<option value="${esc(l.id)}">${esc(l.name)}</option>`).join('');lv.value=[...lv.options].some(o=>o.value===lvv)?lvv:'all';
 }
@@ -418,7 +420,7 @@ function renderList(){
   let tin=0,tout=0;rows.forEach(e=>e.kind==='in'?tin+=e.amount:tout+=e.amount);
   $('#listInfo').textContent=`${rows.length}건 · 수입 ${won(tin)}원 · 지출 ${won(tout)}원 (할부는 결제 총액 기준)`+(m?` · 정산 기간은 사람마다 다릅니다`:'');
   $('#tList').innerHTML='<tr><th>날짜</th><th>누구</th><th>항목</th><th>고정</th><th>거래처</th><th class="n">금액</th><th>결제</th><th>비고</th><th></th></tr>'+
-    rows.slice(0,800).map(e=>`<tr><td>${esc(e.date)}</td><td>${esc(pName(e.person))}</td><td>${esc(e.category)}</td><td>${esc(e.fixed||'')}</td><td>${esc(e.vendor)}</td><td class="n ${e.kind==='in'?'in':'out'}">${e.kind==='in'?'+':''}${won(e.amount)}</td><td>${esc(e.method||'')}${e.installments>1?` <span class="tag">${e.installments}개월</span>`:''}</td><td>${esc(e.memo)}</td><td><button class="sm" onclick="editEntry('${e.id}')">수정</button> <button class="sm del" onclick="delEntry('${e.id}')">삭제</button></td></tr>`).join('');
+    rows.slice(0,800).map(e=>`<tr><td>${esc(e.date)}</td><td>${esc(pName(e.person))}</td><td>${esc(e.category)}</td><td>${esc(e.fixed||'')}</td><td>${esc(e.vendor)}</td><td class="n ${e.kind==='in'?'in':'out'}">${e.kind==='in'?'+':''}${won(e.amount)}</td><td>${esc(mLabel(e.method,e.person))}${e.installments>1?` <span class="tag">${e.installments}개월</span>`:''}</td><td>${esc(e.memo)}</td><td><button class="sm" onclick="editEntry('${e.id}')">수정</button> <button class="sm del" onclick="delEntry('${e.id}')">삭제</button></td></tr>`).join('');
 }
 
 /* ---------- 월 요약 ---------- */
@@ -440,7 +442,7 @@ function monthStats(month,pid){
     if(EXCL&&isMove(x)){const k=keepPart(x);s.moved+=x.part-k;if(!k)continue;x={...x,part:k};}
     s.out+=x.part;x.fixed==='고정'?s.fixed+=x.part:s.flex+=x.part;
     const c=s.cat[x.category]||(s.cat[x.category]={fixed:0,flex:0});x.fixed==='고정'?c.fixed+=x.part:c.flex+=x.part;
-    s.method[x.method||'(없음)']=(s.method[x.method||'(없음)']||0)+x.part;}
+    const mk=x.method?mLabel(x.method,x.person):'(없음)';s.method[mk]=(s.method[mk]||0)+x.part;}
   return s;}
 function renderSummary(){
   const m=$('#sumMonth').value||thisYM(),p=$('#sumPerson').value;
@@ -452,7 +454,7 @@ function renderSummary(){
   $('#tCat').innerHTML='<tr><th>항목</th><th class="n">고정</th><th class="n">유동</th><th class="n">합계</th><th class="n">%</th><th></th></tr>'+
     cats.map(([k,v])=>{const t=v.fixed+v.flex,pc=s.out?t/s.out*100:0;return `<tr><td>${esc(k)}</td><td class="n">${won(v.fixed)}</td><td class="n">${won(v.flex)}</td><td class="n">${won(t)}</td><td class="n">${pc.toFixed(1)}</td><td><div class="bar"><i style="width:${pc}%"></i></div></td></tr>`}).join('')||'<tr><td colspan="6" class="mute">내역 없음</td></tr>';
   const ms=Object.entries(s.method).sort((a,b)=>b[1]-a[1]);
-  $('#tMethod').innerHTML='<tr><th>결제수단</th><th>종류</th><th class="n">금액</th></tr>'+ms.map(([k,v])=>{const t=(D.settings.payMethods.find(x=>x.name===k)||{}).type;return `<tr><td>${esc(k)}</td><td class="mute">${METHOD_TYPES[t]||'-'}</td><td class="n">${won(v)}</td></tr>`}).join('')||'<tr><td colspan="3" class="mute">내역 없음</td></tr>';
+  $('#tMethod').innerHTML='<tr><th>결제수단</th><th>종류</th><th class="n">금액</th></tr>'+ms.map(([k,v])=>{const t=(D.settings.payMethods.find(x=>x.name===k.split(' · ')[0])||{}).type;return `<tr><td>${esc(k)}</td><td class="mute">${METHOD_TYPES[t]||'-'}</td><td class="n">${won(v)}</td></tr>`}).join('')||'<tr><td colspan="3" class="mute">내역 없음</td></tr>';
   // 할부 미래
   const inst={};for(const x of pieces()){if(x.kind!=='out')continue;const isI=x.n>1||/할부/.test(x.memo||'');const k=ym(x.date);if(isI&&k>=m&&(p===''||x.person===p))(inst[k]=inst[k]||[]).push(x);}
   const ks=Object.keys(inst).sort().slice(0,12);
@@ -526,7 +528,7 @@ function renderRec(){const rs=live(D.recurring).sort((a,b)=>(a.person||'').local
   $('#recBoxes').innerHTML=boxIds.map(pid=>{const mine=rs.filter(r=>(r.person||'')===pid);const tot=mine.reduce((a,r)=>a+r.amount,0);
     const bycat={};mine.forEach(r=>bycat[r.category]=(bycat[r.category]||0)+r.amount);
     return `<div class="card"><div class="row" style="margin-bottom:8px"><h2 style="margin:0;flex:1">${esc(pName(pid))} 정기납부</h2><b>월 ${won(tot)}원</b></div>
-      <div class="scroll" style="max-height:none"><table><tr><th>일</th><th>항목</th><th>분류</th><th class="n">금액</th><th>결제</th><th>은행</th><th></th></tr>${mine.map(r=>`<tr><td>${r.day}</td><td>${esc(r.name)}</td><td>${esc(r.category)}</td><td class="n">${won(r.amount)}</td><td>${esc(r.method)}</td><td>${esc(r.bank)}</td><td><button class="sm" onclick="editRec('${r.id}')">수정</button> <button class="sm del" onclick="delRec('${r.id}')">삭제</button></td></tr>`).join('')||'<tr><td colspan="7" class="mute">없음</td></tr>'}
+      <div class="scroll" style="max-height:none"><table><tr><th>일</th><th>항목</th><th>분류</th><th class="n">금액</th><th>결제</th><th>은행</th><th></th></tr>${mine.map(r=>`<tr><td>${r.day}</td><td>${esc(r.name)}</td><td>${esc(r.category)}</td><td class="n">${won(r.amount)}</td><td>${esc(mLabel(r.method,r.person))}</td><td>${esc(r.bank)}</td><td><button class="sm" onclick="editRec('${r.id}')">수정</button> <button class="sm del" onclick="delRec('${r.id}')">삭제</button></td></tr>`).join('')||'<tr><td colspan="7" class="mute">없음</td></tr>'}
       <tr><th colspan="3">합계 ${mine.length}건</th><th class="n">${won(tot)}</th><th colspan="3"></th></tr></table></div>
       <p class="mute" style="margin-bottom:0">${Object.entries(bycat).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`${esc(c)} ${won(v)}`).join(' · ')}</p></div>`;}).join('');
   const people=[...D.settings.people.map(p=>p.id),''];const cats={};
