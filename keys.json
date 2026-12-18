@@ -1,0 +1,26 @@
+{
+ "v": 1,
+ "iter": 600000,
+ "repo": {
+  "owner": "hjpark203",
+  "repo": "gagyebu-data",
+  "path": "data.json",
+  "branch": "main"
+ },
+ "users": [
+  {
+   "id": "hj",
+   "name": "형주",
+   "salt": "WRGD889+tT/2zXq0RToMQg==",
+   "iv": "tzXvlHxCcopC74F8",
+   "ct": "eQqmAl/zjgX2Z0r0TJQjePC7wJdg6Bj8tJUbrlX1Un6Mp8IR/UZ2kmE+TiPLyiCW3CZ+plQAIXRnK2I7VxT+HyqYEgVQxVS7LT03chTN9KoNImFZAzeSW8vuUtC/MVoDskoPal2K0F6LdgvnUg=="
+  },
+  {
+   "id": "hy",
+   "name": "형윤",
+   "salt": "PzS+1PQ8Guoo6oDOl8iGrQ==",
+   "iv": "qCqssD55YxAnCB/c",
+   "ct": "AGWUmGbPg34MUbjbuipLu3xEc3vagUvw1zvoGifjJ5vF04nOOtbHZ0VfrfO8dB7rZwZd/ovQhaSv+QrgKgzV0tQYK6AF+KmycaKbQTPAyPShIFsMzKgoTcXVeAbrxgPsf/VIDbuE1PopCUS/pg=="
+  }
+ ]
+}
