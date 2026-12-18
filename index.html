@@ -85,6 +85,7 @@ dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%
     <button data-t="summary">월 요약</button>
     <button data-t="recurring">정기납부</button>
     <button data-t="loans">대출</button>
+    <button data-t="pay">급여</button>
     <button data-t="tax">연말정산</button>
     <button data-t="settings">설정</button>
   </nav>
@@ -260,6 +261,31 @@ dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%
   </div>
 </section>
 
+<!-- 급여 -->
+<section id="pay">
+  <div class="card row">
+    <label>누구<select id="payPerson" style="width:auto"></select></label>
+    <label>연도<input type="number" id="payYear" style="width:90px"></label>
+    <span class="mute" style="align-self:center">총급여 = 지급 합계 − 비과세(<span id="payNontax"></span>) · 퇴직금 제외. 연말정산 탭에 자동으로 쓰입니다.</span>
+  </div>
+  <div class="kpis" id="payKpis" style="margin-bottom:14px"></div>
+  <div class="card"><h2>급여명세 목록</h2><div class="scroll" style="max-height:560px"><table id="tPay"></table></div></div>
+  <div class="card">
+    <h2 id="payFormTitle">명세서 추가</h2>
+    <form id="fPay" autocomplete="off">
+      <div class="grid">
+        <label>누구<select name="person" class="selPerson"></select></label>
+        <label>지급일<input type="date" name="date" required></label>
+        <label>종류<select name="kind"><option value="pay">급여</option><option value="bonus">상여·기타</option><option value="retire">퇴직금 (총급여 제외)</option></select></label>
+        <label>비고<input name="memo"></label>
+      </div>
+      <div class="mute" style="margin:10px 0 4px">지급</div><div class="grid" id="payItems"></div>
+      <div class="mute" style="margin:10px 0 4px">공제 (정산·환급은 마이너스로)</div><div class="grid" id="dedItems"></div>
+      <div class="row" style="margin-top:10px"><button class="pri" type="submit">저장</button><button type="button" id="btnPayCancel" style="display:none">취소</button><span class="mute" id="payCalc"></span></div>
+    </form>
+  </div>
+</section>
+
 <!-- 연말정산 -->
 <section id="tax">
   <div class="card row"><label>연도<input type="number" id="taxYear" min="2020" max="2100" autocomplete="off"></label></div>
@@ -377,7 +403,7 @@ function defaultData(){
 let D;
 function load(){
   try{const s=localStorage.getItem(LS_DATA); D=s?JSON.parse(s):defaultData();}catch(e){D=defaultData();}
-  D.entries=D.entries||[];D.notes=D.notes||[];D.recurring=D.recurring||[];D.loans=D.loans||[];
+  D.entries=D.entries||[];D.payslips=D.payslips||[];D.notes=D.notes||[];D.recurring=D.recurring||[];D.loans=D.loans||[];
 }
 function saveLocal(){try{localStorage.setItem(LS_DATA,JSON.stringify(D));}catch(e){setSync('이 브라우저는 로컬 저장을 막고 있습니다');}}
 function changed(){saveLocal();renderAll();queuePush();}
@@ -739,12 +765,49 @@ function fitAll(){const t=$('#tAll'),w=$('#allWrap');const r=t.rows;if(r.length<
   w.style.maxHeight=(h0+h1+hr*12+2)+'px';}
 window.addEventListener('resize',()=>{if($('#loans').classList.contains('on'))fitAll();});
 
+/* ---------- 급여 ---------- */
+const PAY_ITEMS=['기본급','거주비','연구개발수당','그외수당'],DED_ITEMS=['국민연금','건강보험','고용보험','건강보험정산','장기요양보험','장기요양정산','소득세','지방소득세','그외공제'];
+const sum=o=>Object.values(o||{}).reduce((a,b)=>a+(+b||0),0);
+const nontaxOf=pid=>(taxCfg(pid).nontax)||[];
+function slipsOf(pid,y){return live(D.payslips||[]).filter(s=>s.person===pid&&(!y||s.date.startsWith(y))).sort((a,b)=>a.date.localeCompare(b.date));}
+function grossFromSlips(pid,y){const ss=slipsOf(pid,y).filter(s=>s.kind!=='retire');if(!ss.length)return null;const nt=nontaxOf(pid);
+  return ss.reduce((a,s)=>a+sum(s.pay)-Object.entries(s.pay||{}).filter(([k])=>nt.includes(k)).reduce((x,[,v])=>x+v,0),0);}
+$('#payItems').innerHTML=PAY_ITEMS.map(k=>`<label>${k}<input name="p_${k}" inputmode="numeric"></label>`).join('');
+$('#dedItems').innerHTML=DED_ITEMS.map(k=>`<label>${k}<input name="d_${k}" inputmode="numeric"></label>`).join('');
+const fP=$('#fPay');let payEdit=null;
+const readSlipForm=()=>{const pay={},ded={};PAY_ITEMS.forEach(k=>{const v=num(fP['p_'+k].value);if(v)pay[k]=v;});DED_ITEMS.forEach(k=>{const v=num(fP['d_'+k].value);if(v)ded[k]=v;});return {pay,ded};};
+fP.addEventListener('input',()=>{const {pay,ded}=readSlipForm();$('#payCalc').textContent=`지급 ${won(sum(pay))} − 공제 ${won(sum(ded))} = 실수령 ${won(sum(pay)-sum(ded))}`;});
+fP.addEventListener('submit',ev=>{ev.preventDefault();const {pay,ded}=readSlipForm();const f=Object.fromEntries(new FormData(fP));
+  const sl={id:payEdit||uid(),updatedAt:now(),person:f.person,date:f.date,kind:f.kind,pay,ded,net:sum(pay)-sum(ded),memo:f.memo.trim()};
+  D.payslips=D.payslips||[];if(payEdit){const i=D.payslips.findIndex(x=>x.id===payEdit);D.payslips[i]={...D.payslips[i],...sl};}else D.payslips.push(sl);
+  payEdit=null;fP.reset();$('#payFormTitle').textContent='명세서 추가';$('#btnPayCancel').style.display='none';$('#payCalc').textContent='';changed();});
+$('#btnPayCancel').onclick=()=>{payEdit=null;fP.reset();$('#payFormTitle').textContent='명세서 추가';$('#btnPayCancel').style.display='none';};
+function editSlip(id){const s=D.payslips.find(x=>x.id===id);payEdit=id;fP.person.value=s.person;fP.date.value=s.date;fP.kind.value=s.kind||'pay';fP.memo.value=s.memo||'';
+  PAY_ITEMS.forEach(k=>fP['p_'+k].value=(s.pay||{})[k]||'');DED_ITEMS.forEach(k=>fP['d_'+k].value=(s.ded||{})[k]||'');fP.dispatchEvent(new Event('input'));
+  $('#payFormTitle').textContent='명세서 수정';$('#btnPayCancel').style.display='';fP.scrollIntoView({behavior:'smooth'});}
+function delSlip(id){if(!confirm('이 명세서를 지울까요?'))return;const s=D.payslips.find(x=>x.id===id);s.deleted=true;s.updatedAt=now();changed();}
+['#payPerson','#payYear'].forEach(id=>$(id).addEventListener('input',renderPay));
+function renderPay(){const ps=$('#payPerson'),v=ps.value;ps.innerHTML=D.settings.people.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');ps.value=v||me()||D.settings.people[0].id;
+  if(!$('#payYear').value)$('#payYear').value=new Date().getFullYear();const pid=ps.value,y=String($('#payYear').value);const nt=nontaxOf(pid);
+  $('#payNontax').textContent=nt.length?nt.join(', '):'없음';
+  if(!fP.person.value||!payEdit)fP.person.value=pid;if(!fP.date.value)fP.date.value=today();
+  const ss=slipsOf(pid,y);const usedP=PAY_ITEMS.filter(k=>ss.some(s=>(s.pay||{})[k]));const usedD=DED_ITEMS.filter(k=>ss.some(s=>(s.ded||{})[k]));
+  const kindL={pay:'',bonus:'<span class="tag">상여</span>',retire:'<span class="tag" style="background:#fbe9e7;color:var(--red)">퇴직금</span>'};
+  const tot=(f)=>ss.reduce((a,s)=>a+f(s),0);
+  $('#tPay').innerHTML=`<tr><th>지급일</th>${usedP.map(k=>`<th class="n">${k}${nt.includes(k)?'<div class="mute" style="font-size:10px">비과세</div>':''}</th>`).join('')}<th class="n" style="border-left:2px solid var(--line)">지급 합계</th>${usedD.map(k=>`<th class="n">${k}</th>`).join('')}<th class="n" style="border-left:2px solid var(--line)">공제 합계</th><th class="n">실수령</th><th>비고</th><th></th></tr>`+
+    ss.map(s=>`<tr${s.kind==='retire'?' style="color:var(--mute)"':''}><td>${s.date.slice(5).replace('-','/')} ${kindL[s.kind||'pay']}</td>${usedP.map(k=>`<td class="n">${(s.pay||{})[k]?won(s.pay[k]):'<span class="mute">-</span>'}</td>`).join('')}<td class="n" style="border-left:2px solid var(--line)"><b>${won(sum(s.pay))}</b></td>${usedD.map(k=>`<td class="n">${(s.ded||{})[k]?won(s.ded[k]):'<span class="mute">-</span>'}</td>`).join('')}<td class="n" style="border-left:2px solid var(--line)">${won(sum(s.ded))}</td><td class="n in"><b>${won(s.net!=null?s.net:sum(s.pay)-sum(s.ded))}</b></td><td style="white-space:normal;min-width:120px" class="mute">${esc(s.memo||'')}</td><td style="white-space:nowrap"><button class="sm" onclick="editSlip('${s.id}')">수정</button> <button class="sm del" onclick="delSlip('${s.id}')">삭제</button></td></tr>`).join('')+
+    (ss.length?`<tr><th>합계 ${ss.length}건</th>${usedP.map(k=>`<th class="n">${won(tot(s=>(s.pay||{})[k]||0))}</th>`).join('')}<th class="n" style="border-left:2px solid var(--line)">${won(tot(s=>sum(s.pay)))}</th>${usedD.map(k=>`<th class="n">${won(tot(s=>(s.ded||{})[k]||0))}</th>`).join('')}<th class="n" style="border-left:2px solid var(--line)">${won(tot(s=>sum(s.ded)))}</th><th class="n">${won(tot(s=>s.net!=null?s.net:sum(s.pay)-sum(s.ded)))}</th><th colspan="2"></th></tr>`:'<tr><td class="mute">명세서가 없습니다</td></tr>');
+  const work=ss.filter(s=>s.kind!=='retire');const gross=tot(s=>s.kind!=='retire'?sum(s.pay):0);const ntSum=work.reduce((a,s)=>a+Object.entries(s.pay||{}).filter(([k])=>nt.includes(k)).reduce((x,[,v])=>x+v,0),0);
+  const netW=work.reduce((a,s)=>a+(s.net!=null?s.net:sum(s.pay)-sum(s.ded)),0);const months=new Set(work.map(s=>s.date.slice(0,7))).size;const tax=work.reduce((a,s)=>a+((s.ded||{})['소득세']||0)+((s.ded||{})['지방소득세']||0),0);
+  $('#payKpis').innerHTML=[['지급 합계 (퇴직금 제외)',gross,''],['비과세',ntSum,''],['총급여 (연말정산용)',gross-ntSum,'in'],['실수령 합계',netW,''],[`월평균 실수령 (${months}개월)`,months?netW/months:0,''],['원천징수 세금 (소득세+지방)',tax,'out']]
+    .map(([l,v,c])=>`<div class="kpi"><div class="l">${l}</div><div class="v ${c}">${won(v)}</div></div>`).join('');}
+
 /* ---------- 연말정산 ---------- */
 $('#taxYear').addEventListener('input',renderTax);
 function taxCfg(pid){const t=D.settings.tax=D.settings.tax||{};return t[pid]=t[pid]||{salary:0,limit:3000000};}
 function renderTax(){
   const y=$('#taxYear').value||String(new Date().getFullYear());const excl=D.settings.excludedCats||[];
-  $('#taxCards').innerHTML=[...D.settings.people].sort((a,b)=>(b.id===me())-(a.id===me())).map(p=>{const cfg=taxCfg(p.id),S=+cfg.salary||0;
+  $('#taxCards').innerHTML=[...D.settings.people].sort((a,b)=>(b.id===me())-(a.id===me())).map(p=>{const cfg=taxCfg(p.id);const gs=cfg.fromSlips!==false?grossFromSlips(p.id,y):null;const S=gs!=null?gs:(+cfg.salary||0);
     const es=live(D.entries).filter(e=>e.kind==='out'&&e.person===p.id&&e.date.startsWith(y));
     let C=0,K=0,med=0,ins=0;
     for(const e of es){const t=(D.settings.payMethods.find(m=>m.name===e.method)||{}).type;
@@ -757,7 +820,7 @@ function renderTax(){
     const medC=S?Math.max(0,med-S*0.03)*0.15:0, insC=Math.min(ins,1000000)*0.12;
     const need=Math.max(0,T-C-K);
     return `<div class="card"><h2>${esc(p.name)} · ${y}년</h2><table>
-      <tr><td>총급여(설정값)</td><td class="n">${won(S)}</td></tr>
+      <tr><td>총급여 ${gs!=null?'<span class="tag">급여 탭 명세서 기준</span>':'(설정값)'}</td><td class="n">${won(S)}</td></tr>
       <tr><td>25% 문턱</td><td class="n">${won(T)}</td></tr>
       <tr><td>신용카드 사용액</td><td class="n">${won(C)}</td></tr>
       <tr><td>체크카드·현금영수증 사용액</td><td class="n">${won(K)}</td></tr>
@@ -822,7 +885,7 @@ async function ghPut(g,data,sha){
 function mergeArr(a=[],b=[]){const m=new Map();for(const x of [...a,...b]){const o=m.get(x.id);if(!o||(x.updatedAt||'')>(o.updatedAt||''))m.set(x.id,x);}return [...m.values()];}
 function merge(local,remote){if(!remote)return local;
   return {version:1,settings:(remote.settings.updatedAt||'')>(local.settings.updatedAt||'')?{...local.settings,...remote.settings}:{...remote.settings,...local.settings},
-    entries:mergeArr(local.entries,remote.entries),notes:mergeArr(local.notes,remote.notes),recurring:mergeArr(local.recurring,remote.recurring),loans:mergeArr(local.loans,remote.loans)};}
+    entries:mergeArr(local.entries,remote.entries),payslips:mergeArr(local.payslips,remote.payslips),notes:mergeArr(local.notes,remote.notes),recurring:mergeArr(local.recurring,remote.recurring),loans:mergeArr(local.loans,remote.loans)};}
 let busy=false,pushTimer=null;
 async function sync(){const g=ghCfg();if(!g.token||!g.owner||!g.repo){setSync('로컬 저장 (동기화 꺼짐)');return;}
   if(busy)return;busy=true;setSync('동기화 중…');
@@ -913,7 +976,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)chatTick()
 
 /* ---------- 전체 그리기 ---------- */
 function renderAll(){$('#emptyBox').style.display=(live(D.entries).length||live(D.loans).length)?'none':'';fillSelects();const on=($('section.on')||{}).id;
-  if(on==='entry')renderList();if(on==='summary')renderSummary();if(on==='recurring')renderRec();if(on==='loans')renderLoans();if(on==='tax')renderTax();if(on==='settings'){renderSettings();renderPwBox();fillJs();}}
+  if(on==='entry')renderList();if(on==='summary')renderSummary();if(on==='recurring')renderRec();if(on==='loans')renderLoans();if(on==='tax')renderTax();if(on==='pay')renderPay();if(on==='settings'){renderSettings();renderPwBox();fillJs();}}
 load();
 fE.date.value=today();$('#listQ').value='';setTimeout(()=>{if($('#listQ').value){$('#listQ').value='';renderList();}},800);$('#listMonth').value=thisYM();$('#sumMonth').value=thisYM();$('#recMonth').value=thisYM();$('#taxYear').value=new Date().getFullYear();
 fillSelects();toggleKind();loanTypeUI();renderAll();
