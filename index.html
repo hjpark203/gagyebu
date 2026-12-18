@@ -75,6 +75,13 @@ dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%
     </form>
   </div>
 </div>
+<div id="whoBox" style="display:none;position:fixed;inset:0;z-index:21;background:rgba(246,245,242,.96)">
+  <div class="card" style="max-width:340px;margin:18vh auto 0;text-align:center">
+    <h2 style="font-size:18px">이 기기를 쓰는 사람은 누구세요?</h2>
+    <p class="mute">고른 사람 기준으로 월 요약·내역·대출이 먼저 보입니다. 부부 합산은 화면에서 언제든 고를 수 있고, 설정에서 바꿀 수 있습니다.</p>
+    <div class="row" id="whoBtns" style="justify-content:center"></div>
+  </div>
+</div>
 <main>
 <div class="card note" id="emptyBox" style="display:none">
   <b>아직 데이터가 없습니다.</b> 둘 중 하나를 해 주세요.<br>
@@ -524,7 +531,7 @@ $('#btnRecApply').onclick=()=>{const m=$('#recMonth').value;if(!m)return;let n=0
     D.entries.push({id:uid(),updatedAt:now(),kind:'out',date,person:r.person,category:r.category,fixed:'고정',vendor:r.name,amount:r.amount,method:r.method,installments:1,memo:'정기납부',recKey:key});n++;}
   alert(n+'건을 넣었습니다.');changed();};
 function renderRec(){const rs=live(D.recurring).sort((a,b)=>(a.person||'').localeCompare(b.person||'')||a.day-b.day);
-  const boxIds=[...D.settings.people.map(p=>p.id),...(rs.some(r=>!r.person)?['']:[])];
+  const boxIds=[...[...D.settings.people].sort((a,b)=>(b.id===me())-(a.id===me())).map(p=>p.id),...(rs.some(r=>!r.person)?['']:[])];
   $('#recBoxes').innerHTML=boxIds.map(pid=>{const mine=rs.filter(r=>(r.person||'')===pid);const tot=mine.reduce((a,r)=>a+r.amount,0);
     const bycat={};mine.forEach(r=>bycat[r.category]=(bycat[r.category]||0)+r.amount);
     return `<div class="card"><div class="row" style="margin-bottom:8px"><h2 style="margin:0;flex:1">${esc(pName(pid))} 정기납부</h2><b>월 ${won(tot)}원</b></div>
@@ -645,7 +652,7 @@ $('#taxYear').addEventListener('input',renderTax);
 function taxCfg(pid){const t=D.settings.tax=D.settings.tax||{};return t[pid]=t[pid]||{salary:0,limit:3000000};}
 function renderTax(){
   const y=$('#taxYear').value||String(new Date().getFullYear());const excl=D.settings.excludedCats||[];
-  $('#taxCards').innerHTML=D.settings.people.map(p=>{const cfg=taxCfg(p.id),S=+cfg.salary||0;
+  $('#taxCards').innerHTML=[...D.settings.people].sort((a,b)=>(b.id===me())-(a.id===me())).map(p=>{const cfg=taxCfg(p.id),S=+cfg.salary||0;
     const es=live(D.entries).filter(e=>e.kind==='out'&&e.person===p.id&&e.date.startsWith(y));
     let C=0,K=0,med=0,ins=0;
     for(const e of es){const t=(D.settings.payMethods.find(m=>m.name===e.method)||{}).type;
@@ -773,6 +780,9 @@ function afterLogin(){const g=ghCfg();$('#btnLogout').style.display=(g.user&&KEY
   if(g.user){for(const sel of ['#fEntry [name=person]','#fRec [name=person]','#fLoan [name=person]','#sumPerson','#listPerson'])if([...$(sel).options].some(o=>o.value===g.user))$(sel).value=g.user;
     const lv=$('#loanView');if([...lv.options].some(o=>o.value==='p:'+g.user))lv.value='p:'+g.user;fillSelects();}
   renderAll();}
+function setDeviceUser(id){const g=ghCfg();g.user=id;try{(sessionStorage.getItem(LS_GH)?sessionStorage:localStorage).setItem(LS_GH,JSON.stringify(g));}catch(e){}$('#whoBox').style.display='none';afterLogin();}
+function askWho(){$('#whoBtns').innerHTML=D.settings.people.map(p=>`<button class="pri" style="min-width:100px;font-size:16px;padding:10px" onclick="setDeviceUser('${esc(p.id)}')">${esc(p.name)}</button>`).join('');$('#whoBox').style.display='';}
+const me=()=>ghCfg().user||'';
 $('#btnLogout').onclick=()=>{if(!confirm('로그아웃할까요? 이 기기에 저장된 가계부 사본도 지웁니다.'))return;
   try{localStorage.removeItem(LS_GH);sessionStorage.removeItem(LS_GH);localStorage.removeItem(LS_DATA);}catch(e){}location.reload();};
 
@@ -784,7 +794,7 @@ fE.date.value=today();$('#listQ').value='';setTimeout(()=>{if($('#listQ').value)
 fillSelects();toggleKind();loanTypeUI();renderAll();
 (async()=>{KEYS=await loadKeys();const g=ghCfg();
   if(KEYS&&!g.token){showLogin();return;}
-  afterLogin();if(g.token)sync();else setSync('로컬 저장 (동기화 꺼짐)');})();
+  afterLogin();if(g.token){if(!g.user)askWho();sync();}else setSync('로컬 저장 (동기화 꺼짐)');})();
 </script>
 </body>
 </html>
