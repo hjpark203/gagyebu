@@ -222,6 +222,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .sbox{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:10px 0;background:#fcfcfa}.sbox .st{font-weight:700;margin-bottom:4px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.sbox p{margin:4px 0;line-height:1.55}.sbox table{width:100%;font-size:13px;margin:4px 0}
 .stag{font-size:11px;font-weight:700;padding:1px 7px;border-radius:9px;background:#eee}.stag.red{background:#fde8e6;color:#c0392b}.stag.amber{background:#fff3d6;color:#9a6700}
 .warnp{background:#fff6e5;border-radius:8px;padding:6px 10px;font-size:13px}.srcl{margin:4px 0;padding-left:18px;line-height:1.8;font-size:13.5px}
+.yearcard{background:linear-gradient(180deg,#f6fbf7,#fff)}.yearcard .rv textarea{font-size:13.5px;line-height:1.55}
 dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%}
 </style>
 </head>
@@ -983,6 +984,7 @@ function renderPay(){const ps=$('#payPerson'),v=ps.value;ps.innerHTML=D.settings
 function cardInfo(pid,y){const cfg=taxCfg(pid);const gs=cfg.fromSlips!==false?grossFromSlips(pid,y):null;const S=gs!=null?gs:(+cfg.salary||0);const excl=D.settings.excludedCats||[];
   let C=0,K=0;for(const e of live(D.entries))if(e.kind==='out'&&e.person===pid&&e.date.startsWith(y)&&!excl.includes(e.category)){const t=(D.settings.payMethods.find(m=>m.name===e.method)||{}).type;if(t==='credit')C+=e.amount;else if(t==='check'||t==='cashReceipt')K+=e.amount;}
   const T=S*.25;const ded=C>=T?(C-T)*.15+K*.3:Math.max(0,K-(T-C))*.3;const lim=+cfg.limit||3e6;return {S,C,K,T,ded:Math.min(ded,lim),raw:ded,lim};}
+function fitAreas(sel){$$(sel).forEach(t=>{t.style.height='auto';t.style.height=t.scrollHeight+'px';});}
 function renderStrategy(){const y=String(new Date().getFullYear()),td=today(),W=x=>won(Math.round(x||0));
   const dleft=Math.max(0,Math.round((new Date(y+'-12-31T23:59:59')-new Date())/864e5));
   const box=(t,b,tag)=>`<div class="sbox"><div class="st">${tag?`<span class="stag ${tag[1]}">${tag[0]}</span>`:''}${t}</div>${b}</div>`;
@@ -1026,7 +1028,9 @@ function renderStrategy(){const y=String(new Date().getFullYear()),td=today(),W=
   {const rs=live(D.recurring||[]);const fixed=rs.reduce((a,r)=>a+r.amount,0);
    h4+=box('비상금 기준',`<p>두 사람 정기납부만 월 ${W(fixed)}이에요. 흔히 생활비 3~6개월치를 비상금으로 두라고 하는데, 정기납부 기준으로 3개월이면 ${W(fixed*3)}, 6개월이면 ${W(fixed*6)}이에요. 비상금은 언제든 꺼낼 수 있는 통장에 두고, 그 이상 모인 돈부터 대출 상환·연금저축·투자를 고르는 순서가 안전해요.</p>`);
    h4+=box('투자·금융상품',`<p>이 화면은 세금·지출 관련 사실 정리이고, 어떤 상품을 사라는 투자 조언은 하지 않아요. 상품을 고를 때는 수수료, 중도 해지 조건, 원금 손실 가능성을 먼저 보고 금융감독원 '금융상품 한눈에'에서 비교해 보세요.</p>`);}
-  $('#stratBody').innerHTML=`<div class="card"><h2>올해 안에 챙길 것 (세금)</h2>${h1}</div><div class="card"><h2>지출 줄이기 (최근 3개월 내역 기준)</h2>${h2}</div><div class="card"><h2>대출 이자 줄이기</h2>${h3}</div><div class="card"><h2>기본 순서</h2>${h4}</div>
+  const yr=reviewOf(y);const YL=[['all','한 해',''],['good','잘한 점','#2c7a4b'],['bad','아쉬운 점','#c0392b'],['next','내년엔','#2f6fb0']];
+  const yh=YL.map(([k,l,c])=>`<div class="rv"><b style="color:${c||'var(--ink)'};min-width:58px">${l}</b><textarea rows="2" placeholder="${l} 한마디" onchange="setReview('${y}','${k}',this.value)" oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'">${esc(yr[k]||'')}</textarea></div>`).join('');
+  $('#stratBody').innerHTML=`<div class="card yearcard"><h2>${y}년 우리 생활 한마디</h2>${yh}</div><div class="card"><h2>올해 안에 챙길 것 (세금)</h2>${h1}</div><div class="card"><h2>지출 줄이기 (최근 3개월 내역 기준)</h2>${h2}</div><div class="card"><h2>대출 이자 줄이기</h2>${h3}</div><div class="card"><h2>기본 순서</h2>${h4}</div>
    <div class="card"><h2>근거 자료</h2><ul class="srcl">
    <li><a href="https://www.nts.go.kr/nts/cm/cntnts/cntntsView.do?cntntsId=239096" target="_blank" rel="noopener">국세청 — 혼인세액공제</a></li>
    <li><a href="https://www.nts.go.kr/nts/cm/cntnts/cntntsView.do?cntntsId=7875" target="_blank" rel="noopener">국세청 — 연금계좌·근로소득 세액공제</a></li>
@@ -1037,7 +1041,7 @@ function renderStrategy(){const y=String(new Date().getFullYear()),td=today(),W=
    <li><a href="https://www.imaeil.com/page/view/2026101310071052561" target="_blank" rel="noopener">매일신문 — 연말 IRP 납입 마감 시각 주의</a></li>
    <li><a href="https://shinhangroup.com/kr/archive/insight/extend/detail/32968" target="_blank" rel="noopener">신한금융 — 실손 중복가입 비례보상</a></li>
    <li><a href="https://finlife.fss.or.kr" target="_blank" rel="noopener">금융감독원 금융상품 한눈에</a></li></ul>
-   <p class="mute">세법은 2026년 귀속 기준이에요. 2027년부터 대중교통 40% 우대가 없어지는 등 바뀌는 내용이 있으니 내년엔 다시 확인하세요. 세무·투자 자문이 아니라 정보 정리입니다.</p></div>`;}
+   <p class="mute">세법은 2026년 귀속 기준이에요. 2027년부터 대중교통 40% 우대가 없어지는 등 바뀌는 내용이 있으니 내년엔 다시 확인하세요. 세무·투자 자문이 아니라 정보 정리입니다.</p></div>`;requestAnimationFrame(()=>fitAreas('#stratBody .rv textarea'));}
 
 /* ---------- 연말정산 ---------- */
 /* 연말정산 예상 환급액 (2026년 귀속 기준 세법: 소득세법 제47·55·59조, 조특법 제92조 등 — 국세청 안내 기준) */
