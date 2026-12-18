@@ -730,7 +730,7 @@ function renderInstDetail(m,p){
   $('#instDetailTitle').textContent=`할부 세부 · ${m.slice(0,4)}년 ${+m.slice(5)}월`;
   const sum=f=>rows.reduce((a,r)=>a+f(r),0);
   $('#tInstDetail').innerHTML=`<tr><th>누구</th><th>항목</th><th>내용</th><th>결제수단</th><th class="n">회차</th><th class="n">이번 달</th><th class="n">남은 회차</th><th class="n">남은 금액</th><th>마지막 달</th>${nexts.map(n=>`<th class="n" style="border-left:1px solid var(--line)">${+n.slice(5)}월</th>`).join('')}</tr>`+
-    (rows.map(r=>`<tr><td>${esc(pName(r.person))}</td><td>${esc(r.category)}</td><td>${esc(r.name)}</td><td>${esc(r.method||'')}</td><td class="n">${r.no}/${r.total}</td><td class="n"><b>${won(r.amt)}</b></td><td class="n">${r.leftN}</td><td class="n">${won(r.left)}</td><td>${r.last}</td>${r.next.map(v=>`<td class="n${v?'':' mute'}" style="border-left:1px solid var(--line)">${v?won(v):'-'}</td>`).join('')}</tr>`).join('')
+    (rows.map(r=>`<tr><td>${esc(pName(r.person))}</td><td>${esc(r.category)}</td><td>${esc(r.name)}${r.from?` <span class="tag">${+r.from.slice(5)}월부터</span>`:''}</td><td>${esc(r.method||'')}</td><td class="n">${r.no}/${r.total}</td><td class="n"><b>${won(r.amt)}</b></td><td class="n">${r.leftN}</td><td class="n">${won(r.left)}</td><td>${r.last}</td>${r.next.map(v=>`<td class="n${v?'':' mute'}" style="border-left:1px solid var(--line)">${v?won(v):'-'}</td>`).join('')}</tr>`).join('')
      ||`<tr><td colspan="${9+nexts.length}" class="mute">이 달에 나가는 할부가 없습니다</td></tr>`)+
     (rows.length?`<tr><th colspan="5">합계 (${rows.length}건)</th><th class="n">${won(sum(r=>r.amt))}</th><th></th><th class="n">${won(sum(r=>r.left))}</th><th></th>${nexts.map((n,i)=>`<th class="n" style="border-left:1px solid var(--line)">${won(sum(r=>r.next[i]))}</th>`).join('')}</tr>`:'');}
 
@@ -795,7 +795,7 @@ function delRec(id){if(!confirm('정기납부 항목을 지울까요?'))return;c
 $('#balPerson').addEventListener('change',()=>renderBal());
 $('#recMonth').addEventListener('input',()=>renderRec());
 $('#btnRecApply').onclick=()=>{const m=$('#recMonth').value;if(!m)return;let n=0;
-  for(const r of live(D.recurring)){const key=r.id+'@'+m;if(live(D.entries).some(e=>e.recKey===key))continue;
+  for(const r of live(D.recurring)){const key=r.id+'@'+m;if(r.from&&m<r.from)continue;if(live(D.entries).some(e=>e.recKey===key))continue;
     const [y,mo]=m.split('-').map(Number);const date=m+'-'+String(Math.min(r.day,lastDay(y,mo))).padStart(2,'0');
     D.entries.push({id:uid(),updatedAt:now(),kind:'out',date,person:r.person,category:r.category,fixed:'고정',vendor:r.name,amount:r.amount,method:r.method,installments:1,memo:'정기납부',recKey:key});n++;}
   alert(n+'건을 넣었습니다.');changed();};
@@ -804,7 +804,7 @@ function renderRec(){const rs=live(D.recurring).sort((a,b)=>(a.person||'').local
   $('#recBoxes').innerHTML=boxIds.map(pid=>{const mine=rs.filter(r=>(r.person||'')===pid);const tot=mine.reduce((a,r)=>a+r.amount,0);
     const bycat={};mine.forEach(r=>bycat[r.category]=(bycat[r.category]||0)+r.amount);
     return `<div class="card"><div class="row" style="margin-bottom:8px"><h2 style="margin:0;flex:1">${esc(pName(pid))} 정기납부</h2><b>월 ${won(tot)}원</b></div>
-      <div class="scroll" style="max-height:none"><table><tr><th>일</th><th>항목</th><th>분류</th><th class="n">금액</th><th>결제</th><th>은행</th><th></th></tr>${mine.map(r=>`<tr><td>${r.day}</td><td>${esc(r.name)}</td><td>${esc(r.category)}</td><td class="n">${won(r.amount)}</td><td>${esc(mLabel(r.method,r.person))}</td><td>${esc(r.bank)}</td><td><button class="sm" onclick="editRec('${r.id}')">수정</button> <button class="sm del" onclick="delRec('${r.id}')">삭제</button></td></tr>`).join('')||'<tr><td colspan="7" class="mute">없음</td></tr>'}
+      <div class="scroll" style="max-height:none"><table><tr><th>일</th><th>항목</th><th>분류</th><th class="n">금액</th><th>결제</th><th>은행</th><th></th></tr>${mine.map(r=>`<tr><td>${r.day}</td><td>${esc(r.name)}${r.from?` <span class="tag">${+r.from.slice(5)}월부터</span>`:''}</td><td>${esc(r.category)}</td><td class="n">${won(r.amount)}</td><td>${esc(mLabel(r.method,r.person))}</td><td>${esc(r.bank)}</td><td><button class="sm" onclick="editRec('${r.id}')">수정</button> <button class="sm del" onclick="delRec('${r.id}')">삭제</button></td></tr>`).join('')||'<tr><td colspan="7" class="mute">없음</td></tr>'}
       <tr><th colspan="3">합계 ${mine.length}건</th><th class="n">${won(tot)}</th><th colspan="3"></th></tr></table></div>
       <p class="mute" style="margin-bottom:0">${Object.entries(bycat).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`${esc(c)} ${won(v)}`).join(' · ')}</p></div>`;}).join('');
   const people=[...D.settings.people.map(p=>p.id),''];const cats={};
@@ -1008,7 +1008,7 @@ function flowsBetween(pid,from,to){/* from 초과 ~ to 이하 (실제 출금일 
   for(const e of ents){const t=meth(e.method).type;if(t==='credit'||e.method==='현금'||!e.method)continue;if(/중도상환/.test(e.vendor||''))continue;/* 내가 골라서 갚은 돈은 '꼭 나갈 돈'이 아님 */if(e.date<=tdy)continue;/* 오늘까지 날짜 = 이미 나감 */const adj=shiftBiz(e.date,1);if(adj>from&&adj<=to)out.push({raw:e.date,date:adj,name:e.vendor||e.category,amt:e.amount,kind:isLoan((e.vendor||'')+e.category)?'대출':'이체',src:'내역'});}
   /* 정기납부 중 내역에 아직 없는 것 */
   for(const r of live(D.recurring||[]).filter(r=>r.person===pid)){const t=meth(r.method).type;if(t==='credit'||r.method==='현금')continue;
-    for(let m=from.slice(0,7),i=0;i<3;i++,m=addMonths(m,1)){if(m<thisYM())continue;const [y,mo]=m.split('-').map(Number);const raw=m+'-'+String(Math.min(r.day,lastDay(y,mo))).padStart(2,'0');const adj=shiftBiz(raw,1);if(!(adj>from&&adj<=to))continue;
+    for(let m=from.slice(0,7),i=0;i<3;i++,m=addMonths(m,1)){if(m<thisYM()||(r.from&&m<r.from))continue;const [y,mo]=m.split('-').map(Number);const raw=m+'-'+String(Math.min(r.day,lastDay(y,mo))).padStart(2,'0');const adj=shiftBiz(raw,1);if(!(adj>from&&adj<=to))continue;
       if(raw<=today())continue;/* 이미 지난 날짜 */
       const nr=r.name.replace(/\s/g,'');const mine=live(D.entries).filter(e=>e.person===pid&&e.kind==='out'&&e.date.slice(0,7)===m);
       const has=mine.some(e=>{const nv=(e.vendor||'').replace(/\s/g,'');return nv.includes(nr.slice(0,3))||nr.includes(nv.slice(0,3))||(Math.abs(e.amount-r.amount)<=r.amount*.02&&Math.abs(+e.date.slice(8)-r.day)<=3);})
@@ -1078,8 +1078,8 @@ function renderStrategy(){const y=String(new Date().getFullYear()),td=today(),W=
    h2+=box(`구독·콘텐츠 — 최근 3개월 ${W(tot)} (월 ${W(tot/3)})`,`<table>${list.slice(0,10).map(x=>`<tr><td>${esc(x.name)}</td><td class="mute">${[...x.who].join('·')}</td><td class="n">${x.n}번 · ${W(x.sum)}</td></tr>`).join('')}</table>${dup.length?`<p class="warnp">⚠ 같은 날 같은 금액이 두 번 나간 구독: ${dup.map(g=>`${g[0].date.slice(5)} ${g.map(e=>esc(e.vendor)).join(' + ')} (${W(g[0].amount)}씩)`).join(', ')} — 같은 서비스가 두 계정·두 결제수단으로 겹친 건 아닌지 확인해 보세요.</p>`:''}<p class="mute">한 달에 한 번도 안 쓴 구독부터 해지하고, 둘이 따로 내는 서비스는 가족 요금제로 묶을 수 있는지 보세요.</p>`);}
   {const rs=live(D.recurring||[]);const cat=c=>rs.filter(r=>r.category===c);
    const tel=cat('통신비'),ins=cat('보험');
-   h2+=box(`통신비 — 정기납부 월 ${W(tel.reduce((a,r)=>a+r.amount,0))}`,`<table>${tel.map(r=>`<tr><td>${esc(r.name)}</td><td class="mute">${esc(pName(r.person))}</td><td class="n">${W(r.amount)}</td></tr>`).join('')}</table><p class="mute">약정·기기 할부가 끝났는지, 데이터를 실제로 얼마나 쓰는지 보고 요금제를 낮추거나 알뜰폰을 비교해 보세요.</p>`);
-   h2+=box(`보험 — 정기납부 월 ${W(ins.reduce((a,r)=>a+r.amount,0))}`,`<table>${ins.map(r=>`<tr><td>${esc(r.name)}</td><td class="mute">${esc(pName(r.person))}</td><td class="n">${W(r.amount)}</td></tr>`).join('')}</table><p class="mute">실손보험은 두 개 들어도 실제 낸 병원비를 나눠 받는 <b>비례보상</b>이라 한 사람이 실손을 중복으로 갖고 있으면 보험료만 더 내는 셈이에요(회사 단체실손 포함). 운전자보험도 차·사람별로 겹치는지 확인해 보세요.</p>`);}
+   h2+=box(`통신비 — 정기납부 월 ${W(tel.reduce((a,r)=>a+r.amount,0))}`,`<table>${tel.map(r=>`<tr><td>${esc(r.name)}${r.from?` <span class="tag">${+r.from.slice(5)}월부터</span>`:''}</td><td class="mute">${esc(pName(r.person))}</td><td class="n">${W(r.amount)}</td></tr>`).join('')}</table><p class="mute">약정·기기 할부가 끝났는지, 데이터를 실제로 얼마나 쓰는지 보고 요금제를 낮추거나 알뜰폰을 비교해 보세요.</p>`);
+   h2+=box(`보험 — 정기납부 월 ${W(ins.reduce((a,r)=>a+r.amount,0))}`,`<table>${ins.map(r=>`<tr><td>${esc(r.name)}${r.from?` <span class="tag">${+r.from.slice(5)}월부터</span>`:''}</td><td class="mute">${esc(pName(r.person))}</td><td class="n">${W(r.amount)}</td></tr>`).join('')}</table><p class="mute">실손보험은 두 개 들어도 실제 낸 병원비를 나눠 받는 <b>비례보상</b>이라 한 사람이 실손을 중복으로 갖고 있으면 보험료만 더 내는 셈이에요(회사 단체실손 포함). 운전자보험도 차·사람별로 겹치는지 확인해 보세요.</p>`);}
   {const med=m=>{const v=[...m].sort((a,b)=>a-b);return v.length?v[Math.floor(v.length/2)]:0;};
    const months=[...Array(12)].map((_,i)=>addMonths(thisYM(),-11+i));const fm=months.map(m=>live(D.entries).filter(e=>e.kind==='out'&&e.category==='식비'&&e.date.startsWith(m)).reduce((a,e)=>a+e.amount,0));
    const last3=fm.slice(-3).reduce((a,b)=>a+b,0)/3;const md=med(fm.slice(0,-1));
