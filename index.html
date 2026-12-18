@@ -52,8 +52,13 @@ dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%
 </style>
 </head>
 <body>
+<div id="chatBox" style="display:none;position:fixed;right:14px;top:56px;bottom:20px;width:min(360px,calc(100vw - 28px));z-index:31;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.18);flex-direction:column">
+  <div style="display:flex;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line)"><b style="flex:1">우리 둘 채팅</b><span class="mute" id="chatState" style="margin-right:8px"></span><button class="sm" id="chatClose">닫기</button></div>
+  <div id="chatList" style="flex:1;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:6px;background:#faf9f7"></div>
+  <form id="chatForm" style="display:flex;gap:6px;padding:8px;border-top:1px solid var(--line)"><input id="chatInput" autocomplete="off" placeholder="메시지 (Enter로 보내기)" style="flex:1"><button class="pri" type="submit">보내기</button></form>
+</div>
 <header>
-  <div class="top"><h1>우리집 가계부</h1><span id="sync">로컬 저장</span><button class="sm" id="btnSync" title="GitHub와 동기화">동기화</button><button class="sm" id="btnLogout" style="display:none">로그아웃</button></div>
+  <div class="top"><h1>우리집 가계부</h1><button id="chatBtn" class="sm" title="형주·형윤 채팅" style="background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600">채팅 <span id="chatBadge" style="display:none;background:var(--red);border-radius:10px;padding:0 6px;margin-left:2px"></span></button><span id="sync">로컬 저장</span><button class="sm" id="btnSync" title="GitHub와 동기화">동기화</button><button class="sm" id="btnLogout" style="display:none">로그아웃</button></div>
   <nav id="tabs">
     <button data-t="entry" class="on">입력·내역</button>
     <button data-t="summary">월 요약</button>
@@ -176,6 +181,16 @@ dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%
     <div class="scroll" id="allWrap" style="max-height:420px"><table id="tAll"></table></div>
     <p class="mute">대출마다 원금·이자·합계·잔액, 오른쪽에 월 총지불·총원금·총이자·총 부채 잔액과 전세금 중 우리돈(비율)을 보여 줍니다.</p>
   </div>
+  <div class="card">
+    <div class="row" style="margin-bottom:6px"><h2 style="margin:0;flex:1">이 집에 드는 돈 (월별) — 월세와 비교</h2>
+      <label>비교할 월세<input id="hsRent" inputmode="numeric" style="width:110px"></label>
+      <label>그때 관리비<input id="hsFee" inputmode="numeric" style="width:100px"></label>
+      <label>이 집부터<input id="hsSince" type="month" style="width:140px"></label>
+      <label title="전세금에 묶인 우리 돈을 예금에 넣었다면 받았을 이자">우리돈 예금금리 %<input id="hsRate" inputmode="decimal" style="width:70px"></label></div>
+    <div class="kpis" id="hsKpis" style="margin-bottom:10px"></div>
+    <div class="scroll" id="hsWrap" style="max-height:430px"><table id="tHouse"></table></div>
+    <p class="mute">이 집 대출: <span id="hsLoans"></span> (대출 수정에서 "이 집" 체크로 바꿀 수 있음). 관리비는 거래처에 "관리비"가 들어간 지출(오피스텔 제외)을 결제한 달로 셉니다. 앞으로의 관리비는 최근 3개월 평균. <b>사라지는 돈</b> = 이자 + 관리비 (+ 우리돈 예금이자 손해) — 월세처럼 돌려받지 못하는 돈. <b>원금</b>은 갚을수록 전세금 중 우리 돈으로 바뀌어 나중에 돌려받는 돈이라 따로 봅니다.</p>
+  </div>
   <div class="card"><div class="row" style="margin-bottom:8px"><h2 style="margin:0;flex:1">대출 목록</h2><button class="sm" onclick="document.getElementById('fLoan').scrollIntoView({behavior:'smooth'})">+ 대출 추가</button></div><div class="scroll"><table id="tLoans"></table></div></div>
   <div class="kpis" id="loanKpis" style="margin-bottom:14px"></div>
   <div class="card">
@@ -217,7 +232,7 @@ dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%
       <label style="grid-column:1/-1">상환 계획 변경 (한 줄에 하나: <b>YYYY-MM 월원금</b>, 이 달부터 그 금액으로 바뀜)<textarea name="plan" rows="3" placeholder="2027-03 1500000"></textarea></label>
       <label style="grid-column:1/-1">중도·추가 상환 (한 줄에 하나: <b>YYYY-MM 금액</b>)<textarea name="extra" rows="2" placeholder="2027-06 3000000"></textarea></label>
       <label style="grid-column:1/-1">메모<input name="memo" autocomplete="off"></label>
-      <label style="flex-direction:row;align-items:center;gap:6px;grid-column:1/-1"><input type="checkbox" name="jeonse" style="width:auto"> 이 대출의 원금 상환을 "전세금 중 우리돈"에 넣기</label>
+      <label style="flex-direction:row;align-items:center;gap:6px;grid-column:1/-1"><input type="checkbox" name="jeonse" style="width:auto"> 이 집(전세)을 위한 대출 — "이 집에 드는 돈"과 "전세금 중 우리돈"에 넣기</label>
       <div class="row" style="grid-column:1/-1"><button class="pri" type="submit">저장</button><button type="button" id="btnLoanCancel" style="display:none">취소</button></div>
     </form>
   </div>
@@ -590,7 +605,7 @@ function renderLoans(){
   let tr='<tr><th>월</th><th class="n">총 납부</th><th class="n">원금</th><th class="n">이자</th><th class="n">총 잔액</th></tr>',totI=0;
   for(const mth of months){const a=agg[mth];Object.assign(lastBal,a.bal);
     const tb=Object.values(lastBal).reduce((x,y)=>x+y,0);totI+=a.interest;tr+=`<tr><td>${mth}</td><td class="n">${won(a.total)}</td><td class="n">${won(a.principal)}</td><td class="n">${won(a.interest)}</td><td class="n">${won(tb)}</td></tr>`;}
-  $('#tSched').innerHTML=tr;renderAllLoans();renderPre();
+  $('#tSched').innerHTML=tr;renderAllLoans();renderHouse();renderPre();
   const nm=months[0],a0=nm?agg[nm]:{total:0,interest:0,principal:0};
   $('#loanKpis').innerHTML=[['현재 총 대출 잔액',startBal],[`${nm||'-'} 납부 예정`,a0.total],['  └ 그중 이자',a0.interest],['표시 기간 이자 합계',totI]].map(([l,v])=>`<div class="kpi"><div class="l">${l}</div><div class="v">${won(v)}</div></div>`).join('');
 }
@@ -617,6 +632,30 @@ function renderPre(){const s=$('#preLoan'),v=s.value;s.innerHTML=live(D.loans).m
   $('#preList').innerHTML=rows.length?'넣은 중도상환: '+rows.join(' / ')+' <span>(고치거나 지우려면 대출 목록의 "수정" → 중도·추가 상환 칸)</span>':'';}
 function jsCfg(){return D.settings.jeonse=D.settings.jeonse||{deposit:[],asOf:'',start:0,save:[]};}
 $('#btnJsSave').onclick=()=>{const j=jsCfg();j.deposit=parsePairs($('#jsDeposit').value);j.asOf=$('#jsAsOf').value;j.start=num($('#jsStart').value);j.save=parsePairs($('#jsSave').value);touchS();};
+function hsCfg(){return D.settings.house=D.settings.house||{since:'2026-04',rent:0,fee:0,rate:0};}
+['#hsRent','#hsFee','#hsSince','#hsRate'].forEach(id=>$(id).addEventListener('change',()=>{const h=hsCfg();h.rent=num($('#hsRent').value);h.fee=num($('#hsFee').value);h.since=$('#hsSince').value||h.since;h.rate=num($('#hsRate').value);touchS();}));
+function renderHouse(){
+  const h=hsCfg(),j=jsCfg();$('#hsRent').value=h.rent||'';$('#hsFee').value=h.fee||'';$('#hsSince').value=h.since||'';$('#hsRate').value=h.rate||'';
+  const ls=live(D.loans).filter(l=>l.jeonse);$('#hsLoans').textContent=ls.map(l=>l.name).join(', ')||'없음';
+  const rows={};const add=(m,k,v)=>{(rows[m]=rows[m]||{int:0,pri:0,fee:0,feeEst:false})[k]+=v;};
+  for(const l of ls){for(const r of (l.history||[]))if(r.month<=l.asOf){add(r.month,'int',r.interest);add(r.month,'pri',r.principal);}
+    for(const r of schedule(l)){add(r.month,'int',r.interest);add(r.month,'pri',r.principal);}}
+  const fees={};for(const e of live(D.entries))if(e.kind==='out'&&/관리비/.test(e.vendor||'')&&!/오피스텔/.test(e.vendor||''))fees[ym(e.date)]=(fees[ym(e.date)]||0)+e.amount;
+  const fm=Object.keys(fees).sort();const recent=fm.slice(-3);const avgFee=recent.length?recent.reduce((a,m)=>a+fees[m],0)/recent.length:0;const lastFee=fm[fm.length-1]||'';
+  const end=addMonths(thisYM(),12);const ms=[];for(let m=h.since||'2026-04';m<=end;m=addMonths(m,1))ms.push(m);
+  const past=j.past||{};let ours=0;
+  const oursAt=m=>{if(j.asOf&&m<=j.asOf&&past[m]!=null)return past[m];let o=+j.start||0;for(const l of ls)for(const r of schedule(l))if(r.month<=m)o+=r.principal;return o;};
+  const cmp=(+h.rent||0)+(+h.fee||0);let H='<tr><th>월</th><th class="n">이 집 대출 이자</th><th class="n">관리비</th><th class="n">우리돈 이자 손해</th><th class="n">사라지는 돈</th><th class="n">월세였다면</th><th class="n">차이</th><th class="n" style="border-left:3px solid #7c8a84">원금 상환</th><th class="n">총 나가는 돈</th></tr>';
+  let sumLost=0,sumCmp=0,n=0;
+  for(const m of ms){const r=rows[m]||{int:0,pri:0,fee:0};let fee=fees[m]||0,est=false;if(!fee&&m>lastFee&&m>=thisYM()){fee=avgFee;est=true;}
+    const opp=(+h.rate||0)/100/12*oursAt(m);const lost=r.int+fee+opp;const diff=lost-cmp;const cur=m===thisYM();
+    if(m<=thisYM()&&fm.length&&m>=fm[0]){sumLost+=lost;sumCmp+=cmp;n++;}
+    H+=`<tr${cur?' style="background:#fff3c4;font-weight:700"':''}><td>${m}${m>thisYM()?' <span class="mute" style="font-size:10px">예상</span>':''}</td><td class="n">${won(r.int)}</td><td class="n">${fee?won(fee)+(est?' <span class="mute">(평균)</span>':''):'<span class="mute">-</span>'}</td><td class="n mute">${opp?won(opp):'-'}</td><td class="n out"><b>${won(lost)}</b></td><td class="n">${cmp?won(cmp):'-'}</td><td class="n ${diff<=0?'in':'out'}">${cmp?(diff<=0?'':'+')+won(diff):'-'}</td><td class="n" style="border-left:3px solid #7c8a84">${won(r.pri)}</td><td class="n">${won(lost+r.pri)}</td></tr>`;}
+  $('#tHouse').innerHTML=H;
+  const avgLost=n?sumLost/n:0,avgCmp=n?sumCmp/n:0;
+  $('#hsKpis').innerHTML=[[`월평균 사라지는 돈 (관리비 나온 ${n}개월)`,avgLost,'out'],['월세였다면 (월세+관리비)',avgCmp,''],[avgLost<=avgCmp?'월세보다 덜 나감 (월)':'월세보다 더 나감 (월)',Math.abs(avgLost-avgCmp),avgLost<=avgCmp?'in':'out'],['이 집 대출 잔액 (지금)',ls.reduce((a,l)=>{const sc=schedule(l).filter(r=>r.month<=thisYM()).pop();return a+(sc?sc.balance:l.balance);},0),'']]
+    .map(([l,v,c])=>`<div class="kpi"><div class="l">${l}</div><div class="v ${c}">${won(v)}</div></div>`).join('');
+  const cr=$('#tHouse').querySelector('tr[style*="fff3c4"]');if(cr)$('#hsWrap').scrollTop=Math.max(0,cr.offsetTop-120);}
 function fillJs(){const j=jsCfg();$('#jsDeposit').value=(j.deposit||[]).map(x=>x.month+' '+x.amount).join('\n');$('#jsAsOf').value=j.asOf||'';$('#jsStart').value=j.start||'';$('#jsSave').value=(j.save||[]).map(x=>x.month+' '+x.amount).join('\n');}
 function renderAllLoans(){
   const ls=live(D.loans),j=jsCfg();
@@ -628,7 +667,7 @@ function renderAllLoans(){
   const dep=m=>{const d=(j.deposit||[]).filter(x=>x.month<=m).sort((a,b)=>a.month.localeCompare(b.month)).pop();return d?d.amount:0;};
   let ours=+j.start||0;const last=ls.map(l=>(l.history||[]).length?null:l.balance);const past=j.past||{};
   const g=i=>'g'+(i%6);
-  let h='<tr><th rowspan="2" style="left:0;z-index:2;position:sticky">월</th>'+ls.map((l,i)=>`<th colspan="4" class="${g(i)} gs">${esc(l.name)}<div class="mute">${(+l.rate).toFixed(2)}% · ${esc(pName(l.person))}${l.jeonse?' · 전세':''}</div></th>`).join('')+`<th colspan="4" class="gt gs">합계</th><th colspan="3" class="gj gs">전세금</th></tr><tr>`+
+  let h='<tr><th rowspan="2" style="left:0;z-index:2;position:sticky">월</th>'+ls.map((l,i)=>`<th colspan="4" class="${g(i)} gs">${esc(l.name)}<div class="mute">${(+l.rate).toFixed(2)}% · ${esc(pName(l.person))}${l.jeonse?' · 이 집':''}</div></th>`).join('')+`<th colspan="4" class="gt gs">합계</th><th colspan="3" class="gj gs">전세금</th></tr><tr>`+
     ls.map((l,i)=>`<th class="n ${g(i)} gs">원금</th><th class="n ${g(i)}">이자</th><th class="n ${g(i)}">합계</th><th class="n ${g(i)}">잔액</th>`).join('')+`<th class="n gt gs">총지불</th><th class="n gt">총원금</th><th class="n gt">총이자</th><th class="n gt">총잔액</th><th class="n gj gs">보증금</th><th class="n gj">우리돈</th><th class="n gj">비율</th></tr>`;
   for(const m of months){let tp=0,ti=0;let row='';
     ls.forEach((l,i)=>{const r=sch[i][m];if(r){last[i]=r.balance;tp+=r.principal;ti+=r.interest;if(l.jeonse&&(!j.asOf||m>j.asOf))ours+=r.principal;}else if(m>l.asOf&&last[i]===null)last[i]=l.balance;
@@ -773,7 +812,7 @@ $('#fLogin').addEventListener('submit',async ev=>{ev.preventDefault();const u=KE
   try{const token=await unlockText(u,$('#loginPw').value);
     const g={...KEYS.repo,token,auto:true,user:u.id};const keep=$('#loginKeep').checked;
     try{localStorage.setItem('gagyebu-lastuser',u.id);if(keep)localStorage.setItem(LS_GH,JSON.stringify(g));else{sessionStorage.setItem(LS_GH,JSON.stringify(g));localStorage.removeItem(LS_GH);}}catch(e){}
-    $('#loginPw').value='';$('#loginMsg').textContent='';$('#loginBox').style.display='none';afterLogin();await sync();}
+    $('#loginPw').value='';$('#loginMsg').textContent='';$('#loginBox').style.display='none';afterLogin();await sync();chatTick();}
   catch(e){$('#loginMsg').textContent='비밀번호가 맞지 않습니다.';}});
 /* 로그인한(또는 이 기기 사용자로 정한) 사람을 요약·내역·대출 보기의 기본 선택으로. 공동은 직접 고르면 됨 */
 function afterLogin(){const g=ghCfg();$('#btnLogout').style.display=(g.user&&KEYS)?'':'none';fillSelects();
@@ -786,6 +825,35 @@ const me=()=>ghCfg().user||'';
 $('#btnLogout').onclick=()=>{if(!confirm('로그아웃할까요? 이 기기에 저장된 가계부 사본도 지웁니다.'))return;
   try{localStorage.removeItem(LS_GH);sessionStorage.removeItem(LS_GH);localStorage.removeItem(LS_DATA);}catch(e){}location.reload();};
 
+/* ---------- 채팅: 데이터 저장소의 chat.json에 대화를 저장하고 주기적으로 확인 (서버 없음 → 몇 초 늦게 도착) ---------- */
+const CHAT_PATH='chat.json';let CHAT={msgs:[]},chatSha=null,chatEtag=null,chatTimer=null,chatOpen=false;
+function chatUrl(g){return `https://api.github.com/repos/${encodeURIComponent(g.owner)}/${encodeURIComponent(g.repo)}/contents/${CHAT_PATH}`;}
+async function chatPull(){const g=ghCfg();if(!g.token||!g.owner){$('#chatState').textContent='동기화를 먼저 연결하세요';return false;}
+  const h={Authorization:'Bearer '+g.token,Accept:'application/vnd.github+json'};if(chatEtag)h['If-None-Match']=chatEtag;
+  const r=await fetch(chatUrl(g)+'?ref='+encodeURIComponent(g.branch||'main'),{headers:h,cache:'no-store'});
+  if(r.status===304)return false;if(r.status===404){chatSha=null;CHAT={msgs:[]};return false;}if(!r.ok)throw new Error(r.status);
+  chatEtag=r.headers.get('ETag');const j=await r.json();chatSha=j.sha;const before=CHAT.msgs.length;CHAT=JSON.parse(b64dec(j.content||'')||'{"msgs":[]}');CHAT.msgs=CHAT.msgs||[];return CHAT.msgs.length!==before;}
+async function chatSend(text){const g=ghCfg();const msg={id:uid(),from:me(),text,at:new Date().toISOString()};
+  for(let t=0;t<4;t++){chatEtag=null;await chatPull();const next={msgs:[...CHAT.msgs,msg].slice(-500)};
+    const r=await fetch(chatUrl(g),{method:'PUT',headers:{Authorization:'Bearer '+g.token,Accept:'application/vnd.github+json','Content-Type':'application/json'},body:JSON.stringify({message:'채팅',content:b64enc(JSON.stringify(next)),branch:g.branch||'main',...(chatSha?{sha:chatSha}:{})})});
+    if(r.ok){CHAT=next;chatEtag=null;renderChat();return true;}if(r.status!==409&&r.status!==422)throw new Error(r.status);}
+  throw new Error('충돌');}
+function lastSeen(){try{return localStorage.getItem('gagyebu-chat-seen')||'';}catch(e){return '';}}
+function renderChat(){const L=$('#chatList');const atBottom=L.scrollHeight-L.scrollTop-L.clientHeight<40;
+  L.innerHTML=CHAT.msgs.map(m=>{const mine=m.from===me();const t=new Date(m.at);const ts=`${t.getMonth()+1}/${t.getDate()} ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}`;
+    return `<div style="align-self:${mine?'flex-end':'flex-start'};max-width:80%"><div class="mute" style="font-size:11px;text-align:${mine?'right':'left'}">${mine?'':esc(pName(m.from))+' · '}${ts}</div><div style="background:${mine?'var(--acc)':'#fff'};color:${mine?'#fff':'var(--ink)'};border:1px solid ${mine?'var(--acc)':'var(--line)'};border-radius:12px;padding:6px 10px;white-space:pre-wrap;word-break:break-word">${esc(m.text)}</div></div>`;}).join('')||'<div class="mute" style="margin:auto">아직 대화가 없습니다</div>';
+  if(atBottom||chatOpen)L.scrollTop=L.scrollHeight;
+  const unread=CHAT.msgs.filter(m=>m.from!==me()&&m.at>lastSeen()).length;
+  if(chatOpen&&CHAT.msgs.length){try{localStorage.setItem('gagyebu-chat-seen',CHAT.msgs[CHAT.msgs.length-1].at);}catch(e){}}
+  const b=$('#chatBadge');const u=chatOpen?0:unread;b.style.display=u?'':'none';b.textContent=u;document.title=(u?`(${u}) `:'')+'우리집 가계부';}
+async function chatTick(){clearTimeout(chatTimer);if(!document.hidden&&ghCfg().token){try{const ch=await chatPull();if(ch||chatOpen)renderChat();$('#chatState').textContent='';}catch(e){$('#chatState').textContent='연결 오류';}}
+  chatTimer=setTimeout(chatTick,chatOpen?5000:20000);}
+$('#chatBtn').onclick=()=>{chatOpen=!chatOpen;$('#chatBox').style.display=chatOpen?'flex':'none';if(chatOpen){if(!me()){askWho();}renderChat();$('#chatInput').focus();chatTick();}};
+$('#chatClose').onclick=()=>{chatOpen=false;$('#chatBox').style.display='none';renderChat();};
+$('#chatForm').addEventListener('submit',async ev=>{ev.preventDefault();const t=$('#chatInput').value.trim();if(!t)return;if(!me()){askWho();return;}
+  $('#chatInput').value='';$('#chatState').textContent='보내는 중…';try{await chatSend(t);$('#chatState').textContent='';}catch(e){$('#chatState').textContent='못 보냄';$('#chatInput').value=t;}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)chatTick();});
+
 /* ---------- 전체 그리기 ---------- */
 function renderAll(){$('#emptyBox').style.display=(live(D.entries).length||live(D.loans).length)?'none':'';fillSelects();const on=($('section.on')||{}).id;
   if(on==='entry')renderList();if(on==='summary')renderSummary();if(on==='recurring')renderRec();if(on==='loans')renderLoans();if(on==='tax')renderTax();if(on==='settings'){renderSettings();renderPwBox();fillJs();}}
@@ -794,7 +862,7 @@ fE.date.value=today();$('#listQ').value='';setTimeout(()=>{if($('#listQ').value)
 fillSelects();toggleKind();loanTypeUI();renderAll();
 (async()=>{KEYS=await loadKeys();const g=ghCfg();
   if(KEYS&&!g.token){showLogin();return;}
-  afterLogin();if(g.token){if(!g.user)askWho();sync();}else setSync('로컬 저장 (동기화 꺼짐)');})();
+  afterLogin();if(g.token){if(!g.user)askWho();sync();setTimeout(chatTick,1500);}else setSync('로컬 저장 (동기화 꺼짐)');})();
 </script>
 </body>
 </html>
