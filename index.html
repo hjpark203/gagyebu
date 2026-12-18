@@ -135,7 +135,7 @@ dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%
   <div class="kpis" id="sumKpis"></div>
   <div class="two" style="margin-top:14px">
     <div class="card"><h2>항목별 지출</h2><table id="tCat"></table></div>
-    <div class="card"><h2>결제수단별 지출</h2><table id="tMethod"></table></div>
+    <div class="card"><div class="row" style="margin-bottom:8px"><h2 style="margin:0;flex:1">결제수단별 지출</h2><label>기준<select id="mBasis" style="width:auto"><option value="use">쓴 날짜 (정산월)</option><option value="bill">카드값 결제일 (엑셀 방식)</option></select></label></div><table id="tMethod"></table><p class="mute" id="mNote"></p></div>
   </div>
   <div class="card"><h2 id="instDetailTitle">할부 세부</h2><div class="scroll" style="max-height:none"><table id="tInstDetail"></table></div>
     <p class="mute">이 달에 나가는 할부를 하나씩 나눠 보여 줍니다. 오른쪽은 다음 달부터 나갈 금액입니다. 엑셀에서 옮긴 할부는 같은 사람·거래처·결제수단끼리 한 건으로 묶고, 거래처 이름의 "(2/3회차)"에서 회차를 읽습니다.</p></div>
@@ -298,7 +298,7 @@ dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%
       <button style="margin-top:8px" id="btnCatSave">저장</button>
     </div>
     <div class="card">
-      <h2>결제수단</h2>
+      <h2>결제수단</h2><p class="mute" style="margin-top:0">신용카드는 카드사 앱에 나오는 <b>이용 기간 시작일</b>(예: 전월 13일~당월 12일이면 13)과 <b>결제일</b>을 넣으면, 월 요약에서 "카드값 결제일" 기준으로 볼 수 있습니다.</p>
       <div class="scroll" style="max-height:300px"><table id="tMethods"></table></div>
       <div class="row" style="margin-top:8px">
         <input id="newMethod" placeholder="새 결제수단 이름" style="flex:1" autocomplete="off">
@@ -369,6 +369,14 @@ const live=a=>a.filter(x=>!x.deleted);
 const pName=id=>(D.settings.people.find(p=>p.id===id)||{}).name||id||'공동';
 const ym=d=>d.slice(0,7);
 const mOwner=(method,person)=>{const m=(D.settings.payMethods||[]).find(x=>x.name===method);return (m&&m.owner)||person||'';};
+const getBill=(method,person)=>{const m=(D.settings.payMethods||[]).find(x=>x.name===method);if(!m||!m.bill)return null;const b=m.bill[person]||(m.bill.pay!==undefined?m.bill:null);return b&&b.pay?b:null;};
+/* 결제월 m에 빠지는 카드값의 이용기간: 결제일이 이용기간 끝난 날보다 뒤면 같은 달, 아니면 다음 달에 결제 */
+function billPeriod(b,m){const [y,mo]=m.split('-').map(Number);const payDate=m+'-'+String(Math.min(b.pay,lastDay(y,mo))).padStart(2,'0');
+  if(!b.start)return {payDate,from:null,to:null};
+  const s=b.start,endDay=s-1;let E=(endDay>=1&&b.pay>endDay)?m:addMonths(m,-1);
+  if(s===1){E=addMonths(m,-1);const [ey,em]=E.split('-').map(Number);return {payDate,from:E+'-01',to:E+'-'+String(lastDay(ey,em)).padStart(2,'0')};}
+  const [ey,em]=E.split('-').map(Number);const to=E+'-'+String(Math.min(endDay,lastDay(ey,em))).padStart(2,'0');const P=addMonths(E,-1);const [py,pm]=P.split('-').map(Number);
+  return {payDate,from:P+'-'+String(Math.min(s,lastDay(py,pm))).padStart(2,'0'),to};}
 const mLabel=(method,person)=>method?method+(mOwner(method,person)?' · '+pName(mOwner(method,person)):''):'';
 function addMonths(s,k){const [y,m]=s.split('-').map(Number);const t=new Date(y,m-1+k,1);return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0');}
 function lastDay(y,m){return new Date(y,m,0).getDate();}
@@ -475,8 +483,9 @@ function renderSummary(){
   const cats=Object.entries(s.cat).sort((a,b)=>(b[1].fixed+b[1].flex)-(a[1].fixed+a[1].flex));
   $('#tCat').innerHTML='<tr><th>항목</th><th class="n">고정</th><th class="n">유동</th><th class="n">합계</th><th class="n">%</th><th></th></tr>'+
     cats.map(([k,v])=>{const t=v.fixed+v.flex,pc=s.out?t/s.out*100:0;return `<tr><td>${esc(k)}</td><td class="n">${won(v.fixed)}</td><td class="n">${won(v.flex)}</td><td class="n">${won(t)}</td><td class="n">${pc.toFixed(1)}</td><td><div class="bar"><i style="width:${pc}%"></i></div></td></tr>`}).join('')||'<tr><td colspan="6" class="mute">내역 없음</td></tr>';
+  if($('#mBasis').value==='bill'){renderBillTable(m,p);}else{$('#mNote').textContent='';
   const ms=Object.entries(s.method).sort((a,b)=>b[1]-a[1]);
-  $('#tMethod').innerHTML='<tr><th>결제수단</th><th>종류</th><th class="n">금액</th></tr>'+ms.map(([k,v])=>{const t=(D.settings.payMethods.find(x=>x.name===k.split(' · ')[0])||{}).type;return `<tr><td>${esc(k)}</td><td class="mute">${METHOD_TYPES[t]||'-'}</td><td class="n">${won(v)}</td></tr>`}).join('')||'<tr><td colspan="3" class="mute">내역 없음</td></tr>';
+  $('#tMethod').innerHTML='<tr><th>결제수단</th><th>종류</th><th class="n">금액</th></tr>'+ms.map(([k,v])=>{const t=(D.settings.payMethods.find(x=>x.name===k.split(' · ')[0])||{}).type;return `<tr><td>${esc(k)}</td><td class="mute">${METHOD_TYPES[t]||'-'}</td><td class="n">${won(v)}</td></tr>`}).join('')||'<tr><td colspan="3" class="mute">내역 없음</td></tr>';}
   // 할부 미래
   const inst={};for(const x of pieces()){if(x.kind!=='out')continue;const isI=x.n>1||/할부/.test(x.memo||'');const k=ym(x.date);if(isI&&k>=m&&(p===''||x.person===p))(inst[k]=inst[k]||[]).push(x);}
   const ks=Object.keys(inst).sort().slice(0,12);
@@ -503,6 +512,22 @@ function renderInstDetail(m,p){
      ||`<tr><td colspan="${9+nexts.length}" class="mute">이 달에 나가는 할부가 없습니다</td></tr>`)+
     (rows.length?`<tr><th colspan="5">합계 (${rows.length}건)</th><th class="n">${won(sum(r=>r.amt))}</th><th></th><th class="n">${won(sum(r=>r.left))}</th><th></th>${nexts.map((n,i)=>`<th class="n" style="border-left:1px solid var(--line)">${won(sum(r=>r.next[i]))}</th>`).join('')}</tr>`:'');}
 
+function renderBillTable(m,p){
+  const people=p?[p]:D.settings.people.map(x=>x.id);const all=pieces().filter(x=>x.kind==='out');const rows=[];const noBill=new Set();
+  for(const pid of people){const used=new Set(all.filter(x=>x.person===pid&&x.method).map(x=>x.method));
+    for(const meth of used){const pm=(D.settings.payMethods.find(x=>x.name===meth)||{});if(pm.type!=='credit')continue;const b=getBill(meth,pid);if(!b){noBill.add(mLabel(meth,pid));continue;}
+      const per=billPeriod(b,m);if(!per.from){noBill.add(mLabel(meth,pid)+' (이용기간 없음)');continue;}
+      const xs=all.filter(x=>x.person===pid&&x.method===meth&&x.date>=per.from&&x.date<=per.to);
+      const fx=xs.filter(x=>x.fixed==='고정').reduce((a,x)=>a+x.part,0),tot=xs.reduce((a,x)=>a+x.part,0);
+      rows.push({label:mLabel(meth,pid),per,tot,fx,fl:tot-fx,n:xs.length});}}
+  rows.sort((a,b)=>a.per.payDate.localeCompare(b.per.payDate)||b.tot-a.tot);
+  const T=k=>rows.reduce((a,r)=>a+r[k],0);
+  $('#tMethod').innerHTML='<tr><th>카드</th><th>이용 기간</th><th>결제일</th><th class="n">총액</th><th class="n">고정</th><th class="n">유동</th></tr>'+
+    (rows.map(r=>`<tr><td>${esc(r.label)}</td><td class="mute">${r.per.from.slice(5).replace('-','/')} ~ ${r.per.to.slice(5).replace('-','/')}</td><td>${r.per.payDate.slice(5).replace('-','/')}</td><td class="n"><b>${won(r.tot)}</b></td><td class="n">${won(r.fx)}</td><td class="n">${won(r.fl)}</td></tr>`).join('')||'<tr><td colspan="6" class="mute">결제일을 설정한 카드가 없습니다</td></tr>')+
+    (rows.length?`<tr><th colspan="3">카드결제합계 (${m.slice(5)}월 출금)</th><th class="n">${won(T('tot'))}</th><th class="n">${won(T('fx'))}</th><th class="n">${won(T('fl'))}</th></tr>`:'');
+  $('#mNote').textContent=(noBill.size?`결제일·이용기간이 설정 안 된 카드: ${[...noBill].join(', ')} → 설정 → 결제수단에서 넣어 주세요. `:'')+'체크카드·계좌이체는 쓴 날 바로 빠져나가서 이 표에는 넣지 않았습니다. 할부는 회차별 금액이 각 달 이용분으로 잡힙니다.';}
+$('#mBasis').addEventListener('change',()=>{try{localStorage.setItem('gagyebu-mbasis',$('#mBasis').value);}catch(e){}renderSummary();});
+try{const v=localStorage.getItem('gagyebu-mbasis');if(v)$('#mBasis').value=v;}catch(e){}
 function renderTrend(m,p){
   const ms=[];for(let i=11;i>=0;i--)ms.push(addMonths(m,-i));
   const pid=p===''?'*':p;const st=ms.map(mm=>monthStats(mm,pid));
@@ -721,7 +746,9 @@ function renderSettings(){
   $('#peopleBox').innerHTML=D.settings.people.map((p,i)=>`<div class="row" style="margin-bottom:6px"><label>이름<input value="${esc(p.name)}" onchange="setPerson(${i},'name',this.value)" autocomplete="off"></label><label>기본 정산 시작일<input type="number" min="1" max="28" value="${p.cycleStart}" onchange="setPerson(${i},'cycleStart',+this.value)" autocomplete="off"></label><label style="flex:1;min-width:200px">시작일 변경 (한 줄에 하나: <b>YYYY-MM 시작일</b>, 그 달부터)<textarea rows="2" placeholder="2026-11 25" onchange="setCycleChanges(${i},this.value)">${esc((p.cycleChanges||[]).map(c=>c.from+' '+c.start).join('\n'))}</textarea></label><div class="mute" style="width:100%">${esc(p.name)} 최근 정산 기간: ${[-1,0,1].map(k=>{const mm=addMonths(thisYM(),k);const [a,b]=cycleRange(mm,p.id);return `${+mm.slice(5)}월 = ${a.slice(5)} ~ ${b.slice(5)}`}).join(' · ')}</div></div>`).join('');
   $('#taxSetBox').innerHTML=D.settings.people.map(p=>{const c=taxCfg(p.id);return `<div class="row" style="margin-bottom:6px"><b style="width:44px">${esc(p.name)}</b><label>총급여(비과세 제외, 원)<input inputmode="numeric" value="${c.salary||''}" onchange="setTax('${p.id}','salary',this.value)" autocomplete="off"></label><label>카드공제 기본 한도(원)<input inputmode="numeric" value="${c.limit}" onchange="setTax('${p.id}','limit',this.value)" autocomplete="off"></label></div>`}).join('');
   $('#catText').value=D.settings.categories.join('\n');$('#exclCats').value=(D.settings.excludedCats||[]).join(', ');
-  $('#tMethods').innerHTML='<tr><th>이름</th><th>종류</th><th>주인</th><th></th></tr>'+D.settings.payMethods.map((m,i)=>`<tr><td>${esc(m.name)}</td><td><select onchange="setMethod(${i},'type',this.value)">${Object.entries(METHOD_TYPES).map(([k,v])=>`<option value="${k}" ${m.type===k?'selected':''}>${v}</option>`).join('')}</select></td><td><select onchange="setMethod(${i},'owner',this.value)"><option value="">공용</option>${D.settings.people.map(p=>`<option value="${esc(p.id)}" ${m.owner===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></td><td><button class="sm del" onclick="delMethod(${i})">삭제</button></td></tr>`).join('');
+  const billCells=(m,i)=>{if(m.type!=='credit')return '<td colspan="2" class="mute">-</td>';const who=m.owner?[m.owner]:D.settings.people.map(p=>p.id);
+    return '<td colspan="2">'+who.map(pid=>{const b=(m.bill&&(m.bill[pid]||(m.bill.pay!==undefined&&m.owner?m.bill:null)))||{};return `<div class="row" style="gap:4px;flex-wrap:nowrap">${m.owner?'':`<span class="mute" style="width:30px">${esc(pName(pid))}</span>`}<input style="width:52px;padding:3px" inputmode="numeric" placeholder="시작" value="${b.start||''}" onchange="setBill(${i},'${pid}','start',this.value)"><input style="width:52px;padding:3px" inputmode="numeric" placeholder="결제" value="${b.pay||''}" onchange="setBill(${i},'${pid}','pay',this.value)"></div>`;}).join('')+'</td>';};
+  $('#tMethods').innerHTML='<tr><th>이름</th><th>종류</th><th>주인</th><th></th><th colspan="2">이용 시작일 · 결제일</th></tr>'+D.settings.payMethods.map((m,i)=>`<tr><td>${esc(m.name)}</td><td><select onchange="setMethod(${i},'type',this.value)">${Object.entries(METHOD_TYPES).map(([k,v])=>`<option value="${k}" ${m.type===k?'selected':''}>${v}</option>`).join('')}</select></td><td><select onchange="setMethod(${i},'owner',this.value)"><option value="">공용</option>${D.settings.people.map(p=>`<option value="${esc(p.id)}" ${m.owner===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></td><td><button class="sm del" onclick="delMethod(${i})">삭제</button></td>${billCells(m,i)}</tr>`).join('');
   const g=ghCfg();$('#ghOwner').value=g.owner||'';$('#ghRepo').value=g.repo||'';$('#ghPath').value=g.path||'data.json';$('#ghBranch').value=g.branch||'main';$('#ghToken').value=g.token||'';$('#ghAuto').checked=!!g.auto;$('#ghUser').innerHTML='<option value="">선택 안 함 (공동)</option>'+D.settings.people.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');$('#ghUser').value=g.user||'';
 }
 const touchS=()=>{D.settings.updatedAt=now();changed();};
@@ -729,6 +756,8 @@ function setPerson(i,k,v){D.settings.people[i][k]=v;touchS();}
 function setCycleChanges(i,t){D.settings.people[i].cycleChanges=parsePairs(t).map(x=>({from:x.month,start:Math.max(1,Math.min(28,x.amount))}));touchS();}
 function setTax(pid,k,v){taxCfg(pid)[k]=num(v);touchS();}
 function setMethod(i,k,v){D.settings.payMethods[i][k]=v;touchS();}
+function setBill(i,pid,k,v){const m=D.settings.payMethods[i];const n=Math.max(0,Math.min(31,parseInt(v)||0))||null;
+  if(m.owner){m.bill={...(m.bill&&m.bill.pay!==undefined?m.bill:(m.bill&&m.bill[m.owner])||{}),[k]:n};}else{m.bill=m.bill&&m.bill.pay===undefined?m.bill:{};m.bill[pid]={...(m.bill[pid]||{}),[k]:n};}touchS();}
 function delMethod(i){if(confirm('결제수단을 목록에서 뺄까요? (기존 내역은 그대로)')){D.settings.payMethods.splice(i,1);touchS();}}
 $('#btnAddMethod').onclick=()=>{const n=$('#newMethod').value.trim();if(!n)return;if(D.settings.payMethods.some(m=>m.name===n)){alert('이미 있습니다');return;}D.settings.payMethods.push({name:n,type:$('#newMethodType').value,owner:$('#newMethodOwner').value});$('#newMethod').value='';touchS();};
 $('#btnCatSave').onclick=()=>{const c=$('#catText').value.split('\n').map(s=>s.trim()).filter(Boolean);if(!c.includes('수입'))c.push('수입');D.settings.categories=[...new Set(c)];D.settings.excludedCats=$('#exclCats').value.split(',').map(s=>s.trim()).filter(Boolean);touchS();};
