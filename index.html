@@ -1156,7 +1156,7 @@ function renderBal(){const sel=$('#balPerson');const v=sel.value;sel.innerHTML=D
 
 
 /* ---------- 새 버전 자동 반영 (GitHub Pages 캐시 대비) ---------- */
-const BUILD='b'+'1797596852';
+const BUILD='b'+'1797597058';
 async function checkUpdate(){try{const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/const BUILD='b'\+'([^']+)'/);if(m&&('b'+m[1])!==BUILD){let n=0;try{n=+sessionStorage.getItem('gb-upd')||0;if(n>=2)return;sessionStorage.setItem('gb-upd',n+1);}catch(e){}location.replace(location.pathname+'?v='+Date.now()+location.hash);}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate();});setInterval(checkUpdate,5*60*1000);setTimeout(checkUpdate,3000);
 
@@ -1178,13 +1178,28 @@ function renderStudent(){const W=x=>won(Math.round(x||0));const L=live(D.student
    <p class="mute" style="font-size:12px">${(()=>{const have=new Set(pays.filter(e=>e.person==='hy').map(e=>e.date.slice(0,7)));const miss=[];for(let m=1;m<=+ym.slice(5);m++){const k=ym.slice(0,4)+'-'+String(m).padStart(2,'0');if(!have.has(k))miss.push(m+'월');}return miss.length?`올해 형윤 학자금 납부가 가계부에 안 적힌 달: ${miss.join(', ')}. 실제로 안 나갔는지, 적는 것만 빠졌는지는 한국장학재단 납부내역에서 확인해 보세요.`:'';})()}</p></div>`;}
 
 /* ---------- 한마디 (최근 3개월 기준, 서로에게) ---------- */
+
+/* 편지 동기화: 최근 달만. 편지를 쓴 뒤 바뀐 내역을 바로 보여 주고, 다시 쓰기 요청을 남김(매일 새벽 반영) */
+function letWin(m){const [y,mm]=m.split('-').map(Number);const t=y*12+mm-1-2;return [`${Math.floor(t/12)}-${String(t%12+1).padStart(2,'0')}-01`,m+'-31'];}
+function letSyncBox(m,L,months){if(!L.length||m!==months[0])return '';const W=x=>won(Math.round(x||0));
+  const wrote=L.reduce((a,l)=>(l.updatedAt||'')>a?l.updatedAt:a,'');const [s,e]=letWin(m);
+  const ch=(D.entries||[]).filter(x=>x.date>=s&&x.date<=e&&(x.updatedAt||'')>wrote&&x.kind==='out').sort((a,b)=>b.amount-a.amount);
+  const req=live(D.letterReqs||[]).filter(r=>r.month===m).sort((a,b)=>(b.requestedAt||'').localeCompare(a.requestedAt||''))[0];
+  const pending=req&&!req.doneAt&&req.requestedAt>wrote;
+  const big=ch.filter(x=>x.amount>=300000);
+  return `<div class="card" style="background:#f7faf8"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="flex:1">편지 쓴 뒤 바뀐 가계부</b><button class="sm" ${pending?'disabled':''} onclick="letSync('${m}')">${pending?'다시 쓰기 요청됨':'편지 동기화'}</button></div>
+   <div class="mute" style="font-size:12.5px;margin-top:4px">편지 쓴 때: ${wrote?new Date(wrote).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'-'} · 그 뒤 바뀐 지출 <b>${ch.length}건 ${W(ch.reduce((a,x)=>a+x.amount,0))}</b>${big.length?` (30만 원 이상 ${big.length}건)`:''}</div>
+   ${ch.length?`<div style="font-size:12.5px;margin-top:4px">${ch.slice(0,5).map(x=>`${x.date.slice(5)} ${esc(pName(x.person))} ${esc(x.vendor)} <b>${W(x.amount)}</b>`).join('<br>')}${ch.length>5?`<br><span class="mute">외 ${ch.length-5}건</span>`:''}</div>`:''}
+   ${pending?`<div style="font-size:12.5px;margin-top:6px;color:#2b5ea8">다시 쓰기 요청이 들어갔어요. 매일 새벽 5시 반쯤 Claude가 이번 달 편지를 새 가계부로 다시 써요.</div>`:req&&req.doneAt?`<div class="mute" style="font-size:12px;margin-top:6px">마지막 다시 쓰기: ${new Date(req.doneAt).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</div>`:''}</div>`;}
+function letSync(m){D.letterReqs=D.letterReqs||[];const t=now();D.letterReqs.push({id:'lr'+Date.now().toString(36),month:m,by:me()||'',requestedAt:t,updatedAt:t});saveLocal();queuePush();renderLetters();}
+
 let LETM='';
 function renderLetters(){const all=live(D.letters||[]);const months=[...new Set(all.map(l=>l.month||'2026-12'))].sort().reverse();if(!months.includes(LETM))LETM=months[0]||'';
   const L=all.filter(l=>(l.month||'2026-12')===LETM).sort((a,b)=>(a.order??9)-(b.order??9));
   const mlab=m=>{const [y,mm]=m.split('-');return `${y}년 ${+mm}월 편지`;};
   const i=months.indexOf(LETM);const nav=`<div class="card"><h2 style="margin:0 0 8px">우리집 편지</h2><div style="display:flex;gap:6px;align-items:center"><button class="sm" ${i>=months.length-1?'disabled':''} onclick="LETM='${months[i+1]||''}';renderLetters()">◀</button><select style="flex:1" onchange="LETM=this.value;renderLetters()">${months.map(m=>`<option value="${m}"${m===LETM?' selected':''}>${mlab(m)}</option>`).join('')}</select><button class="sm" ${i<=0?'disabled':''} onclick="LETM='${months[i-1]||''}';renderLetters()">▶</button></div><p class="mute" style="font-size:12px;margin:8px 0 0">매달 1일 기준으로, 그달까지 최근 3개월 가계부를 보고 쓴 편지예요.</p></div>`;
   const sec=(t,c,arr)=>arr&&arr.length?`<div class="lt-sec ${c}"><div class="lt-h">${t}</div><ul>${arr.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:'';
-  $('#letBody').innerHTML=nav+L.map(l=>l.body?`<div class="card lt letter"><div class="lt-top"><h2>${esc(l.title||(pName(l.to)+'에게'))}</h2><span class="mute" style="font-size:12px">${esc(l.period||'')}</span></div>
+  $('#letBody').innerHTML=nav+letSyncBox(LETM,L,months)+L.map(l=>l.body?`<div class="card lt letter"><div class="lt-top"><h2>${esc(l.title||(pName(l.to)+'에게'))}</h2><span class="mute" style="font-size:12px">${esc(l.period||'')}</span></div>
     <p class="lt-hi">${esc(l.hi||'')}</p>${l.body.map(([h,t])=>`${h?`<div class="lt-ph">${esc(h)}</div>`:''}<p class="lt-p">${esc(t)}</p>`).join('')}<p class="lt-sign">${esc(l.sign||'')}</p></div>`:`<div class="card lt"><div class="lt-top"><h2>${esc(l.title||(pName(l.to)+'에게'))}</h2><span class="mute" style="font-size:12px">${esc(l.period||'')}</span></div>
     ${l.lead?`<p class="lt-lead">${esc(l.lead)}</p>`:''}${sec('생활습관','h',l.habit)}${sec('잘하고 있는 점','g',l.good)}${sec('힘들 것 같은 점','r',l.hard)}${sec('아쉬운 점','b',l.regret||l.tip)}${sec('노력해 볼 점','p',l.effort||l.next)}
     ${l.last?`<p class="lt-last">${esc(l.last)}</p>`:''}</div>`).join('')||'<p class="mute">아직 한마디가 없어요</p>';}
