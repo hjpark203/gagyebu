@@ -45,11 +45,30 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .two>.card{min-width:0;overflow:hidden}
 #recBoxes .scroll{overflow-x:auto}#recBoxes td,#recBoxes th{padding:5px 6px}#recBoxes td:nth-child(2){white-space:normal;min-width:90px}#recBoxes td:last-child{white-space:nowrap}#recBoxes .sm{padding:2px 6px;font-size:11px}
 @media(max-width:760px){.two{grid-template-columns:1fr}main{padding:10px}}
-#tAll .g0{background:#eef4fb}#tAll th.g0{background:#d9e6f5}#tAll .g1{background:#fbf1e8}#tAll th.g1{background:#f5dfca}#tAll .g2{background:#eef7ee}#tAll th.g2{background:#d8ecd8}#tAll .g3{background:#f6eefa}#tAll th.g3{background:#e9d9f2}#tAll .g4{background:#fbf7e4}#tAll th.g4{background:#f2eabd}#tAll .g5{background:#e9f6f6}#tAll th.g5{background:#cfe9e9}#tAll .gt{background:#f1f1f1}#tAll th.gt{background:#dedede}#tAll .gj{background:#fff7f0}#tAll th.gj{background:#f6e2cf}#tAll .gs{border-left:3px solid #7c8a84!important}
-#tAll tr:hover td{background:#eef5f2!important}
-#tAll .hc{background:#eef5f2!important}
-#tAll td.hx{background:#cfe5dc!important;font-weight:600;outline:1px solid var(--acc)}
-#tAll th.hc{color:var(--acc);font-weight:600}
+#tAll{border-collapse:separate;border-spacing:0;font-size:12.5px}
+#tAll th,#tAll td{border-bottom:1px solid #f0eee9;padding:7px 10px;background:#fff}
+#tAll th.lh{text-align:left;border-top:3px solid var(--c);background:#fff;padding:8px 10px 6px;vertical-align:top;border-left:1px solid #f0eee9}
+#tAll th.tot{background:#fbfaf8}
+#tAll .ln{font-weight:650;color:var(--ink);font-size:13px;display:flex;align-items:center;gap:6px;white-space:nowrap}
+#tAll .ln i{width:8px;height:8px;border-radius:50%;display:inline-block}
+#tAll .lm{color:var(--mute);font-size:11px;font-weight:400;margin-top:2px}
+#tAll th.sub{font-size:11px;color:#9a9ea6;font-weight:500;background:#fff;border-bottom:1px solid #e6e3dc}
+#tAll .gs{border-left:1px solid #f0eee9}
+#tAll td.mc,#tAll th.mc{position:sticky;left:0;z-index:2;background:#fff;color:var(--mute);font-weight:500;white-space:nowrap;border-right:1px solid #e6e3dc}
+#tAll th.mc{z-index:4;vertical-align:bottom}
+#tAll .z{color:#d4d1ca}
+#tAll .bal{color:#4a4f57}
+#tAll .strong{font-weight:650;color:var(--ink)}
+#tAll .done{font-size:11px;color:var(--acc);background:var(--acc2);border-radius:8px;padding:1px 6px}
+#tAll tr.past td{color:#8a8f97}#tAll tr.past td.strong{color:#6b7079}
+#tAll tr.cur td{background:#fffbea}#tAll tr.cur td.mc{color:var(--ink);font-weight:700}
+#tAll .now{font-size:10px;background:#f2c94c;color:#5a4500;border-radius:8px;padding:1px 6px;margin-left:2px}
+#tAll .tag2{font-size:10px;color:#9a9ea6;border:1px solid #e6e3dc;border-radius:8px;padding:0 5px;margin-left:2px}
+#tAll .pct{display:inline-block;width:46px;height:5px;background:#f1ebe3;border-radius:3px;margin-right:6px;vertical-align:middle;overflow:hidden}#tAll .pct i{display:block;height:100%;background:#b8742e}
+#tAll tr:hover td{background:#f4f8f6!important}
+#tAll .hc{background:#f4f8f6!important}
+#tAll td.hx{background:#dcefe7!important;color:var(--ink)!important;font-weight:650;box-shadow:inset 0 0 0 1px var(--acc)}
+#tAll th.hc{color:var(--acc)!important}
 dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%}
 </style>
 </head>
@@ -697,15 +716,18 @@ function renderAllLoans(){
   const months=sorted.slice(0,cut+span);
   const dep=m=>{const d=(j.deposit||[]).filter(x=>x.month<=m).sort((a,b)=>a.month.localeCompare(b.month)).pop();return d?d.amount:0;};
   let ours=+j.start||0;const last=ls.map(l=>(l.history||[]).length?null:l.balance);const past=j.past||{};
-  const g=i=>'g'+(i%6);
-  let h='<tr><th rowspan="2" style="left:0;z-index:2;position:sticky">월</th>'+ls.map((l,i)=>`<th colspan="4" class="${g(i)} gs">${esc(l.name)}<div class="mute">${(+l.rate).toFixed(2)}% · ${esc(pName(l.person))}${l.jeonse?' · 이 집':''}</div></th>`).join('')+`<th colspan="4" class="gt gs">합계</th><th colspan="3" class="gj gs">전세금</th></tr><tr>`+
-    ls.map((l,i)=>`<th class="n ${g(i)} gs">원금</th><th class="n ${g(i)}">이자</th><th class="n ${g(i)}">합계</th><th class="n ${g(i)}">잔액</th>`).join('')+`<th class="n gt gs">총지불</th><th class="n gt">총원금</th><th class="n gt">총이자</th><th class="n gt">총잔액</th><th class="n gj gs">보증금</th><th class="n gj">우리돈</th><th class="n gj">비율</th></tr>`;
-  for(const m of months){let tp=0,ti=0;let row='';
+  const COL=['#3b7dd8','#e0873a','#2f9e6b','#8e63cf','#c79a1c','#2a9fa8'];const col=i=>COL[i%COL.length];
+  const z=v=>v?won(v):'<span class="z">–</span>';
+  const fmtM=m=>`${m.slice(2,4)}.${m.slice(5)}`;
+  let h='<tr><th rowspan="2" class="mc">월</th>'+ls.map((l,i)=>`<th colspan="3" class="lh" style="--c:${col(i)}"><div class="ln"><i style="background:${col(i)}"></i>${esc(l.name)}</div><div class="lm">${(+l.rate).toFixed(2)}% · ${esc(pName(l.person))}${l.jeonse?' · 이 집':''}${l.balance<0.5?' · 완제':''}</div></th>`).join('')+
+    `<th colspan="4" class="lh tot" style="--c:#2b2f36"><div class="ln">월 합계</div><div class="lm">모든 대출</div></th><th colspan="2" class="lh tot" style="--c:#b8742e"><div class="ln">전세금 중 우리돈</div><div class="lm">보증금 ${won(dep(thisYM()))}</div></th></tr><tr>`+
+    ls.map(()=>`<th class="n sub gs">원금</th><th class="n sub">이자</th><th class="n sub">잔액</th>`).join('')+`<th class="n sub gs">납부</th><th class="n sub">원금</th><th class="n sub">이자</th><th class="n sub">총잔액</th><th class="n sub gs">금액</th><th class="n sub">비율</th></tr>`;
+  for(const m of months){let tp=0,ti=0;let row='';const isPast=j.asOf&&m<=j.asOf;
     ls.forEach((l,i)=>{const r=sch[i][m];if(r){last[i]=r.balance;tp+=r.principal;ti+=r.interest;if(l.jeonse&&(!j.asOf||m>j.asOf))ours+=r.principal;}else if(m>l.asOf&&last[i]===null)last[i]=l.balance;
-      const c=g(i);row+=r?`<td class="n ${c} gs">${won(r.principal)}</td><td class="n ${c}">${won(r.interest)}</td><td class="n ${c}">${won(r.total)}</td><td class="n ${c}">${won(r.balance)}</td>`:`<td class="n mute ${c} gs">-</td><td class="n mute ${c}">-</td><td class="n mute ${c}">-</td><td class="n mute ${c}">${last[i]===null?'-':won(last[i])}</td>`;});
+      row+=r?`<td class="n gs">${z(r.principal)}</td><td class="n">${z(Math.round(r.interest))}</td><td class="n bal">${r.balance<0.5?'<span class="done">완제</span>':won(r.balance)}</td>`:`<td class="n gs"><span class="z">–</span></td><td class="n"><span class="z">–</span></td><td class="n bal">${last[i]===null?'<span class="z">–</span>':last[i]<0.5?'<span class="z">완제</span>':won(last[i])}</td>`;});
     if(!j.asOf||m>j.asOf)ours+=(j.save||[]).filter(x=>x.month===m).reduce((a,x)=>a+x.amount,0);
     const d=dep(m),tb=last.reduce((a,b)=>a+(b||0),0);const oursM=(j.asOf&&m<=j.asOf&&past[m]!=null)?past[m]:ours;const cm=m===thisYM();
-    h+=`<tr data-m="${m}"><td style="position:sticky;left:0;background:${cm?'#fff3c4':'#fff'};${cm?'font-weight:700':''}">${m}${j.asOf&&m<=j.asOf?'<span class="mute" style="font-size:10px"> 실제</span>':''}</td>${row}<td class="n gt gs"><b>${won(tp+ti)}</b></td><td class="n gt">${won(tp)}</td><td class="n gt">${won(ti)}</td><td class="n gt"><b>${won(tb)}</b></td><td class="n gj gs">${d?won(d):'-'}</td><td class="n gj">${won(oursM)}</td><td class="n gj">${d?(oursM/d*100).toFixed(1)+'%':'-'}</td></tr>`;}
+    h+=`<tr data-m="${m}" class="${cm?'cur':''}${isPast?' past':''}"><td class="mc">${fmtM(m)}${cm?' <span class="now">이번 달</span>':isPast?' <span class="tag2">실제</span>':''}</td>${row}<td class="n gs strong">${won(tp+ti)}</td><td class="n">${z(tp)}</td><td class="n">${won(Math.round(ti))}</td><td class="n strong">${won(tb)}</td><td class="n gs">${won(oursM)}</td><td class="n"><span class="pct"><i style="width:${d?Math.min(100,oursM/d*100):0}%"></i></span>${d?(oursM/d*100).toFixed(1)+'%':'-'}</td></tr>`;}
   $('#tAll').innerHTML=h;fitAll();
   const cur=$('#tAll tr[data-m="'+thisYM()+'"]'),w=$('#allWrap');if(cur&&w){const hh=$('#tAll').rows[0].offsetHeight+$('#tAll').rows[1].offsetHeight;w.scrollTop=Math.max(0,cur.offsetTop-hh-cur.offsetHeight*2);}}
 /* 표 높이를 머리글 + 12개월만큼으로 맞추고, 그 이상은 표 안에서 스크롤. 머리글 2줄은 위에 고정 */
@@ -876,7 +898,7 @@ async function chatSend(text){const g=ghCfg();const msg={id:uid(),from:me(),text
 function lastSeen(){try{return localStorage.getItem('gagyebu-chat-seen')||'';}catch(e){return '';}}
 function renderChat(){const L=$('#chatList');const atBottom=L.scrollHeight-L.scrollTop-L.clientHeight<40;
   L.innerHTML=CHAT.msgs.map(m=>{const mine=m.from===me();const t=new Date(m.at);const ts=`${t.getMonth()+1}/${t.getDate()} ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}`;
-    return `<div style="align-self:${mine?'flex-end':'flex-start'};max-width:80%"><div class="mute" style="font-size:11px;text-align:${mine?'right':'left'}">${mine?'':esc(pName(m.from))+' · '}${ts}</div><div style="background:${mine?'var(--acc)':'#fff'};color:${mine?'#fff':'var(--ink)'};border:1px solid ${mine?'var(--acc)':'var(--line)'};border-radius:12px;padding:6px 10px;white-space:pre-wrap;word-break:break-word">${esc(m.text)}</div></div>`;}).join('')||'<div class="mute" style="margin:auto">아직 대화가 없습니다</div>';
+    return `<div style="align-self:${mine?'flex-end':'flex-start'};max-width:80%"><div class="mute" style="font-size:11px;text-align:${mine?'right':'left'}"><b style="color:${mine?'var(--acc)':'var(--ink)'}">${esc(m.from?pName(m.from):'이름 없음')}</b>${mine?' (나)':''} · ${ts}</div><div style="background:${mine?'var(--acc)':'#fff'};color:${mine?'#fff':'var(--ink)'};border:1px solid ${mine?'var(--acc)':'var(--line)'};border-radius:12px;padding:6px 10px;white-space:pre-wrap;word-break:break-word">${esc(m.text)}</div></div>`;}).join('')||'<div class="mute" style="margin:auto">아직 대화가 없습니다</div>';
   if(atBottom||chatOpen)L.scrollTop=L.scrollHeight;
   const unread=CHAT.msgs.filter(m=>m.from!==me()&&m.at>lastSeen()).length;
   if(chatOpen&&CHAT.msgs.length){try{localStorage.setItem('gagyebu-chat-seen',CHAT.msgs[CHAT.msgs.length-1].at);}catch(e){}}
