@@ -226,6 +226,9 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .ktag{font-size:10.5px;padding:0 6px;border-radius:8px;background:#eee;font-weight:700}.k카드{background:#e8f0fe;color:#1a56b0}.k대출{background:#fde8e6;color:#b03a2e}.k이체{background:#eef6ee;color:#2c7a4b}
 .balin{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:end;margin:10px 0;padding:10px;background:#f7faf8;border-radius:10px}.balin label{min-width:200px}.balres{font-weight:700;font-size:14px;padding:6px 10px;border-radius:8px}.balres.ok{background:#e9f6ee;color:#2c7a4b}.balres.mid{background:#fff3d6;color:#9a6700}.balres.bad{background:#fde8e6;color:#c0392b}
 .bh{font-size:14px;margin:14px 0 4px}
+.evcard{padding:12px 14px}.evsoon{border-color:#f0b9a8;background:#fffaf7}.evhd{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.evname{font-size:15.5px}.evdd{font-weight:800;color:#c0392b;font-size:15px;white-space:nowrap}
+.evbody{display:grid;grid-template-columns:1.2fr 1fr;gap:12px;margin-top:8px}.evbody textarea{width:100%;font:inherit;font-size:13px;line-height:1.5;resize:vertical}.evsum{font-size:13px;margin:4px 0}.evmemo{width:100%;font-size:12.5px}.evpast{font-size:12.5px;line-height:1.6;background:#fafaf7;border-radius:8px;padding:6px 10px}
+@media(max-width:760px){.evbody{grid-template-columns:1fr}}
 dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%}
 </style>
 </head>
@@ -245,6 +248,7 @@ dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%
     <button data-t="pay">급여</button>
     <button data-t="tax">연말정산</button>
     <button data-t="balance">통장 잔액</button>
+    <button data-t="events">경조사</button>
     <button data-t="strategy">전략</button>
     <button data-t="settings">설정</button>
   </nav>
@@ -459,6 +463,10 @@ dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%
 
 <!-- 설정 -->
 <section id="balance"><div class="card" style="padding:10px 14px"><div class="row"><label>누구<select id="balPerson"></select></label><span class="mute" style="font-size:12.5px;align-self:center">다음 월급날까지 통장에서 빠져나갈 돈을 날짜순으로 보여 줘요.</span></div></div><div id="balBody"></div></section>
+<section id="events"><div class="card"><h2>고정 경조사 (해마다 돌아오는 날)</h2><div id="evTop"></div>
+  <form id="fEv" class="row" style="margin-top:10px" onsubmit="event.preventDefault();addEv()"><label style="flex:1;min-width:140px">이름<input name="name" placeholder="예: 형윤 생일"></label><label>달력<select name="cal"><option value="solar">양력</option><option value="lunar">음력(1월만)</option><option value="seol">설날</option><option value="chuseok">추석</option></select></label><label>월<input name="month" type="number" min="1" max="12" style="width:64px"></label><label>일<input name="day" type="number" min="1" max="31" style="width:64px"></label><button class="pri" type="submit">추가</button></form>
+  <p class="mute" style="font-size:12px;margin-bottom:0">설날·추석과 음력 날짜는 한국천문연구원 달력자료로 2029년까지 계산해요. "지난번 가계부에서 찾은 지출"은 작년 그 날짜 25일 전~7일 후 내역 중 '찾는 말'이 들어간 것을 모은 거예요.</p></div>
+  <div id="evList"></div></section>
 <section id="strategy"><div id="stratBody"></div></section>
 
 <section id="settings">
@@ -992,6 +1000,35 @@ function renderPay(){const ps=$('#payPerson'),v=ps.value;ps.innerHTML=D.settings
   const netW=work.reduce((a,s)=>a+(s.net!=null?s.net:sum(s.pay)-sum(s.ded)),0);const months=new Set(work.map(s=>s.date.slice(0,7))).size;const tax=work.reduce((a,s)=>a+((s.ded||{})['소득세']||0)+((s.ded||{})['지방소득세']||0),0);
   $('#payKpis').innerHTML=[['지급 합계 (퇴직금 제외)',gross,''],['비과세',ntSum,''],['총급여 (연말정산용)',gross-ntSum,'in'],['실수령 합계',netW,''],[`월평균 실수령 (${months}개월)`,months?netW/months:0,''],['원천징수 세금 (소득세+지방)',tax,'out']]
     .map(([l,v,c])=>`<div class="kpi"><div class="l">${l}</div><div class="v ${c}">${won(v)}</div></div>`).join('');}
+
+/* ---------- 고정 경조사 ---------- */
+/* 설날·추석 양력 날짜: 한국천문연구원 달력자료 기준 (2026~2029). 음력 1월 날짜 = 설날 + (일-1) */
+const SEOL={2026:'2026-02-17',2027:'2027-02-07',2028:'2028-01-27',2029:'2029-02-13'};
+const CHUSEOK={2026:'2026-09-25',2027:'2027-09-15',2028:'2028-10-03',2029:'2029-09-22'};
+function evDate(ev,y){if(ev.cal==='seol')return SEOL[y]?addDays(SEOL[y],ev.offset||0):null;if(ev.cal==='chuseok')return CHUSEOK[y]?addDays(CHUSEOK[y],ev.offset||0):null;
+  if(ev.cal==='lunar'){if(+ev.month!==1||!SEOL[y])return null;return addDays(SEOL[y],(+ev.day||1)-1);}
+  const ld=lastDay(y,+ev.month);return y+'-'+String(ev.month).padStart(2,'0')+'-'+String(Math.min(+ev.day||1,ld)).padStart(2,'0');}
+function evNext(ev,from){const y=+from.slice(0,4);for(const yy of [y,y+1,y+2]){const d=evDate(ev,yy);if(d&&d>=from)return d;}return null;}
+function evPrev(ev,before){const y=+before.slice(0,4);for(const yy of [y,y-1,y-2]){const d=evDate(ev,yy);if(d&&d<before)return d;}return null;}
+const evTotal=ev=>(ev.items||[]).reduce((a,i)=>a+(+i.amount||0),0);
+function evPast(ev){const td=today();const pd=evPrev(ev,addDays(td,1));if(!pd||!ev.kw)return {date:pd,list:[],sum:0};let re;try{re=new RegExp(ev.kw);}catch(e){return {date:pd,list:[],sum:0};}
+  const list=live(D.entries).filter(e=>e.kind==='out'&&e.date>=addDays(pd,-25)&&e.date<=addDays(pd,7)&&re.test((e.vendor||'')+' '+(e.memo||'')));return {date:pd,list,sum:list.reduce((a,e)=>a+e.amount,0)};}
+function evCalLabel(ev,d){if(ev.cal==='seol')return '설날 '+(ev.offset?(ev.offset<0?(-ev.offset)+'일 전':ev.offset+'일 후'):'당일');if(ev.cal==='chuseok')return '추석 '+(ev.offset?(ev.offset<0?(-ev.offset)+'일 전':ev.offset+'일 후'):'당일');if(ev.cal==='lunar')return `음력 ${ev.month}월 ${ev.day}일`;return `매년 ${ev.month}월 ${ev.day}일`;}
+function setEv(id,k,v){const ev=(D.events||[]).find(x=>x.id===id);if(!ev)return;if(k==='items'){ev.items=String(v).split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const m=l.match(/^(.*?)[\s:]+([\d,]+)\s*원?$/);return m?{to:m[1].trim(),amount:num(m[2])}:{to:l,amount:0};});}else ev[k]=v;ev.updatedAt=now();saveLocal();queuePush();renderEvents();}
+function delEv(id){if(!confirm('이 경조사를 지울까요?'))return;const ev=D.events.find(x=>x.id===id);ev.deleted=true;ev.updatedAt=now();changed();}
+function addEv(){const f=$('#fEv');const name=f.name.value.trim();if(!name)return alert('이름을 넣어 주세요');D.events=D.events||[];
+  D.events.push({id:uid(),updatedAt:now(),name,cal:f.cal.value,month:+f.month.value||1,day:+f.day.value||1,offset:0,items:[],kw:name.replace(/\s/g,'').slice(0,4),memo:''});f.reset();changed();}
+function renderEvents(){const td=today();const W=x=>won(Math.round(x||0));const evs=live(D.events||[]).map(ev=>{const nx=evNext(ev,td);const p=evPast(ev);const plan=evTotal(ev);return {ev,nx,p,plan,est:plan||p.sum};}).sort((a,b)=>(a.nx||'9999').localeCompare(b.nx||'9999'));
+  const dd=d=>{if(!d)return '';const n=Math.round((dparse(d)-dparse(td))/864e5);return n===0?'오늘':'D-'+n;};
+  const y12=addDays(td,365);const yr=evs.filter(x=>x.nx&&x.nx<=y12);const tot=yr.reduce((a,x)=>a+x.est,0);
+  const soon=evs.filter(x=>x.nx&&x.nx<=addDays(td,60));
+  $('#evTop').innerHTML=`<div class="kpis"><div class="kpi"><div class="l">앞으로 60일 (${soon.length}건)</div><div class="v out">${W(soon.reduce((a,x)=>a+x.est,0))}</div></div><div class="kpi"><div class="l">앞으로 1년 (${yr.length}건, 예상)</div><div class="v">${W(tot)}</div></div><div class="kpi"><div class="l">매달 모아 두면 좋은 돈</div><div class="v in">${W(tot/12)}</div><div class="mute" style="font-size:11px">1년 예상 ÷ 12</div></div></div>`;
+  $('#evList').innerHTML=evs.map(({ev,nx,p,plan,est})=>`<div class="card evcard${nx&&nx<=addDays(td,30)?' evsoon':''}"><div class="evhd"><div><b class="evname">${esc(ev.name)}</b>${ev.approx?' <span class="tag">날짜 대략</span>':''}<div class="mute" style="font-size:12px">${evCalLabel(ev)}${nx?` → 다음: <b>${dlab(nx)} ${nx.slice(0,4)}</b>`:' → 날짜표 없음'}</div></div><div class="evdd">${dd(nx)}</div></div>
+    <div class="evbody"><div><div class="mute" style="font-size:11.5px">챙길 사람·금액 (한 줄에 "누구 금액")</div><textarea rows="${Math.max(2,(ev.items||[]).length)}" onchange="setEv('${ev.id}','items',this.value)" placeholder="예: 시어머님 100000">${esc((ev.items||[]).map(i=>i.to+(i.amount?' '+i.amount:'')).join('\n'))}</textarea>
+      <div class="evsum">${plan?`계획 <b>${W(plan)}</b>`:'<span class="mute">금액 미정</span>'}${!plan&&p.sum?` · 지난번 기준 예상 <b>${W(p.sum)}</b>`:''}</div>
+      <input class="evmemo" value="${esc(ev.memo||'')}" placeholder="메모 (선물 아이디어 등)" onchange="setEv('${ev.id}','memo',this.value)"></div>
+     <div class="evpast"><div class="mute" style="font-size:11.5px">지난번${p.date?` (${p.date})`:''} 가계부에서 찾은 지출</div>${p.list.length?p.list.map(e=>`<div>${e.date.slice(5)} ${esc(e.vendor)} <b>${W(e.amount)}</b> <span class="mute">${esc(pName(e.person))}</span></div>`).join('')+`<div style="margin-top:2px">합계 <b>${W(p.sum)}</b></div>`:'<div class="mute">찾은 지출 없음</div>'}
+      <div class="mute" style="font-size:11px;margin-top:4px">찾는 말: <input value="${esc(ev.kw||'')}" style="width:150px;font-size:11px;padding:1px 4px" onchange="setEv('${ev.id}','kw',this.value)"> <button class="sm del" onclick="delEv('${ev.id}')">삭제</button></div></div></div></div>`).join('')||'<p class="mute">경조사가 없어요</p>';}
 
 /* ---------- 통장 잔액 (다음 월급까지) ---------- */
 /* 공휴일: 우주항공청 월력요항 기준 (2026 남은 것, 2027 전체). 은행은 주말·공휴일에 자동이체·카드결제를 다음 영업일로, 급여는 이전 영업일로 옮긴다는 사용자 설정 */
@@ -1903,7 +1940,7 @@ setInterval(()=>{presBeat();},60000);document.addEventListener('visibilitychange
 
 /* ---------- 전체 그리기 ---------- */
 function renderAll(){$('#emptyBox').style.display=(live(D.entries).length||live(D.loans).length)?'none':'';fillSelects();const on=($('section.on')||{}).id;
-  if(on==='entry')renderList();if(on==='summary')renderSummary();if(on==='recurring')renderRec();if(on==='loans')renderLoans();if(on==='tax')renderTax();if(on==='strategy')renderStrategy();if(on==='balance')renderBal();if(on==='pay')renderPay();if(on==='settings'){renderSettings();renderPwBox();fillJs();}}
+  if(on==='entry')renderList();if(on==='summary')renderSummary();if(on==='recurring')renderRec();if(on==='loans')renderLoans();if(on==='tax')renderTax();if(on==='strategy')renderStrategy();if(on==='balance')renderBal();if(on==='events')renderEvents();if(on==='pay')renderPay();if(on==='settings'){renderSettings();renderPwBox();fillJs();}}
 load();
 fE.date.value=today();$('#listQ').value='';setTimeout(()=>{if($('#listQ').value){$('#listQ').value='';renderList();}},800);$('#listMonth').value=(me()?cycleMonth(today(),me()):thisYM());$('#sumMonth').value=thisYM();$('#recMonth').value=thisYM();$('#taxYear').value=new Date().getFullYear();
 fillSelects();toggleKind();loanTypeUI();renderAll();
