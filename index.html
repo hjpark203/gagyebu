@@ -166,8 +166,8 @@ dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%
   <div class="kpis" id="loanKpis" style="margin-bottom:14px"></div>
   <div class="card" >
     <div class="row" style="margin-bottom:8px"><h2 style="margin:0;flex:1">대출 전체 정리 (엑셀 '대출정리' 형식)</h2>
-      <label>기간<select id="allSpan"><option value="12">12개월</option><option value="36" selected>36개월</option><option value="60">60개월</option><option value="600">전체</option></select></label></div>
-    <div class="scroll" style="max-height:600px"><table id="tAll"></table></div>
+      <label>기간<select id="allSpan"><option value="12">12개월</option><option value="24">24개월</option><option value="36" selected>36개월</option><option value="60">60개월</option><option value="600">전체</option></select></label></div>
+    <div class="scroll" id="allWrap" style="max-height:420px"><table id="tAll"></table></div>
     <p class="mute">대출마다 원금·이자·합계·잔액, 오른쪽에 월 총지불·총원금·총이자·총 부채 잔액과 전세금 중 우리돈(비율)을 보여 줍니다.</p>
   </div>
   <div class="card">
@@ -620,7 +620,15 @@ function renderAllLoans(){
     if(!j.asOf||m>j.asOf)ours+=(j.save||[]).filter(x=>x.month===m).reduce((a,x)=>a+x.amount,0);
     const d=dep(m),tb=last.reduce((a,b)=>a+b,0);
     h+=`<tr><td style="position:sticky;left:0;background:#fff">${m}</td>${row}<td class="n gt gs"><b>${won(tp+ti)}</b></td><td class="n gt">${won(tp)}</td><td class="n gt">${won(ti)}</td><td class="n gt"><b>${won(tb)}</b></td><td class="n gj gs">${d?won(d):'-'}</td><td class="n gj">${won(ours)}</td><td class="n gj">${d?(ours/d*100).toFixed(1)+'%':'-'}</td></tr>`;}
-  $('#tAll').innerHTML=h;}
+  $('#tAll').innerHTML=h;fitAll();}
+/* 표 높이를 머리글 + 12개월만큼으로 맞추고, 그 이상은 표 안에서 스크롤. 머리글 2줄은 위에 고정 */
+function fitAll(){const t=$('#tAll'),w=$('#allWrap');const r=t.rows;if(r.length<3)return;const h0=r[0].offsetHeight,h1=r[1].offsetHeight,hr=r[2].offsetHeight;
+  if(!h0||!hr){w.style.maxHeight='420px';return;}
+  [...r[0].cells].forEach(c=>{c.style.position='sticky';c.style.top='0px';c.style.zIndex=c.cellIndex===0?4:3;});
+  [...r[1].cells].forEach(c=>{c.style.position='sticky';c.style.top=h0+'px';c.style.zIndex=3;});
+  r[0].cells[0].style.left='0px';
+  w.style.maxHeight=(h0+h1+hr*12+2)+'px';}
+window.addEventListener('resize',()=>{if($('#loans').classList.contains('on'))fitAll();});
 
 /* ---------- 연말정산 ---------- */
 $('#taxYear').addEventListener('input',renderTax);
