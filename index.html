@@ -1199,12 +1199,11 @@ function renderPlan6(){const W=x=>won(Math.round(x));const people=D.settings.peo
    <tr class="sub"><td>남는 돈</td>${rows.map(r=>`<td class="n ${r.left<0?'out':'in'}"><b>${W(r.left)}</b></td>`).join('')}</tr></table></div>
    <details style="margin-top:8px"><summary class="mute" style="cursor:pointer;font-size:12.5px">통장 출금 목록 보기</summary><div style="font-size:12.5px;line-height:1.7;margin-top:6px">${rows.map(r=>`<b>${lab(r)}</b> ${r.acct.map(a=>esc(a.name)+' '+W(a.amt)).join(' · ')||'-'}`).join('<br>')}</div></details></div>`;
   const n=Math.min(...people.map(p=>per[p].length));const tot=[];for(let i=0;i<n;i++){const a=people.map(p=>per[p][i]);tot.push({lab:`${+a[0].st.slice(5,7)}월 월급`,card:a.reduce((x,r)=>x+r.card,0),acct:a.reduce((x,r)=>x+r.acctSum+r.liv+r.evSum,0),out:a.reduce((x,r)=>x+r.outSum,0),sal:a.reduce((x,r)=>x+r.sal,0),left:a.reduce((x,r)=>x+r.left,0)});}
-  let cum=0;const cums=tot.map(t=>cum+=t.left);
   $('#p6Body').innerHTML=`<div class="card"><h2>지금 월급 + 앞으로 ${n-1}번 · 둘 합계</h2><p class="mute" style="font-size:12px;margin-top:-4px">통장 잔액 탭 '월급별 정산'과 같은 계산이에요. 한 칸 = 월급날 당일부터 다음 월급 전날까지 그 월급으로 내는 돈(카드값은 결제일 기준). 카드값 예상 = 이미 적힌 할부·예정 + 정기납부 + 평소 생활비. 생일·여행처럼 아직 안 적은 지출은 빠져 있어요.</p>
    <div style="overflow-x:auto"><table class="p6"><tr><th></th>${tot.map(t=>`<th class="n">${t.lab}</th>`).join('')}</tr>
    <tr><td>카드값</td>${tot.map(t=>`<td class="n">${W(t.card)}</td>`).join('')}</tr><tr><td>통장 출금·생활비·경조사</td>${tot.map(t=>`<td class="n">${W(t.acct)}</td>`).join('')}</tr>
    <tr class="sub"><td>나갈 돈</td>${tot.map(t=>`<td class="n out"><b>${W(t.out)}</b></td>`).join('')}</tr><tr><td>월급</td>${tot.map(t=>`<td class="n in">${W(t.sal)}</td>`).join('')}</tr>
-   <tr class="sub"><td>남는 돈</td>${tot.map(t=>`<td class="n ${t.left<0?'out':'in'}"><b>${W(t.left)}</b></td>`).join('')}</tr><tr><td>쌓이는 돈 (누적)</td>${cums.map(c=>`<td class="n ${c<0?'out':''}">${W(c)}</td>`).join('')}</tr></table></div></div>
+   <tr class="sub"><td>남는 돈</td>${tot.map(t=>`<td class="n ${t.left<0?'out':'in'}"><b>${W(t.left)}</b></td>`).join('')}</tr></table></div></div>
    ${people.map(p=>tbl(p,per[p])).join('')}`;}
 
 /* ---------- 다음 카드값 예상: 지금까지 + 정해진 돈(할부·예정·정기) + 평소 쓰던 만큼 × 남은 날 ---------- */
@@ -1304,7 +1303,7 @@ function settleBox(pid){const A=salAnchors(pid);if(A.length<2)return '';const cu
    <p class="mute" style="font-size:12px">현금 결제와 신용카드 사용 건은 통장에서 바로 안 빠지므로, 신용카드는 결제일에 카드값으로만 셌어요.</p></div>`;}
 
 /* ---------- 새 버전 자동 반영 (GitHub Pages 캐시 대비) ---------- */
-const BUILD='b'+'1798070250';
+const BUILD='b'+'1798070381';
 async function checkUpdate(){try{const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/const BUILD='b'\+'([^']+)'/);if(m&&('b'+m[1])!==BUILD){let n=0;try{n=+sessionStorage.getItem('gb-upd')||0;if(n>=2)return;sessionStorage.setItem('gb-upd',n+1);}catch(e){}location.replace(location.pathname+'?v='+Date.now()+location.hash);}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate();});setInterval(checkUpdate,5*60*1000);setTimeout(checkUpdate,3000);
 
