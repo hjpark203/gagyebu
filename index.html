@@ -1150,7 +1150,7 @@ function flowsBetween(pid,from,to){/* from 초과 ~ to 이하 (실제 출금일 
   for(const mn of used){if(meth(mn).type!=='credit')continue;const b=getBill(mn,pid);if(!b){miss.push(mn);continue;}
     for(let m=addMonths(from.slice(0,7),-1),i=0;i<4;i++,m=addMonths(m,1)){const per=billPeriod(b,m);const adj=shiftBiz(per.payDate,1);if(!(adj>from&&adj<=to))continue;
       if(!per.from){miss.push(mn+' (이용기간 없음)');continue;}const amt=all.filter(x=>x.person===pid&&x.method===mn&&x.date>=per.from&&x.date<=per.to).reduce((a,x)=>a+x.part,0);
-      const open=per.to>=today();let est=amt,note='';if(open){try{const cb=cardBill(pid,{name:mn},m,all.filter(x=>x.person===pid));if(cb&&cb.mid>amt){est=cb.mid;note=` · 예상 (가계부에 적힌 ${won(Math.round(amt))}${per.from>today()?'(할부·예정)':''} + 정기납부·평소 생활비)`;}}catch(e){}}
+      const open=per.to>=today();let est=amt,note='';if(open){try{const cb=cardBill(pid,{name:mn},m,all.filter(x=>x.person===pid));if(cb&&cb.mid>amt){est=cb.mid;note=` · 예상 = 일시불 ${won(Math.round(cb.lump))} + 할부 ${won(Math.round(cb.inst))} + 정기·예정 ${won(Math.round(cb.sched))} + 평소 생활비 ${won(Math.round(cb.varEst))}`;}}catch(e){}}
       if(est)out.push({raw:per.payDate,date:adj,name:`${mn}카드 (${per.from.slice(5).replace('-','/')}~${per.to.slice(5).replace('-','/')} 사용분)${note}`,amt:Math.round(est),kind:'카드',src:'카드',open:open&&per.from<=today()});}}
   out.sort((a,b)=>a.date.localeCompare(b.date)||b.amt-a.amt);return {out,miss:[...new Set(miss)]};}
 function incomeNear(pid,raw,adj){const es=live(D.entries).filter(e=>e.person===pid&&e.kind==='in'&&e.category!=='이체'&&/월급|급여|시간외|기본급|상여|성과|수당/.test(e.vendor||'')&&!/용돈|환급|정산|실비/.test(e.vendor||'')&&e.date>=addDays(raw,-6)&&e.date<=addDays(raw,3));if(es.length)return {amt:es.reduce((a,e)=>a+e.amount,0),src:es.map(e=>e.vendor).join('·')};
@@ -1176,7 +1176,8 @@ function cardBill(pid,card,M,P){const td=today();const b=getBill(card.name,pid);
   const lastVar=P.filter(x=>x.method===card.name&&x.date<=td&&!isFix(x)).reduce((a,x)=>x.date>a?x.date:a,'');if(!lastVar||dcount(lastVar,td)>31)rates.splice(0,rates.length,0);
   const rs=rates.sort((a,b)=>a-b);const med=rs.length?rs[Math.floor((rs.length-1)/2)]:0;
   const days=done?0:(bp.from>td?dcount(bp.from,bp.to):dcount(addDays(td,1),bp.to));const base=sofar+futSum+recSum;
-  return {card:card.name,bp,pay:shiftBiz(bp.payDate,1),done,sofar,fixed:futSum+recSum,fixedList:[...fut.map(x=>x.vendor),...recs],med,days,lo:base+(rs[0]||0)*days,mid:base+med*days,hi:base+(rs[rs.length-1]||0)*days};}
+  const isInst=x=>/\(\d+\/\d+회차/.test(x.vendor||'')||(x.n||1)>1;const inst=cp.filter(isInst).reduce((a,x)=>a+amt(x),0);const isReg=x=>FIXRX.test((x.vendor||'')+' '+(x.memo||''))||/통신비|보험|컨텐츠/.test(x.category);const lump=cp.filter(x=>!isInst(x)&&x.date<=td&&!isReg(x)).reduce((a,x)=>a+amt(x),0);const sched=cp.filter(x=>!isInst(x)&&(x.date>td||isReg(x))).reduce((a,x)=>a+amt(x),0)+recSum;
+  return {lump,inst,sched,varEst:med*days,instList:cp.filter(isInst).map(x=>x.vendor),schedList:[...cp.filter(x=>!isInst(x)&&(x.date>td||isReg(x))).map(x=>x.vendor),...recs],card:card.name,bp,pay:shiftBiz(bp.payDate,1),done,sofar,fixed:futSum+recSum,fixedList:[...fut.map(x=>x.vendor),...recs],med,days,lo:base+(rs[0]||0)*days,mid:base+med*days,hi:base+(rs[rs.length-1]||0)*days};}
 /* ---------- 앞으로 6개월: 카드별 청구액 + 계좌 고정지출 + 경조사 → 월급 기준 남는 돈 ---------- */
 function salGuess(pid){const ss=live(D.payslips||[]).filter(s=>s.person===pid&&s.kind!=='retire');const by={};for(const s of ss){const m=s.date.slice(0,7);by[m]=(by[m]||0)+(s.net!=null?s.net:sum(s.pay)-sum(s.ded));}
   const ms=Object.keys(by).sort().slice(-3);if(!ms.length)return 0;if(pid==='hy')return by[ms[ms.length-1]];const v=ms.map(m=>by[m]).sort((a,b)=>a-b);return v[Math.floor((v.length-1)/2)];}
@@ -1214,32 +1215,15 @@ function renderPlan6(){const td=today();const W=x=>won(Math.round(x));const P=pi
 /* ---------- 다음 카드값 예상: 지금까지 + 정해진 돈(할부·예정·정기) + 평소 쓰던 만큼 × 남은 날 ---------- */
 const FIXRX=/회차|LG ?U|통신|보험|관리비|멤버십|회비|icloud|office|클로드|chatgpt|하이패스|연회비|정수기|예정/i;
 function dcount(a,b){return Math.round((dparse(b)-dparse(a))/864e5)+1;}
-function cardForecast(pid){const td=today();const P=pieces().filter(x=>x.kind==='out'&&x.person===pid);const W=x=>won(Math.round(x));
-  const months=[td.slice(0,7),addMonths(td.slice(0,7),1),addMonths(td.slice(0,7),2)];const rows=[];
-  for(const m of (D.settings.payMethods||[])){if(m.type!=='credit')continue;const b=getBill(m.name,pid);if(!b||!b.start&&!b.once)continue;
-    let cur=null,curM=null;for(const mm of months){const bp=billPeriod(b,mm);if(bp.from&&bp.to>=td&&bp.from<=addDays(td,31)){if(!cur||bp.to<cur.to){cur=bp;curM=mm;}}}
-    if(!cur)continue;const inP=x=>x.method===m.name&&x.date>=cur.from&&x.date<=cur.to;const amt=x=>x.part||x.amount;
-    const cp=P.filter(inP);const sofar=cp.filter(x=>x.date<=td).reduce((a,x)=>a+amt(x),0);
-    const fut=cp.filter(x=>x.date>td);const futSum=fut.reduce((a,x)=>a+amt(x),0);
-    /* 정기납부 중 이 카드로 이번 기간 남은 날에 나갈 것 (내역에 아직 없으면) */
-    const recs=[];for(const r of live(D.recurring||[])){if(r.person!==pid||r.method!==m.name)continue;
-      for(const mm of [cur.from.slice(0,7),cur.to.slice(0,7)]){const [y,mo]=mm.split('-').map(Number);const dd=mm+'-'+String(Math.min(r.day,lastDay(y,mo))).padStart(2,'0');
-        if(dd>td&&dd>=cur.from&&dd<=cur.to&&(!r.from||mm>=r.from)&&!cp.some(x=>((x.vendor||'').slice(0,2)===(r.name||'').slice(0,2)||Math.abs(amt(x)-r.amount)<=r.amount*.03)&&Math.abs(dparse(x.date)-dparse(dd))<9*864e5))recs.push({date:dd,name:r.name,amt:r.amount});}}
-    const recSum=recs.reduce((a,x)=>a+x.amt,0);
-    /* 평소 생활비: 지난 3번 이용기간의 '정해진 돈' 뺀 하루 평균 */
-    const rates=[];for(let k=1;k<=3;k++){const bp=billPeriod(b,addMonths(curM,-k));if(!bp.from)continue;const ps=P.filter(x=>x.method===m.name&&x.date>=bp.from&&x.date<=bp.to&&!FIXRX.test(x.vendor||'')&&!/통신비|보험|컨텐츠/.test(x.category));rates.push(ps.reduce((a,x)=>a+amt(x),0)/dcount(bp.from,bp.to));}
-    /* 최근 30일 동안 생활비로 안 쓴 카드(관리비만 나가는 카드, 정리한 카드)는 생활비 예상을 0으로 */
-    const lastVar=P.filter(x=>x.method===m.name&&x.date<=td&&!FIXRX.test(x.vendor||'')&&!/통신비|보험|컨텐츠/.test(x.category)).reduce((a,x)=>x.date>a?x.date:a,'');if(!lastVar||dcount(lastVar,td)>31)rates.splice(0,rates.length,0);
-    const days=Math.max(0,dcount(addDays(td,1),cur.to)-0);const rs=[...rates].sort((a,b)=>a-b);const med=rs.length?rs[Math.floor((rs.length-1)/2)]:0;
-    const lo=sofar+futSum+recSum+(rs[0]||0)*days,mid=sofar+futSum+recSum+med*days,hi=sofar+futSum+recSum+(rs[rs.length-1]||0)*days;
-    if(!(sofar||futSum||recSum||med*days))continue;
-    rows.push({card:m.name,cur,pay:shiftBiz(cur.payDate,1),sofar,fixed:futSum+recSum,fixedList:[...fut.map(x=>`${x.date.slice(5)} ${x.vendor} ${W(amt(x))}`),...recs.map(x=>`${x.date.slice(5)} ${x.name} ${W(x.amt)} (정기)`)],med,days,lo,mid,hi});}
-  if(!rows.length)return '';
-  const T=k=>rows.reduce((a,r)=>a+r[k],0);
-  return `<div class="card"><h2>${esc(pName(pid))} · 다음 카드값 예상</h2><p class="mute" style="font-size:12px;margin-top:-4px">지금 쓰는 중인 이용기간 기준. 예상 = 지금까지 + 정해진 돈(할부·예정·정기납부) + 지난 3번 이용기간의 하루 평균(정해진 돈 뺀 생활비) × 남은 날. 범위는 그 3번 중 가장 적게·많이 쓴 때 기준.</p>
-   <div style="overflow-x:auto"><table><tr><th>카드</th><th>이용기간</th><th>출금일</th><th class="n">지금까지</th><th class="n">정해진 돈</th><th class="n">평소대로 남은 ${rows[0].days}일</th><th class="n">예상</th></tr>
-   ${rows.map(r=>`<tr><td>${esc(r.card)}</td><td>${dlab(r.cur.from)}~${dlab(r.cur.to)}</td><td>${dlab(r.pay)}</td><td class="n">${W(r.sofar)}</td><td class="n" title="${esc(r.fixedList.join('\n'))}">${W(r.fixed)}${r.fixedList.length?`<div class="mute" style="font-size:11px;text-align:left">${r.fixedList.slice(0,4).map(esc).join('<br>')}${r.fixedList.length>4?'<br>외 '+(r.fixedList.length-4)+'건':''}</div>`:''}</td><td class="n">${W(r.med*r.days)}<div class="mute" style="font-size:11px">하루 ${W(r.med)}</div></td><td class="n"><b>${W(r.mid)}</b><div class="mute" style="font-size:11px">${W(r.lo)}~${W(r.hi)}</div></td></tr>`).join('')}
-   <tr style="font-weight:700"><td colspan="3">합계</td><td class="n">${W(T('sofar'))}</td><td class="n">${W(T('fixed'))}</td><td class="n">${W(rows.reduce((a,r)=>a+r.med*r.days,0))}</td><td class="n">${W(T('mid'))}<div class="mute" style="font-size:11px;font-weight:400">${W(T('lo'))}~${W(T('hi'))}</div></td></tr></table></div>
+function cardForecast(pid){const td=today();const P=pieces().filter(x=>x.kind==='out'&&x.person===pid);const W=x=>won(Math.round(x));const rows=[];
+  for(const m of (D.settings.payMethods||[])){if(m.type!=='credit'||!getBill(m.name,pid))continue;let best=null;
+    for(const M of [td.slice(0,7),addMonths(td.slice(0,7),1),addMonths(td.slice(0,7),2)]){const c=cardBill(pid,m,M,P);if(c&&c.bp.to>=td&&c.bp.from<=td&&(!best||c.bp.to<best.bp.to))best=c;}
+    if(best&&best.mid>0)rows.push(best);}
+  if(!rows.length)return '';const T=k=>rows.reduce((a,r)=>a+r[k],0);const lst=a=>a.length?`<div class="mute" style="font-size:11px;text-align:left">${a.slice(0,3).map(esc).join('<br>')}${a.length>3?'<br>외 '+(a.length-3)+'건':''}</div>`:'';
+  return `<div class="card"><h2>${esc(pName(pid))} · 다음 카드값 예상</h2><p class="mute" style="font-size:12px;margin-top:-4px">지금 쓰는 중인 이용기간 기준. 일시불(지금까지 쓴 것) + 할부(이번 청구분) + 정기결제·예정(통신·구독·관리비·보험 등, 이미 결제된 것 포함) + 평소 생활비(지난 3번 이용기간 하루 평균 × 남은 날). 범위는 그 3번 중 가장 적게·많이 쓴 때 기준.</p>
+   <div style="overflow-x:auto"><table><tr><th>카드</th><th>이용기간 · 출금일</th><th class="n">일시불<div class="mute" style="font-size:10.5px;font-weight:400">지금까지 쓴 것</div></th><th class="n">할부</th><th class="n">정기결제·예정</th><th class="n">평소대로<div class="mute" style="font-size:10.5px;font-weight:400">남은 ${rows[0].days}일</div></th><th class="n">예상</th></tr>
+   ${rows.map(r=>`<tr><td>${esc(r.card)}</td><td>${dlab(r.bp.from)}~${dlab(r.bp.to)}<div class="mute" style="font-size:11px">${dlab(r.pay)} 출금</div></td><td class="n">${W(r.lump)}</td><td class="n">${W(r.inst)}${lst(r.instList)}</td><td class="n">${W(r.sched)}${lst(r.schedList)}</td><td class="n">${W(r.varEst)}<div class="mute" style="font-size:11px">하루 ${W(r.med)}</div></td><td class="n"><b>${W(r.mid)}</b><div class="mute" style="font-size:11px">${W(r.lo)}~${W(r.hi)}</div></td></tr>`).join('')}
+   <tr style="font-weight:700"><td colspan="2">합계</td><td class="n">${W(T('lump'))}</td><td class="n">${W(T('inst'))}</td><td class="n">${W(T('sched'))}</td><td class="n">${W(T('varEst'))}</td><td class="n">${W(T('mid'))}<div class="mute" style="font-size:11px;font-weight:400">${W(T('lo'))}~${W(T('hi'))}</div></td></tr></table></div>
    <p class="mute" style="font-size:12px">생일·여행처럼 가계부에 아직 없는 큰 지출은 빠져 있어요. 예정된 게 있으면 "예정" 메모로 미리 넣어 두면 여기에 바로 더해져요.</p></div>`;}
 function renderBal(){renderBal0();try{const pid=$('#balPerson').value;$('#balBody').insertAdjacentHTML('beforeend',cardForecast(pid));}catch(e){console.error(e);}}
 function renderBal0(){const sel=$('#balPerson');const v=sel.value;sel.innerHTML=D.settings.people.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');sel.value=v||me()||D.settings.people[0].id;const pid=sel.value;
@@ -1261,13 +1245,18 @@ function renderBal0(){const sel=$('#balPerson');const v=sel.value;sel.innerHTML=
    ${onDay.out.length?`<h3 class="bh">월급날(${dlab(p1.adj)}) 당일 출금</h3>${table(onDay.out,need)}`:''}
    ${miss.length?`<p class="warnp">결제일이 설정에 없어 빠진 카드: ${miss.map(esc).join(', ')} — 설정 탭 결제수단에서 이용기간·결제일을 넣으면 포함돼요.</p>`:''}
    <p class="mute" style="font-size:12px">출금일: 대출 이자·원리금, 카드값, 자동이체는 주말·공휴일이면 다음 영업일로, 월급은 이전 영업일로 옮겨 계산했어요(공휴일은 우주항공청 월력요항 기준). 카드값은 이용기간 동안 가계부에 적힌 사용액(할부는 그 달 몫)이에요. 현금 결제·신용카드 사용 건은 통장에서 바로 빠지지 않아 뺐어요. 오늘까지 날짜로 적힌 내역은 이미 나간 돈이라 빼고(대출 이자 같은 자동이체가 주말·공휴일이라 다음 영업일에 빠지는 건 포함), 중도상환처럼 직접 골라서 갚은 돈도 뺐어요.</p></div>
-  ${p2?`<div class="card"><h2>그다음 월급(${dlab(p2.adj)})까지 미리 보기</h2>${bal!=null?flowTable(B.out,bal-needDay+inc1.amt,bal,needDay,inc1,p1,p2):`${table(B.out)}<p class="warnp">위 "지금 통장 잔액"을 넣으면, 날짜별로 통장에 남는 돈과 모자라는 날(빵꾸)을 바로 계산해 줘요.</p>`}<p><b>${dlab(p1.adj)} 월급 ${W(inc1.amt)} − 그날 출금 ${W(S(onDay.out))} − ${dlab(p2.adj)}까지 출금 ${W(S(B.out))} = ${W(inc1.amt-S(onDay.out)-S(B.out))}</b><br><span>${dlab(p2.adj)} 월급 ${W(inc2.amt)}까지 받으면 <b>${W(inc1.amt-S(onDay.out)-S(B.out)+inc2.amt)}</b></span> <span class="mute">(${dlab(p2.adj)} 당일 카드값 등도 포함. 카드값은 지금까지 쓴 돈에 할부·정기납부·평소 생활비를 더한 예상이에요)</span></p></div>`:''}`;
+  ${p2?`<div class="card"><h2>그다음 월급(${dlab(p2.adj)})까지 미리 보기</h2>${bal!=null?flowTable(B.out,bal-needDay+inc1.amt,bal,needDay,inc1,p1,p2):`${table(B.out)}<p class="warnp">위 "지금 통장 잔액"을 넣으면, 날짜별로 통장에 남는 돈과 모자라는 날(빵꾸)을 바로 계산해 줘요.</p>`}${(()=>{const pre=B.out.filter(f=>f.date<p2.adj),day2=B.out.filter(f=>f.date>=p2.adj);const m1=inc1.amt-S(onDay.out)-S(pre),m2=inc2.amt-S(day2);
+   return `<table style="margin-top:8px"><tr><th></th><th class="n">월급</th><th class="n">나갈 돈</th><th class="n">남는 돈</th></tr>
+   <tr><td>${dlab(p1.adj)} 월급으로 (${dlab(p1.adj)} 당일 + ${dlab(addDays(p1.adj,1))}~${dlab(addDays(p2.adj,-1))})</td><td class="n in">${W(inc1.amt)}</td><td class="n">${W(S(onDay.out)+S(pre))}</td><td class="n ${m1<0?'out':'in'}"><b>${W(m1)}</b></td></tr>
+   <tr><td>${dlab(p2.adj)} 월급으로 (${dlab(p2.adj)} 당일 카드값·대출 등)</td><td class="n in">${W(inc2.amt)}</td><td class="n">${W(S(day2))}</td><td class="n ${m2<0?'out':'in'}"><b>${W(m2)}</b></td></tr>
+   <tr style="font-weight:700"><td>두 달 합계</td><td class="n">${W(inc1.amt+inc2.amt)}</td><td class="n">${W(S(onDay.out)+S(B.out))}</td><td class="n ${m1+m2<0?'out':'in'}">${W(m1+m2)}</td></tr></table>
+   <p class="mute" style="font-size:12px">월급날 당일에 빠지는 카드값·대출은 그날 들어오는 월급으로 내는 걸로 나눴어요. 각 줄은 한 번씩만 셌어요. 카드값은 일시불·할부·정기결제·평소 생활비를 더한 예상이에요.</p>`;})()}</div>`:''}`;
   const bi=$('#balNow');bi.onchange=()=>{try{localStorage.setItem('gagyebu-bal-'+pid,String(num(bi.value)||''));}catch(e){}renderBal();};}
 
 
 
 /* ---------- 새 버전 자동 반영 (GitHub Pages 캐시 대비) ---------- */
-const BUILD='b'+'1798069142';
+const BUILD='b'+'1798069292';
 async function checkUpdate(){try{const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/const BUILD='b'\+'([^']+)'/);if(m&&('b'+m[1])!==BUILD){let n=0;try{n=+sessionStorage.getItem('gb-upd')||0;if(n>=2)return;sessionStorage.setItem('gb-upd',n+1);}catch(e){}location.replace(location.pathname+'?v='+Date.now()+location.hash);}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate();});setInterval(checkUpdate,5*60*1000);setTimeout(checkUpdate,3000);
 
