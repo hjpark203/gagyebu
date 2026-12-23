@@ -291,6 +291,7 @@ dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%
 
 <!-- 입력·내역 -->
 <section id="entry" class="on">
+  <div id="todoBox"></div>
   <div class="card">
     <div class="row" style="margin-bottom:10px">
       <label>기간<select id="listRange"><option value="recent">최근 3개월</option><option value="month">정산월 선택</option></select></label><label id="listMonthL">월(정산 기간)<input type="month" id="listMonth" autocomplete="off"></label>
@@ -683,7 +684,19 @@ function editEntry(id){const e=D.entries.find(x=>x.id===id);if(!e)return;editId=
   $('#formTitle').textContent='내역 수정';$('#btnCancelEdit').style.display='';window.scrollTo({top:0,behavior:'smooth'});}
 function delEntry(id){if(!confirm('이 내역을 지울까요?'))return;const e=D.entries.find(x=>x.id===id);if(e){e.deleted=true;e.updatedAt=now();}changed();}
 ['#listPerson','#listCat','#listQ','#listRange'].forEach(s=>$(s).addEventListener('input',renderList));$('#listMonth').addEventListener('input',()=>{$('#listRange').value='month';renderList();});
-function renderList(){
+
+/* ---------- 확인 필요: 지난 예정 내역, 결제일 모르는 카드, 오래된 환급 예정 ---------- */
+function renderTodo(){const el=$('#todoBox');if(!el)return;const td=today();const items=[];const W=x=>won(Math.round(x));
+  const E=live(D.entries);
+  for(const e of E){const t=(e.vendor||'')+' '+(e.memo||'');if(/예정|\(예상\)|예상\)/.test(t)&&!/환급|청구/.test(t)&&e.date<=td)items.push(/취소/.test(t)?`<b>${e.date.slice(5)} ${esc(pName(e.person))} ${esc(e.vendor)} ${W(e.amount)}</b> — 취소 예정이라고 적혀 있어요. 취소했으면 돌려받은 돈을 수입으로 넣고 비고를 고쳐 주세요.`:`<b>${e.date.slice(5)} ${esc(pName(e.person))} ${esc(e.vendor)} ${W(e.amount)}</b> — 예정으로 넣은 내역이에요. 실제 날짜·금액으로 고쳐 주세요(맞으면 비고의 "예정"만 지우기).`);}
+  for(const s of live(D.payslips||[]))if(/예상|추정/.test(s.memo||'')&&s.date<=td)items.push(`<b>${esc(pName(s.person))} ${s.date.slice(5)} 급여명세</b> — 예상치예요. 실제 명세서 금액으로 고쳐 주세요.`);
+  const PM=D.settings.payMethods||[];const noBill=[...new Set(E.filter(e=>e.kind==='out'&&e.date>=addDays(td,-60)).map(e=>e.person+'|'+e.method))].map(k=>k.split('|')).filter(([p,m])=>{const x=PM.find(y=>y.name===m);return x&&x.type==='credit'&&!getBill(m,p);});
+  for(const [p,m] of noBill)items.push(`<b>${esc(pName(p))} ${esc(m)} 카드</b> — 최근에 썼는데 결제일·이용기간이 설정에 없어서 통장 잔액 계산에서 빠져요. 설정 탭 → 결제수단에서 넣어 주세요.`);
+  const rf=live(D.refundLog||[]);
+  for(const e of E){const t=(e.vendor||'')+' '+(e.memo||'');if(e.kind==='out'&&/(환급|청구)\s*(신청)?\s*예정/.test(t)&&e.date<=addDays(td,-30)&&!rf.some(r=>r.person===e.person&&r.date>=e.date&&Math.abs(r.amount-e.amount)<=Math.max(1000,e.amount*.05)))items.push(`<b>${e.date.slice(5)} ${esc(pName(e.person))} ${esc(e.vendor)} ${W(e.amount)}</b> — 환급·청구 예정이라고 적혀 있는데 한 달이 넘도록 돌려받은 기록이 없어요. 받았으면 환급 탭에 넣고, 못 받았으면 회사에 확인해 보세요.`);}
+  const hide=(()=>{try{return localStorage.getItem('gagyebu-todo-hide')===String(items.length)}catch(e){return false}})();
+  el.innerHTML=items.length?`<details class="card" style="background:#fffaf0;border-color:#f1d9a8"${hide?'':' open'} ontoggle="try{localStorage.setItem('gagyebu-todo-hide',this.open?'':'${items.length}')}catch(e){}"><summary style="cursor:pointer;font-weight:700">확인 필요 ${items.length}건</summary><ul style="margin:8px 0 0;padding-left:18px;font-size:13px;line-height:1.6">${items.map(x=>`<li>${x}</li>`).join('')}</ul></details>`:'';}
+function renderList(){renderTodo();
   const recent=$('#listRange').value==='recent';$('#listMonthL').style.display=recent?'none':'';
   const from3=(()=>{const d=new Date(today()+'T00:00:00');d.setMonth(d.getMonth()-3);d.setDate(d.getDate()+1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');})();
   const m=recent?'':$('#listMonth').value,p=$('#listPerson').value,c=$('#listCat').value,q=$('#listQ').value.trim();
@@ -1166,7 +1179,7 @@ function renderBal(){const sel=$('#balPerson');const v=sel.value;sel.innerHTML=D
 
 
 /* ---------- 새 버전 자동 반영 (GitHub Pages 캐시 대비) ---------- */
-const BUILD='b'+'1797607209';
+const BUILD='b'+'1798010914';
 async function checkUpdate(){try{const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/const BUILD='b'\+'([^']+)'/);if(m&&('b'+m[1])!==BUILD){let n=0;try{n=+sessionStorage.getItem('gb-upd')||0;if(n>=2)return;sessionStorage.setItem('gb-upd',n+1);}catch(e){}location.replace(location.pathname+'?v='+Date.now()+location.hash);}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate();});setInterval(checkUpdate,5*60*1000);setTimeout(checkUpdate,3000);
 
