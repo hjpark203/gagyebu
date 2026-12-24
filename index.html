@@ -1188,7 +1188,7 @@ const dparse=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)
 const isOff=s=>{const w=dparse(s).getDay();return w===0||w===6||HOLI.has(s);};
 const shiftBiz=(s,dir)=>{let d=dparse(s);while(isOff(dstr(d)))d.setDate(d.getDate()+dir);return dstr(d);};
 const WD='일월화수목금토';const dlab=s=>`${+s.slice(5,7)}/${+s.slice(8)}(${WD[dparse(s).getDay()]})`;
-function payDayOf(pid){const ss=slipsOf(pid).filter(s=>s.kind==='pay'&&sum(s.pay)>1e6);const last=ss[ss.length-1];return last?+last.date.slice(8):25;}
+function payDayOf(pid){const pp=(D.settings.people||[]).find(p=>p.id===pid);if(pp&&+pp.payDay)return +pp.payDay;/* 설정에 급여일이 있으면 그것 */const ss=slipsOf(pid).filter(s=>s.kind==='pay'&&sum(s.pay)>1e6);const last=ss[ss.length-1];return last?+last.date.slice(8):25;}
 function nextPay(pid,after){let m=after.slice(0,7);for(let i=0;i<3;i++){const [y,mo]=m.split('-').map(Number);const raw=m+'-'+String(Math.min(payDayOf(pid),lastDay(y,mo))).padStart(2,'0');const adj=shiftBiz(raw,-1);if(adj>after)return {raw,adj};m=addMonths(m,1);}return null;}
 function flowsBetween(pid,from,to){/* from 초과 ~ to 이하 (실제 출금일 기준) */
   const out=[];const meth=n=>(D.settings.payMethods.find(x=>x.name===n)||{});
@@ -1219,7 +1219,7 @@ function flowsBetween(pid,from,to){/* from 초과 ~ to 이하 (실제 출금일 
       if(est)out.push({raw:per.payDate,date:adj,name:`${mn}카드 (${per.from.slice(5).replace('-','/')}~${per.to.slice(5).replace('-','/')} 사용분)${note}`,amt:Math.round(est),kind:'카드',src:'카드',open:open&&per.from<=today()});}}
   out.sort((a,b)=>a.date.localeCompare(b.date)||b.amt-a.amt);return {out,miss:[...new Set(miss)]};}
 function incomeNear(pid,raw,adj){const es=live(D.entries).filter(e=>e.person===pid&&e.kind==='in'&&e.category!=='이체'&&/월급|급여|시간외|기본급|상여|성과|수당/.test(e.vendor||'')&&!/용돈|환급|정산|실비/.test(e.vendor||'')&&e.date>=addDays(raw,-6)&&e.date<=addDays(raw,3));if(es.length)return {amt:es.reduce((a,e)=>a+e.amount,0),src:es.map(e=>e.vendor).join('·')};
-  const ss=slipsOf(pid).filter(s=>s.kind==='pay'&&sum(s.pay)>1e6);const last=ss.pop();return last?{amt:last.net!=null?last.net:sum(last.pay)-sum(last.ded),src:'지난 명세서 실수령('+last.date.slice(5)+')',guess:true}:{amt:0,src:'정보 없음',guess:true};}
+  const ss=slipsOf(pid).filter(s=>s.kind==='pay'&&sum(s.pay)>1e6);const last=ss[ss.length-1];const grp=last?ss.filter(s=>Math.abs(dparse(s.date)-dparse(last.date))<=10*864e5):[];/* 같은 월급날 명세서(분할 지급 포함)를 합침, 시간외는 뺌 */return last?{amt:grp.reduce((a,s)=>a+(s.net!=null?s.net:sum(s.pay)-sum(s.ded)),0),src:'지난 명세서 실수령('+last.date.slice(5)+(grp.length>1?' '+grp.length+'건 합':'')+')',guess:true}:{amt:0,src:'정보 없음',guess:true};}
 function addDays(s,k){const d=dparse(s);d.setDate(d.getDate()+k);return dstr(d);}
 
 /* 잔액을 넣으면: 월급 이후 날짜별 남는 돈 + 빵꾸 나는 날 */
@@ -1481,7 +1481,7 @@ function renderCal(){const td=today();if(!CALM)CALM=td.slice(0,7);const M=CALM;c
   $('#calWho').value=CALP;$('#calWho').onchange=e=>{CALP=e.target.value;renderCal();};
   document.querySelectorAll('#calBody .cd[data-d]').forEach(c=>c.onclick=()=>{CALD=c.dataset.d;renderCal();const dd=document.querySelector('#calBody .card:last-child');});}
 /* ---------- 새 버전 자동 반영 (GitHub Pages 캐시 대비) ---------- */
-const BUILD='b'+'1798088823';
+const BUILD='b'+'1798089466';
 async function checkUpdate(){try{const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/const BUILD='b'\+'([^']+)'/);if(m&&('b'+m[1])!==BUILD){let n=0;try{n=+sessionStorage.getItem('gb-upd')||0;if(n>=2)return;sessionStorage.setItem('gb-upd',n+1);}catch(e){}location.replace(location.pathname+'?v='+Date.now()+location.hash);}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate();});setInterval(checkUpdate,5*60*1000);setTimeout(checkUpdate,3000);
 
