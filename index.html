@@ -1239,11 +1239,11 @@ function renderPlan6(){const W=x=>won(Math.round(x));const people=D.settings.peo
    <tr><td>월급</td>${rows.map(r=>`<td class="n in">${W(r.sal)}${r.salGuess?'<div class="mute" style="font-size:10.5px">예상</div>':''}</td>`).join('')}</tr>
    <tr><td>다른 수입<div class="mute" style="font-size:11px">환급·용돈·받은 이체 등, 적힌 것만</div></td>${rows.map(r=>`<td class="n in" title="${esc(r.otherIn.map(e=>(e.vendor||e.category)+' '+W(e.amount)).join('\n'))}">${W(r.other)}</td>`).join('')}</tr>
    <tr class="sub"><td>남는 돈</td>${rows.map(r=>`<td class="n ${r.left<0?'out':'in'}"><b>${W(r.left)}</b></td>`).join('')}</tr>
-   <tr class="mute"><td>직접 갚는 원금<div style="font-size:11px">만기일시·아빠 상환 등, 위 계산에서 뺌</div></td>${rows.map(r=>`<td class="n" title="${esc(r.acct.filter(a=>a.vol).map(a=>a.name+' '+W(a.amt)).join('\n'))}">${r.volSum?W(r.volSum):'-'}</td>`).join('')}</tr>
+   <tr class="mute"><td>직접 갚는 원금<div style="font-size:11px">만기일시·중도상환 등, 위 계산에서 뺌</div></td>${rows.map(r=>`<td class="n" title="${esc(r.acct.filter(a=>a.vol).map(a=>a.name+' '+W(a.amt)).join('\n'))}">${r.volSum?W(r.volSum):'-'}</td>`).join('')}</tr>
    <tr class="mute"><td>원금 갚고 남는 돈</td>${rows.map(r=>`<td class="n ${r.left-r.volSum<0?'out':''}">${W(r.left-r.volSum)}</td>`).join('')}</tr></table></div>
    <details style="margin-top:8px"><summary class="mute" style="cursor:pointer;font-size:12.5px">통장 출금 목록 보기</summary><div style="font-size:12.5px;line-height:1.7;margin-top:6px">${rows.map(r=>`<b>${lab(r)}</b> ${r.acct.map(a=>esc(a.name)+' '+W(a.amt)).join(' · ')||'-'}`).join('<br>')}</div></details></div>`;
   const n=Math.min(...people.map(p=>per[p].length));const tot=[];for(let i=0;i<n;i++){const a=people.map(p=>per[p][i]);tot.push({lab:`${+a[0].st.slice(5,7)}월 월급`,card:a.reduce((x,r)=>x+r.card,0),acct:a.reduce((x,r)=>x+r.acctSum+r.liv+r.evSum,0),out:a.reduce((x,r)=>x+r.outSum,0),sal:a.reduce((x,r)=>x+r.sal,0),other:a.reduce((x,r)=>x+r.other,0),carry:a.reduce((x,r)=>x+r.carry,0),vol:a.reduce((x,r)=>x+r.volSum,0),left:a.reduce((x,r)=>x+r.left,0)});}
-  $('#p6Body').innerHTML=`<div class="card"><h2>지금 월급 + 앞으로 ${n-1}번 · 둘 합계</h2><p class="mute" style="font-size:12px;margin-top:-4px">통장 잔액 탭 '월급별 정산'과 같은 계산이에요. 한 칸 = 월급날 당일부터 다음 월급 전날까지 그 월급으로 내는 돈(카드값은 결제일 기준). 직접 골라 갚는 원금(만기일시·아빠 상환·중도상환)은 나갈 돈에서 빼고 아래 따로 보여요. 카드값 = 지금까지 쓴 것 + 할부 + 정기납부·예정만 넣었어요(아직 안 쓴 식비 같은 생활비는 안 넣음). 그래서 실제로는 생활비만큼 더 나와요. 생일·여행처럼 아직 안 적은 지출은 빠져 있어요.</p>
+  $('#p6Body').innerHTML=`<div class="card"><h2>지금 월급 + 앞으로 ${n-1}번 · 둘 합계</h2><p class="mute" style="font-size:12px;margin-top:-4px">통장 잔액 탭 '월급별 정산'과 같은 계산이에요. 한 칸 = 월급날 당일부터 다음 월급 전날까지 그 월급으로 내는 돈(카드값은 결제일 기준). 직접 골라 갚는 원금(만기일시·중도상환)은 나갈 돈에서 빼고 아래 따로 보여요. 카드값 = 지금까지 쓴 것 + 할부 + 정기납부·예정만 넣었어요(아직 안 쓴 식비 같은 생활비는 안 넣음). 그래서 실제로는 생활비만큼 더 나와요. 생일·여행처럼 아직 안 적은 지출은 빠져 있어요.</p>
    <div style="overflow-x:auto"><table class="p6"><tr><th></th>${tot.map(t=>`<th class="n">${t.lab}</th>`).join('')}</tr>
    <tr><td>카드값</td>${tot.map(t=>`<td class="n">${W(t.card)}</td>`).join('')}</tr><tr><td>통장 출금·경조사</td>${tot.map(t=>`<td class="n">${W(t.acct)}</td>`).join('')}</tr>
    <tr class="sub"><td>나갈 돈</td>${tot.map(t=>`<td class="n out"><b>${W(t.out)}</b></td>`).join('')}</tr><tr><td>월급</td>${tot.map(t=>`<td class="n in">${W(t.sal)}</td>`).join('')}</tr><tr><td>다른 수입</td>${tot.map(t=>`<td class="n in">${W(t.other)}</td>`).join('')}</tr>
@@ -1369,7 +1369,7 @@ function settle(pid,i){const A=salAnchors(pid);const a=A[i],nx=A[i+1];if(!a||!nx
     for(let j=i-1;j>=0&&rs.length<3;j--){const s2=A[j].start,e2=A[j+1].start;if(e2>td)continue;const v=live(D.entries).filter(e=>e.person===pid&&e.kind==='out'&&e.date>=s2&&e.date<e2&&meth(e.method).type!=='credit'&&!isCash(e.method)&&e.category!=='이체'&&!FIXRX.test(e.vendor||'')&&!/대출|보험|통신비|파주|경조사/.test(e.category)&&!/대출|이자|원리금|상환|월세|관리비|임대료/.test(e.vendor||'')&&!live(D.recurring||[]).some(r=>r.person===pid&&(e.vendor||'').replace(/\s/g,'').slice(0,3)===(r.name||'').replace(/\s/g,'').slice(0,3))).reduce((a,e)=>a+e.amount,0);rs.push(v/Math.max(1,(dparse(e2)-dparse(s2))/864e5));}
     rs.sort((a,b)=>a-b);rate=rs.length?rs[Math.floor(rs.length/2)]:0;liv=0;/* 아직 안 쓴 생활비는 넣지 않음 */}
   acct.sort((x,y)=>x.date.localeCompare(y.date));cards.sort((x,y)=>x.pay.localeCompare(y.pay));
-  const isVol=a=>!!a.loan||!!(a.rec&&a.rec.voluntary)||(/중도상환|대출\s*상환|원금/.test(a.name||'')&&!/원리금|이자|학자금/.test(a.name||''));/* 우리가 골라서 갚는 원금 */
+  const isVol=a=>{if(a.rec&&a.rec.voluntary===false)return false;return !!a.loan||!!(a.rec&&a.rec.voluntary)||(/중도상환|대출\s*상환|원금/.test(a.name||'')&&!/원리금|이자|학자금|아빠/.test(a.name||''));};/* 우리가 골라서 갚는 원금 */
   for(const a of acct)a.vol=isVol(a);
   const evs=[];for(const ev of live(D.events||[])){for(const yy of [+st.slice(0,4),+st.slice(0,4)+1]){const d=evDate(ev,yy);if(!d||!(d>td&&inR(d)))continue;const am=(ev.items||[]).reduce((x,i)=>x+(+i.amount||0),0);const who=ev.who||'';if(!who||who===pid||who==='both')evs.push({date:d,name:ev.name,amt:who==='both'||!who?am/2:am,known:am>0});}}
   const S=a=>a.reduce((x,y)=>x+(y.amt!=null?y.amt:y.amount),0);let sal=S(salIn),salGuess=false;
@@ -1458,7 +1458,7 @@ function renderCal(){const td=today();if(!CALM)CALM=td.slice(0,7);const M=CALM;c
   $('#calWho').value=CALP;$('#calWho').onchange=e=>{CALP=e.target.value;renderCal();};
   document.querySelectorAll('#calBody .cd[data-d]').forEach(c=>c.onclick=()=>{CALD=c.dataset.d;renderCal();const dd=document.querySelector('#calBody .card:last-child');});}
 /* ---------- 새 버전 자동 반영 (GitHub Pages 캐시 대비) ---------- */
-const BUILD='b'+'1798084485';
+const BUILD='b'+'1798084594';
 async function checkUpdate(){try{const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/const BUILD='b'\+'([^']+)'/);if(m&&('b'+m[1])!==BUILD){let n=0;try{n=+sessionStorage.getItem('gb-upd')||0;if(n>=2)return;sessionStorage.setItem('gb-upd',n+1);}catch(e){}location.replace(location.pathname+'?v='+Date.now()+location.hash);}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate();});setInterval(checkUpdate,5*60*1000);setTimeout(checkUpdate,3000);
 
