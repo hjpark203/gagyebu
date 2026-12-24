@@ -373,6 +373,7 @@ dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%
 
 <!-- 대출 -->
 <section id="loans">
+  <div class="card" id="paidYear"></div>
   <div class="card" >
     <div class="row" style="margin-bottom:8px"><h2 style="margin:0;flex:1">대출 전체 정리 (엑셀 '대출정리' 형식)</h2>
       <label>기간<select id="allSpan"><option value="12">12개월</option><option value="24">24개월</option><option value="36" selected>36개월</option><option value="60">60개월</option><option value="600">전체</option></select></label></div>
@@ -898,7 +899,7 @@ function schedule(l,maxM=480){
   }
   return rows;}
 function renderLoans(){
-  const ls=live(D.loans);
+  const ls=live(D.loans);try{$('#paidYear').innerHTML=paidYearBox();}catch(e){console.error(e);}
   $('#tLoans').innerHTML='<tr><th>누구</th><th>대출명</th><th>은행</th><th>방식</th><th class="n">금리</th><th class="n">기준월 잔액</th><th>기준월</th><th>납부일</th><th class="n">다음 달 납부</th><th class="n">남은 이자 합계</th><th>완제 예정</th><th></th></tr>'+
     ls.map(l=>{const s=schedule(l);const nx=s[0]||{total:0};const end=l.balance<0.5?'완제':(s.length&&s[s.length-1].balance<0.5?s[s.length-1].month:'-');
       return `<tr><td>${esc(pName(l.person))}</td><td>${esc(l.name)}${l.memo?`<div class="mute">${esc(l.memo)}</div>`:''}</td><td>${esc(l.bank)}</td><td>${{bullet:'만기일시',fixedPrincipal:'원금 직접',equalPrincipal:'원금균등',annuity:'원리금균등'}[l.type]}</td><td class="n">${(+l.rate).toFixed(3)}%</td><td class="n">${won(l.balance)}</td><td>${esc(l.asOf)}</td><td>${l.payDay||''}</td><td class="n">${won(nx.total)}</td><td class="n">${end==='-'?'(계속)':won(s.reduce((a,r)=>a+r.interest,0))}</td><td>${end}</td><td><button class="sm" onclick="editLoan('${l.id}')">수정</button> <button class="sm del" onclick="delLoan('${l.id}')">삭제</button></td></tr>`}).join('');
@@ -1304,8 +1305,23 @@ function settleBox(pid){const A=salAnchors(pid);if(A.length<2)return '';const cu
    
    <p class="mute" style="font-size:12px">현금 결제와 신용카드 사용 건은 통장에서 바로 안 빠지므로, 신용카드는 결제일에 카드값으로만 셌어요.</p></div>`;}
 
+
+/* ---------- 올해 갚은 원금 (대출 탭 월별 기록 기준) ---------- */
+function paidYearBox(){const y=today().slice(0,4);const W=x=>won(Math.round(x));const rows=[];
+  for(const l of live(D.loans||[])){const h=(l.history||[]).filter(x=>x.month.startsWith(y)).sort((a,b)=>a.month.localeCompare(b.month));if(!h.length)continue;
+    const b0=h[0].balance,b1=h[h.length-1].balance,paid=h.reduce((a,x)=>a+(+x.principal||0),0),down=b0-b1;
+    if(down<=0&&paid<=0)continue;rows.push({l,b0,b1,m0:h[0].month,m1:h[h.length-1].month,down:Math.max(0,down),paid,redraw:paid>down&&down>0?paid-down:0});}
+  if(!rows.length)return `<h2>${y}년 갚은 원금</h2><p class="mute">대출 탭에 올해 원금 기록이 없어요.</p>`;
+  const by=pid=>rows.filter(r=>r.l.person===pid).reduce((a,r)=>a+r.down,0);const tot=rows.reduce((a,r)=>a+r.down,0),totPaid=rows.reduce((a,r)=>a+Math.max(r.paid,r.down),0);
+  const ppl=D.settings.people.map(p=>p.id);
+  return `<h2>${y}년 갚은 원금 (우리 돈으로 줄인 대출)</h2>
+   <div class="row" style="gap:18px;flex-wrap:wrap;margin:4px 0 10px"><div><div class="mute" style="font-size:12px">둘 합계</div><div style="font-size:26px;font-weight:800" class="in">${W(tot)}</div></div>${ppl.map(p=>`<div><div class="mute" style="font-size:12px">${esc(pName(p))}</div><div style="font-size:18px;font-weight:700">${W(by(p))}</div></div>`).join('')}</div>
+   <div style="overflow-x:auto"><table><tr><th>누구</th><th>대출</th><th>잔액 변화</th><th class="n">줄어든 잔액</th><th class="n">실제로 낸 원금</th></tr>
+   ${rows.map(r=>`<tr><td>${esc(pName(r.l.person))}</td><td>${esc(r.l.name)}</td><td class="mute" style="font-size:12px">${r.m0.slice(5)}월 ${W(r.b0)} → ${r.m1.slice(5)}월 ${W(r.b1)}</td><td class="n"><b>${W(r.down)}</b></td><td class="n">${W(Math.max(r.paid,r.down))}${r.redraw?`<div class="mute" style="font-size:11px">그중 ${W(r.redraw)}는 올해 다시 빌린 돈 갚은 것</div>`:''}${r.paid<r.down?`<div class="mute" style="font-size:11px">월별 원금 기록 빠짐 — 잔액 기준</div>`:''}</td></tr>`).join('')}
+   <tr style="font-weight:700"><td colspan="3">합계</td><td class="n">${W(tot)}</td><td class="n">${W(totPaid)}</td></tr></table></div>
+   <p class="mute" style="font-size:12px">대출 탭 각 대출의 월별 원금·잔액 기록 기준. 줄어든 잔액 = 올해 처음 기록된 잔액 − 지금 잔액. 올해 새로 빌린 대출(잔액이 늘어난 것)은 빼고, 원금이 그대로인 대출은 안 보여요.</p>`;}
 /* ---------- 새 버전 자동 반영 (GitHub Pages 캐시 대비) ---------- */
-const BUILD='b'+'1798071706';
+const BUILD='b'+'1798072959';
 async function checkUpdate(){try{const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/const BUILD='b'\+'([^']+)'/);if(m&&('b'+m[1])!==BUILD){let n=0;try{n=+sessionStorage.getItem('gb-upd')||0;if(n>=2)return;sessionStorage.setItem('gb-upd',n+1);}catch(e){}location.replace(location.pathname+'?v='+Date.now()+location.hash);}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate();});setInterval(checkUpdate,5*60*1000);setTimeout(checkUpdate,3000);
 
