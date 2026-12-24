@@ -1152,7 +1152,7 @@ function flowsBetween(pid,from,to){/* from 초과 ~ to 이하 (실제 출금일 
   for(const e of live(D.entries).filter(e=>e.person===pid&&e.kind==='in'&&e.category==='이체'&&e.date>tdy)){const adj=e.date;if(adj>from&&adj<=to)out.push({raw:e.date,date:adj,name:e.vendor||'이체',amt:-e.amount,kind:'입금',src:'내역'});}
   /* 정기납부 중 내역에 아직 없는 것 */
   for(const r of live(D.recurring||[]).filter(r=>r.person===pid)){const t=meth(r.method).type;if(t==='credit'||r.method==='현금')continue;
-    for(let m=from.slice(0,7),i=0;i<nM;i++,m=addMonths(m,1)){if(m<thisYM()||(r.from&&m<r.from))continue;const [y,mo]=m.split('-').map(Number);const raw=m+'-'+String(Math.min(r.day,lastDay(y,mo))).padStart(2,'0');const adj=shiftBiz(raw,1);if(!(adj>from&&adj<=to))continue;
+    for(let m=from.slice(0,7),i=0;i<nM;i++,m=addMonths(m,1)){if(m<thisYM()||(r.from&&m<r.from)||(r.until&&m>r.until))continue;const [y,mo]=m.split('-').map(Number);const raw=m+'-'+String(Math.min(r.day,lastDay(y,mo))).padStart(2,'0');const adj=shiftBiz(raw,1);if(!(adj>from&&adj<=to))continue;
       if(adj<=today())continue;/* 실제 출금일이 이미 지남 */
       const nr=r.name.replace(/\s/g,'');const mine=live(D.entries).filter(e=>e.person===pid&&e.kind==='out'&&e.date.slice(0,7)===m);
       const has=mine.some(e=>{const nv=(e.vendor||'').replace(/\s/g,'');return nv.includes(nr.slice(0,3))||nr.includes(nv.slice(0,3))||(Math.abs(e.amount-r.amount)<=r.amount*.02&&Math.abs(+e.date.slice(8)-r.day)<=3);})
@@ -1187,7 +1187,7 @@ function cardBill(pid,card,M,P){const td=today();const b=getBill(card.name,pid);
   const amt=x=>x.part||x.amount;const isFix=x=>FIXRX.test(x.vendor||'')||/통신비|보험|컨텐츠/.test(x.category);
   const cp=P.filter(x=>x.method===card.name&&x.date>=bp.from&&x.date<=bp.to);
   const done=bp.to<td;const sofar=cp.filter(x=>x.date<=td).reduce((a,x)=>a+amt(x),0);const fut=cp.filter(x=>x.date>td);const futSum=fut.reduce((a,x)=>a+amt(x),0);
-  let recSum=0;const recs=[];if(!done)for(const r of live(D.recurring||[])){if(r.person!==pid||r.method!==card.name)continue;
+  let recSum=0;const recs=[];if(!done)for(const r of live(D.recurring||[])){if(r.person!==pid||r.method!==card.name)continue;if(r.until&&bp.to.slice(0,7)>r.until&&bp.from.slice(0,7)>r.until)continue;
     for(const mm of [...new Set([bp.from.slice(0,7),bp.to.slice(0,7)])]){const [y,mo]=mm.split('-').map(Number);const dd=mm+'-'+String(Math.min(r.day,lastDay(y,mo))).padStart(2,'0');
       if(dd>td&&dd>=bp.from&&dd<=bp.to&&(!r.from||mm>=r.from)&&!cp.some(x=>((x.vendor||'').slice(0,2)===(r.name||'').slice(0,2)||(()=>{const a=(x.vendor||'').replace(/\s/g,''),b=(r.name||'').replace(/\s/g,'');return a.length>=2&&b.length>=2&&(a.includes(b)||b.includes(a));})()||Math.abs(amt(x)-r.amount)<=r.amount*.03)&&Math.abs(dparse(x.date)-dparse(dd))<9*864e5)){recSum+=r.amount;recs.push(r.name);}}}
   const rates=[];for(let k=1,got=0;k<=8&&got<3;k++){const pp=billPeriod(b,addMonths(addMonths(td.slice(0,7),1),-k));if(!pp.from||pp.to>=td)continue;got++;rates.push(P.filter(x=>x.method===card.name&&x.date>=pp.from&&x.date<=pp.to&&!isFix(x)).reduce((a,x)=>a+amt(x),0)/dcount(pp.from,pp.to));}
@@ -1371,7 +1371,7 @@ function calItems(M,who){const td=today();const ppl=who==='all'?D.settings.peopl
     const plan=e.date>td||/예정/.test(e.memo||'');it.push({date:e.date,who:e.person,name:e.vendor||e.category,amt:e.amount,type:e.kind==='in'?'in':'out',cat:e.category,method:e.method||'',plan,xfer:e.category==='이체',inst:(+e.installments||1)>1?+e.installments:0,id:e.id});}
   for(const pid of ppl){
     /* 아직 안 적힌 정기납부 (오늘 이후) */
-    for(const r of live(D.recurring||[]).filter(r=>r.person===pid)){if(r.from&&M<r.from)continue;const raw=M+'-'+String(Math.min(r.day,ld)).padStart(2,'0');const credit=meth(r.method).type==='credit';const dt=credit?raw:shiftBiz(raw,1);if(dt<=td)continue;
+    for(const r of live(D.recurring||[]).filter(r=>r.person===pid)){if((r.from&&M<r.from)||(r.until&&M>r.until))continue;const raw=M+'-'+String(Math.min(r.day,ld)).padStart(2,'0');const credit=meth(r.method).type==='credit';const dt=credit?raw:shiftBiz(raw,1);if(dt<=td)continue;
       const nr=(r.name||'').replace(/\s/g,'');const has=live(D.entries).some(e=>e.person===pid&&e.kind==='out'&&e.date.slice(0,7)===M&&(()=>{const nv=(e.vendor||'').replace(/\s/g,'');return (nv.length>=2&&(nv.includes(nr)||nr.includes(nv)))||nv.slice(0,3)===nr.slice(0,3)||(Math.abs(e.amount-r.amount)<=r.amount*.02&&Math.abs(+e.date.slice(8)-r.day)<=3);})());
       if(!has&&inM(dt))it.push({date:dt,raw,who:pid,name:r.name,amt:r.amount,type:'out',cat:r.category,method:r.method,plan:true,rec:true});}
     /* 앞으로 받을 월급 (가계부에 아직 없을 때) */
@@ -1407,7 +1407,7 @@ function renderCal(){const td=today();if(!CALM)CALM=td.slice(0,7);const M=CALM;c
   $('#calWho').value=CALP;$('#calWho').onchange=e=>{CALP=e.target.value;renderCal();};
   document.querySelectorAll('#calBody .cd[data-d]').forEach(c=>c.onclick=()=>{CALD=c.dataset.d;renderCal();const dd=document.querySelector('#calBody .card:last-child');});}
 /* ---------- 새 버전 자동 반영 (GitHub Pages 캐시 대비) ---------- */
-const BUILD='b'+'1798075796';
+const BUILD='b'+'1798076014';
 async function checkUpdate(){try{const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/const BUILD='b'\+'([^']+)'/);if(m&&('b'+m[1])!==BUILD){let n=0;try{n=+sessionStorage.getItem('gb-upd')||0;if(n>=2)return;sessionStorage.setItem('gb-upd',n+1);}catch(e){}location.replace(location.pathname+'?v='+Date.now()+location.hash);}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate();});setInterval(checkUpdate,5*60*1000);setTimeout(checkUpdate,3000);
 
