@@ -1184,10 +1184,10 @@ function salGuess(pid){const ss=live(D.payslips||[]).filter(s=>s.person===pid&&s
 function plan6Sal(pid){let v=null;try{v=localStorage.getItem('gagyebu-sal-'+pid);}catch(e){}return v!=null&&v!==''?+v:Math.round(salGuess(pid)/10000)*10000;}
 function renderPlan6(){const W=x=>won(Math.round(x));const people=D.settings.people.map(p=>p.id);const N=7;
   const per={};for(const pid of people){const cur=curSalIdx(pid);const ov=(()=>{try{const v=+localStorage.getItem('gagyebu-sal-'+pid);return v>0?v:null;}catch(e){return null;}})();
-    per[pid]=[];for(let k=0;k<N;k++){const r=settle(pid,cur+k);if(!r)break;const sal=(r.salGuess&&!r.salIn.some(e=>e.date<=today())&&ov)?ov:r.sal;
+    per[pid]=[];for(let k=0;k<N;k++){const r=settle(pid,cur+k);if(!r)break;const sal=(!r.salIn.length&&ov)?ov:r.sal;/* 가계부에 월급이 적혀 있으면 그 금액, 없을 때만 입력한 가정 */
       const card=r.cards.reduce((a,c)=>a+c.amt,0),acct=r.acct.reduce((a,c)=>a+c.amt,0);per[pid].push({...r,card,acctSum:acct,sal,inc:sal+r.other+r.carry,left:sal+r.other+r.carry-r.outSum});}}
   const lab=r=>`${+r.st.slice(5,7)}/${+r.st.slice(8)} 월급`;
-  const tbl=(pid,rows)=>`<div class="card"><h2>${esc(pName(pid))}</h2><div class="row" style="align-items:center;gap:8px;margin-bottom:8px"><label style="flex-direction:row;align-items:center;gap:6px">앞으로 받을 월급(실수령) 가정 <input type="number" step="10000" style="width:130px" placeholder="${Math.round(rows[rows.length-1]?.sal||0)}" value="${(()=>{try{return localStorage.getItem('gagyebu-sal-'+pid)||''}catch(e){return ''}})()}" onchange="try{localStorage.setItem('gagyebu-sal-${pid}',this.value)}catch(e){};renderPlan6()"></label><span class="mute" style="font-size:12px">비우면 지난 급여명세 실수령 · 이 기기에만 저장</span></div>
+  const tbl=(pid,rows)=>`<div class="card"><h2>${esc(pName(pid))}</h2><div class="row" style="align-items:center;gap:8px;margin-bottom:8px"><label style="flex-direction:row;align-items:center;gap:6px">앞으로 받을 월급(실수령) 가정 <input type="number" step="10000" style="width:130px" placeholder="${Math.round(rows[rows.length-1]?.sal||0)}" value="${(()=>{try{return localStorage.getItem('gagyebu-sal-'+pid)||''}catch(e){return ''}})()}" onchange="try{localStorage.setItem('gagyebu-sal-${pid}',this.value)}catch(e){};renderPlan6()"></label><span class="mute" style="font-size:12px">가계부에 월급이 아직 없는 달에만 써요. 비우면 지난 급여명세 실수령 · 이 기기에만 저장</span></div>
    <div style="overflow-x:auto"><table class="p6"><tr><th></th>${rows.map(r=>`<th class="n">${lab(r)}</th>`).join('')}</tr>
    ${[...new Set(rows.flatMap(r=>r.cards.map(c=>c.name)))].map(cn=>`<tr><td>${esc(cn)} 카드</td>${rows.map(r=>{const c=r.cards.find(x=>x.name===cn);return `<td class="n" title="${c?esc(dlab(c.from)+'~'+dlab(c.to)+' 사용분 · '+dlab(c.pay)+' 출금'):''}">${c?W(c.amt):'-'}</td>`;}).join('')}</tr>`).join('')}
    <tr class="sub"><td>카드값 합계</td>${rows.map(r=>`<td class="n"><b>${W(r.card)}</b></td>`).join('')}</tr>
@@ -1305,7 +1305,7 @@ function settleBox(pid){const A=salAnchors(pid);if(A.length<2)return '';const cu
    <p class="mute" style="font-size:12px">현금 결제와 신용카드 사용 건은 통장에서 바로 안 빠지므로, 신용카드는 결제일에 카드값으로만 셌어요.</p></div>`;}
 
 /* ---------- 새 버전 자동 반영 (GitHub Pages 캐시 대비) ---------- */
-const BUILD='b'+'1798071234';
+const BUILD='b'+'1798071337';
 async function checkUpdate(){try{const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/const BUILD='b'\+'([^']+)'/);if(m&&('b'+m[1])!==BUILD){let n=0;try{n=+sessionStorage.getItem('gb-upd')||0;if(n>=2)return;sessionStorage.setItem('gb-upd',n+1);}catch(e){}location.replace(location.pathname+'?v='+Date.now()+location.hash);}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate();});setInterval(checkUpdate,5*60*1000);setTimeout(checkUpdate,3000);
 
