@@ -1010,8 +1010,8 @@ function renderAllLoans(){
   for(const m of months){let tp=0,ti=0;let row='';const isPast=j.asOf&&m<=j.asOf;
     ls.forEach((l,i)=>{const r=sch[i][m];if(r){last[i]=r.balance;tp+=r.principal;ti+=r.interest;if(l.jeonse&&(!j.asOf||m>j.asOf))ours+=r.principal;}else if(m>l.asOf&&last[i]===null)last[i]=l.balance;
       if(r&&m>=thisYM()&&m>l.asOf){fut[i].p+=r.principal;fut[i].i+=r.interest;}
-      const ov=(l.override||{})[m];const canEd=r&&m>l.asOf;
-      row+=r?`<td class="n gs${canEd?' ed'+(ov!=null?' ov':''):''}"${canEd?` contenteditable="true" inputmode="numeric" data-l="${l.id}" data-m="${m}" title="눌러서 이 달 원금을 바로 고쳐요${ov!=null?' (고친 값 · 비우면 원래 계획으로)':''}"`:''}>${canEd?(r.principal?won(Math.round(r.principal)):''):z(r.principal)}</td><td class="n">${z(Math.round(r.interest))}</td><td class="n bal">${r.balance<0.5?'<span class="done">완제</span>':won(r.balance)}</td>`:`<td class="n gs"><span class="z">–</span></td><td class="n"><span class="z">–</span></td><td class="n bal">${last[i]===null?'<span class="z">–</span>':last[i]<0.5?'<span class="z">완제</span>':won(last[i])}</td>`;});
+      const ov=(l.override||{})[m];const curEd=r&&m===l.asOf&&m===thisYM()&&l.balance>0.5;const canEd=r&&(m>l.asOf||curEd);
+      row+=r?`<td class="n gs${canEd?' ed'+(ov!=null?' ov':''):''}"${canEd?` contenteditable="true" inputmode="numeric" data-l="${l.id}" data-m="${m}"${curEd?' data-cur="1"':''} title="${curEd?'이번 달: 지금까지 갚은 원금이에요. 더 큰 금액을 넣으면 그 차이만큼 오늘 갚은 걸로 넣어요':'눌러서 이 달 원금을 바로 고쳐요'+(ov!=null?' (고친 값 · 비우면 원래 계획으로)':'')}"`:''}>${canEd?(r.principal?won(Math.round(r.principal)):''):z(r.principal)}</td><td class="n">${z(Math.round(r.interest))}</td><td class="n bal">${r.balance<0.5?'<span class="done">완제</span>':won(r.balance)}</td>`:`<td class="n gs"><span class="z">–</span></td><td class="n"><span class="z">–</span></td><td class="n bal">${last[i]===null?'<span class="z">–</span>':last[i]<0.5?'<span class="z">완제</span>':won(last[i])}</td>`;});
     if(!j.asOf||m>j.asOf)ours+=(j.save||[]).filter(x=>x.month===m).reduce((a,x)=>a+x.amount,0);
     if(m>=thisYM()){fPr+=tp;fIn+=ti;}
     const d=dep(m),tb=last.reduce((a,b)=>a+(b||0),0);const oursM=(j.asOf&&m<=j.asOf&&past[m]!=null)?past[m]:ours;const cm=m===thisYM();
@@ -1021,7 +1021,14 @@ function renderAllLoans(){
   $('#tAll').querySelectorAll('td.ed').forEach(c=>{const orig=c.textContent;
     c.addEventListener('focus',()=>{const rg=document.createRange();rg.selectNodeContents(c);const sl=getSelection();sl.removeAllRanges();sl.addRange(rg);});
     c.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();c.blur();}if(e.key==='Escape'){c.textContent=orig;c.blur();}});
-    c.addEventListener('blur',()=>{const t=c.textContent.trim();if(t===orig.trim())return;const l=D.loans.find(x=>x.id===c.dataset.l);if(!l)return;l.override=l.override||{};
+    c.addEventListener('blur',()=>{const t=c.textContent.trim();if(t===orig.trim())return;const l=D.loans.find(x=>x.id===c.dataset.l);if(!l)return;
+      if(c.dataset.cur){/* 이번 달 = 오늘 갚기 (중도상환) */const was=num(orig)||0,want=num(t)||0,diff=Math.min(want-was,l.balance);
+        if(diff<=0){alert('이번 달에 이미 갚은 원금('+won(was)+')보다 줄일 수는 없어요. 잘못 넣은 상환은 입력·내역과 대출 수정에서 고쳐 주세요.');renderLoans();return;}
+        if(!confirm(`${l.name}\n오늘(${today().slice(5)}) 원금 ${won(diff)}을 갚은 걸로 넣을까요?\n잔액 ${won(l.balance)} → ${won(l.balance-diff)}\n입력·내역에도 오늘 날짜 '중도상환'으로 넣어요.`)){renderLoans();return;}
+        const m=l.asOf;l.balance=l.balance-diff;const h=(l.history||[]).find(x=>x.month===m);if(h){h.principal=(h.principal||0)+diff;if(h.balance!=null)h.balance=Math.max(0,h.balance-diff);}
+        l.extra=[...(l.extra||[]),{month:m,amount:diff,date:today(),inBalance:true}];l.updatedAt=now();
+        D.entries.push({id:uid(),updatedAt:now(),kind:'out',date:today(),person:l.person,category:'대출',fixed:'고정',vendor:l.name+' 중도상환',amount:diff,method:'계좌이체',installments:1,memo:'대출 표에서 입력'});changed();return;}
+      l.override=l.override||{};
       if(t==='')delete l.override[c.dataset.m];else l.override[c.dataset.m]=num(t);l.updatedAt=now();changed();});});
   const cur=$('#tAll tr[data-m="'+thisYM()+'"]'),w=$('#allWrap');if(cur&&w){const hh=$('#tAll').rows[0].offsetHeight+$('#tAll').rows[1].offsetHeight;w.scrollTop=Math.max(0,cur.offsetTop-hh-cur.offsetHeight*2);}}
 /* 표 높이를 머리글 + 12개월만큼으로 맞추고, 그 이상은 표 안에서 스크롤. 머리글 2줄은 위에 고정 */
@@ -1474,7 +1481,7 @@ function renderCal(){const td=today();if(!CALM)CALM=td.slice(0,7);const M=CALM;c
   $('#calWho').value=CALP;$('#calWho').onchange=e=>{CALP=e.target.value;renderCal();};
   document.querySelectorAll('#calBody .cd[data-d]').forEach(c=>c.onclick=()=>{CALD=c.dataset.d;renderCal();const dd=document.querySelector('#calBody .card:last-child');});}
 /* ---------- 새 버전 자동 반영 (GitHub Pages 캐시 대비) ---------- */
-const BUILD='b'+'1798085155';
+const BUILD='b'+'1798085240';
 async function checkUpdate(){try{const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/const BUILD='b'\+'([^']+)'/);if(m&&('b'+m[1])!==BUILD){let n=0;try{n=+sessionStorage.getItem('gb-upd')||0;if(n>=2)return;sessionStorage.setItem('gb-upd',n+1);}catch(e){}location.replace(location.pathname+'?v='+Date.now()+location.hash);}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate();});setInterval(checkUpdate,5*60*1000);setTimeout(checkUpdate,3000);
 
