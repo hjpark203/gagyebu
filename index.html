@@ -1233,7 +1233,7 @@ function renderBal0(){const sel=$('#balPerson');const v=sel.value;sel.innerHTML=
   const bal=saved!=null&&saved!==''?+saved:null;
   $('#balBody').innerHTML=`
   <div class="card"><h2>${esc(pName(pid))} · 다음 월급(${dlab(p1.adj)})까지 통장에 있어야 할 돈</h2>
-   <div class="balhero"><div class="l">지금 통장에 최소 이만큼 있어야 해요</div><div class="v out">${W(need)}</div><div class="mute" style="font-size:12px">${dlab(addDays(td,1))}~${dlab(addDays(p1.adj,-1))}에 나갈 돈 합계${S(onDay.out)?` · 월급날 당일 출금까지 치면 <b>${W(needDay)}</b>`:''}</div></div>
+   <div class="balhero"><div class="l">지금 통장에 최소 이만큼 있어야 해요</div><div class="v out">${W(need)}</div><div class="mute" style="font-size:12px">${dlab(addDays(td,1))}~${dlab(addDays(p1.adj,-1))}에 나갈 돈 합계</div></div>
    <div class="mute" style="font-size:12.5px;margin:6px 0 10px">참고: 다음 월급 ${dlab(p1.adj)}${p1.raw!==p1.adj?` (원래 ${dlab(p1.raw)}, 휴일이라 앞당겨짐)`:''}에 <b class="in">+${W(inc1.amt)}</b> 들어올 예정 <span style="font-size:11px">(${esc(inc1.src)}${inc1.guess?' — 추정':''})</span></div>
    <div class="balin"><label>지금 통장 잔액<input id="balNow" inputmode="numeric" placeholder="입력하면 여유·부족을 계산" value="${bal!=null?bal:''}"></label>${bal!=null?`<div class="balres ${bal>=need?'ok':'bad'}">${bal>=need?`다음 월급(${dlab(p1.adj)}) 전까지 나갈 돈 ${W(need)}을 다 내고 <b>${W(bal-need)}</b> 남아요`:`다음 월급 전에 <b>${W(need-bal)}</b> 모자라요 — 미리 채워 두세요`}<div class="mute" style="font-size:11px">월급날(${dlab(p1.adj)}) 당일 출금은 그날 들어오는 월급으로 내는 걸로 따로 계산해요.</div></div>`:''}<div class="mute" style="font-size:11px">잔액은 이 기기에만 저장돼요.</div></div>
 
@@ -1321,7 +1321,7 @@ function paidYearBox(){const y=today().slice(0,4);const W=x=>won(Math.round(x));
    <tr style="font-weight:700"><td colspan="3">합계</td><td class="n">${W(tot)}</td><td class="n">${W(totPaid)}</td></tr></table></div>
    <p class="mute" style="font-size:12px">대출 탭 각 대출의 월별 원금·잔액 기록 기준. 줄어든 잔액 = 올해 처음 기록된 잔액 − 지금 잔액. 올해 새로 빌린 대출(잔액이 늘어난 것)은 빼고, 원금이 그대로인 대출, 잠깐 빌렸다 바로 갚은 대출(${live(D.loans||[]).filter(l=>l.notPaid).map(l=>esc(l.name)).join(', ')||'없음'})은 빼요.</p>`;}
 /* ---------- 새 버전 자동 반영 (GitHub Pages 캐시 대비) ---------- */
-const BUILD='b'+'1798074117';
+const BUILD='b'+'1798074128';
 async function checkUpdate(){try{const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/const BUILD='b'\+'([^']+)'/);if(m&&('b'+m[1])!==BUILD){let n=0;try{n=+sessionStorage.getItem('gb-upd')||0;if(n>=2)return;sessionStorage.setItem('gb-upd',n+1);}catch(e){}location.replace(location.pathname+'?v='+Date.now()+location.hash);}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate();});setInterval(checkUpdate,5*60*1000);setTimeout(checkUpdate,3000);
 
