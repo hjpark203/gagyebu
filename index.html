@@ -238,6 +238,15 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 @media(max-width:760px){.evbody{grid-template-columns:1fr;padding-left:12px}.evwhen{display:none}}
 .rfppl{display:flex;flex-wrap:wrap;gap:6px}.rfchip{background:#f3f7f4;border:1px solid var(--line);border-radius:14px;padding:3px 10px;font-size:12.5px}
 dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%}
+
+.calg{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.calg .hd{font-size:12px;font-weight:700;text-align:center;padding:4px 0;color:#666}
+.calg .cd{min-height:86px;border:1px solid #eee;border-radius:8px;padding:4px 5px;font-size:11px;cursor:pointer;background:#fff;overflow:hidden}
+.calg .cd.ot{background:#fafafa;color:#bbb}.calg .cd.td{border:2px solid #f0b429}.calg .cd.sel{background:#fff8e1}
+.calg .cd>div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.calg .cd .dn{font-weight:700;font-size:12px}.calg .cd .dn.off{color:#d33}
+.calg .cd .ci{color:#1e7e34;font-weight:700}.calg .cd .co{color:#c0392b;font-weight:700}.calg .cd .cb{color:#6b4fbb}.calg .cd .cp{color:#888;font-style:italic}
+.calg .cd .ev{background:#fde2e4;border-radius:4px;padding:0 3px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:640px){.calg{gap:2px}.calg .cd{min-height:60px;font-size:9px;padding:2px 2px;letter-spacing:-.3px}.calg .cd .dn{font-size:11px}}
 </style>
 </head>
 <body>
@@ -258,6 +267,7 @@ dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%
     <button data-t="pay">급여</button>
     <button data-t="tax">연말정산</button>
     <button data-t="balance">통장 잔액</button>
+    <button data-t="calendar">캘린더</button>
     <button data-t="plan6">6개월 예상</button>
     <button data-t="events">경조사</button>
     <button data-t="strategy">전략</button>
@@ -487,6 +497,7 @@ dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%
   <form id="fRf" class="row" style="margin-top:10px" onsubmit="event.preventDefault();addRf()"><label>누구<select name="person"></select></label><label>날짜<input type="date" name="date"></label><label>종류<select name="kind"></select></label><label style="min-width:110px">보낸 사람<input name="from" placeholder="예: 이현서"></label><label>금액<input name="amount" inputmode="numeric" style="width:110px"></label><label style="flex:1;min-width:120px">메모<input name="memo"></label><label style="flex-direction:row;align-items:center;gap:4px;align-self:end"><input type="checkbox" name="neg" style="width:auto">내가 보낸 돈(−)</label><label style="flex-direction:row;align-items:center;gap:4px;align-self:end"><input type="checkbox" name="book" style="width:auto" checked>가계부 수입에도 넣기</label><button class="pri" type="submit">추가</button></form>
   <div id="rfBody" style="margin-top:10px"></div></div></section>
 <section id="strategy"><div id="stratBody"></div></section>
+<section id="calendar"><div id="calBody"></div></section>
 <section id="plan6"><div id="p6Body"></div></section>
 <section id="student"><div id="slBody"></div></section>
 <section id="letters"><div id="letBody"></div></section>
@@ -1320,8 +1331,52 @@ function paidYearBox(){const y=today().slice(0,4);const W=x=>won(Math.round(x));
    ${rows.map(r=>`<tr><td>${esc(pName(r.l.person))}</td><td>${esc(r.l.name)}</td><td class="mute" style="font-size:12px">${r.m0.slice(5)}월 ${W(r.b0)} → ${r.m1.slice(5)}월 ${W(r.b1)}</td><td class="n"><b>${W(r.down)}</b></td><td class="n">${W(Math.max(r.paid,r.down))}${r.redraw?`<div class="mute" style="font-size:11px">그중 ${W(r.redraw)}는 올해 다시 빌린 돈 갚은 것</div>`:''}${r.paid<r.down?`<div class="mute" style="font-size:11px">월별 원금 기록 빠짐 — 잔액 기준</div>`:''}${r.ret?`<div class="mute" style="font-size:11px">${r.retM.join(', ')} ${W(r.ret)}는 필요 없어 바로 돌려놓은 돈이라 뺌</div>`:''}</td></tr>`).join('')}
    <tr style="font-weight:700"><td colspan="3">합계</td><td class="n">${W(tot)}</td><td class="n">${W(totPaid)}</td></tr></table></div>
    <p class="mute" style="font-size:12px">대출 탭 각 대출의 월별 원금·잔액 기록 기준. 줄어든 잔액 = 올해 처음 기록된 잔액 − 지금 잔액. 올해 새로 빌린 대출(잔액이 늘어난 것)은 빼고, 원금이 그대로인 대출, 잠깐 빌렸다 바로 갚은 대출(${live(D.loans||[]).filter(l=>l.notPaid).map(l=>esc(l.name)).join(', ')||'없음'})은 빼요.</p>`;}
+
+/* ---------- 캘린더: 날짜별 수입·지출·정기납부·카드값 출금 ---------- */
+let CALM=null,CALP='all',CALD=null;
+function calItems(M,who){const td=today();const ppl=who==='all'?D.settings.people.map(p=>p.id):[who];const meth=n=>(D.settings.payMethods.find(x=>x.name===n)||{});const it=[];
+  const [y,mo]=M.split('-').map(Number);const ld=lastDay(y,mo);const inM=d=>d&&d.slice(0,7)===M;
+  for(const e of live(D.entries)){if(!ppl.includes(e.person)&&!(who==='all'))continue;if(who!=='all'&&e.person!==who)continue;if(!inM(e.date))continue;
+    const plan=e.date>td||/예정/.test(e.memo||'');it.push({date:e.date,who:e.person,name:e.vendor||e.category,amt:e.amount,type:e.kind==='in'?'in':'out',cat:e.category,method:e.method||'',plan,xfer:e.category==='이체',inst:(+e.installments||1)>1?+e.installments:0,id:e.id});}
+  for(const pid of ppl){
+    /* 아직 안 적힌 정기납부 (오늘 이후) */
+    for(const r of live(D.recurring||[]).filter(r=>r.person===pid)){if(r.from&&M<r.from)continue;const raw=M+'-'+String(Math.min(r.day,ld)).padStart(2,'0');const credit=meth(r.method).type==='credit';const dt=credit?raw:shiftBiz(raw,1);if(dt<=td)continue;
+      const nr=(r.name||'').replace(/\s/g,'');const has=live(D.entries).some(e=>e.person===pid&&e.kind==='out'&&e.date.slice(0,7)===M&&(()=>{const nv=(e.vendor||'').replace(/\s/g,'');return (nv.length>=2&&(nv.includes(nr)||nr.includes(nv)))||nv.slice(0,3)===nr.slice(0,3)||(Math.abs(e.amount-r.amount)<=r.amount*.02&&Math.abs(+e.date.slice(8)-r.day)<=3);})());
+      if(!has&&inM(dt))it.push({date:dt,raw,who:pid,name:r.name,amt:r.amount,type:'out',cat:r.category,method:r.method,plan:true,rec:true});}
+    /* 앞으로 받을 월급 (가계부에 아직 없을 때) */
+    if(M>=td.slice(0,7)){const A=salAnchors(pid);const an=A.find(x=>x.m===M);const hasSal=live(D.entries).some(e=>e.person===pid&&e.kind==='in'&&e.category!=='이체'&&SALRX.test(e.vendor||'')&&!NOTSAL.test(e.vendor||'')&&e.date.slice(0,7)===M);
+      if(an&&!hasSal&&an.start>td){let amt=incomeNear(pid,an.raw,an.start).amt;try{const v=+localStorage.getItem('gagyebu-sal-'+pid);if(v>0)amt=v;}catch(e){}it.push({date:an.start,raw:an.raw,who:pid,name:'월급 (예상)',amt,type:'in',plan:true,rec:true});}}
+    /* 만기일시 대출 원금 계획 */
+    for(const l of live(D.loans||[])){if(l.person!==pid||l.type!=='bullet'||M<=(l.asOf||''))continue;let pr=0;for(const pl of (l.plan||[]))if(pl.from<=M)pr=pl.principal;if(!(pr>0))continue;if(live(D.recurring||[]).some(r=>r.person===pid&&r.amount===pr))continue;
+      const raw=M+'-'+String(Math.min(l.payDay||25,ld)).padStart(2,'0');it.push({date:shiftBiz(raw,1),raw,who:pid,name:l.name+' 원금 (계획)',amt:Math.min(pr,l.balance||pr),type:'out',cat:'대출',method:'계좌이체',plan:true,rec:true});}
+    /* 카드값 출금 (통장에서 빠지는 날) */
+    const P=pieces().filter(x=>x.person===pid&&x.kind==='out');for(const mn of new Set(P.map(x=>x.method).filter(Boolean))){if(meth(mn).type!=='credit')continue;const b=getBill(mn,pid);if(!b)continue;
+      for(let m=addMonths(M,-1),k=0;k<3;k++,m=addMonths(m,1)){const per=billPeriod(b,m);if(!per.from)continue;const dt=shiftBiz(per.payDate,1);if(!inM(dt))continue;
+        let amt=P.filter(x=>x.method===mn&&x.date>=per.from&&x.date<=per.to).reduce((a,x)=>a+x.part,0),est=false;if(per.to>=td){try{const cb=cardBill(pid,{name:mn},m,P);if(cb&&cb.mid>amt){amt=cb.mid;}}catch(e){}est=true;}
+        if(amt>0)it.push({date:dt,raw:per.payDate,who:pid,name:`${mn} 카드값 (${per.from.slice(5).replace('-','/')}~${per.to.slice(5).replace('-','/')} 사용분)`,amt:Math.round(amt),type:'bill',plan:dt>td,est});}}
+    /* 경조사 */
+    for(const ev of live(D.events||[])){const d=evDate(ev,y);if(!inM(d))continue;const w=ev.who||'';if(who!=='all'&&w&&w!=='both'&&w!==pid)continue;if(who==='all'&&pid!==ppl[0])continue;const am=(ev.items||[]).reduce((x,i)=>x+(+i.amount||0),0);it.push({date:d,who:w||'both',name:ev.name,amt:am,type:'ev'});}}
+  return it;}
+function renderCal(){const td=today();if(!CALM)CALM=td.slice(0,7);const M=CALM;const [y,mo]=M.split('-').map(Number);const ld=lastDay(y,mo);const W=x=>won(Math.round(x));
+  const it=calItems(M,CALP);const by={};for(const x of it)(by[x.date]=by[x.date]||[]).push(x);
+  const sumT=(arr,f)=>arr.filter(f).reduce((a,x)=>a+x.amt,0);const isIn=x=>x.type==='in'&&!x.xfer,isOut=x=>x.type==='out'&&!x.xfer;
+  const tIn=sumT(it,isIn),tOut=sumT(it,isOut),tBill=sumT(it,x=>x.type==='bill'),tXo=sumT(it,x=>x.type==='out'&&x.xfer),tXi=sumT(it,x=>x.type==='in'&&x.xfer);
+  const first=new Date(y,mo-1,1).getDay();const cells=[];for(let i=0;i<first;i++)cells.push(null);for(let d=1;d<=ld;d++)cells.push(M+'-'+String(d).padStart(2,'0'));while(cells.length%7)cells.push(null);
+  const k=n=>n>=1e4?(Math.round(n/1e3)/10).toLocaleString()+'만':Math.round(n).toLocaleString();
+  const cell=d=>{if(!d)return '<div class="cd ot"></div>';const a=by[d]||[];const i=sumT(a,isIn),o=sumT(a,isOut),bl=sumT(a,x=>x.type==='bill');const pl=a.some(x=>x.plan&&x.type!=='ev');const evs=a.filter(x=>x.type==='ev');const dw=dparse(d).getDay();const off=dw===0||dw===6||HOLI.has(d);
+    return `<div class="cd${d===td?' td':''}${d===CALD?' sel':''}" data-d="${d}"><div class="dn${off?' off':''}">${+d.slice(8)}</div>${i?`<div class="ci">+${k(i)}</div>`:''}${o?`<div class="co${a.filter(isOut).every(x=>x.plan)?' cp':''}">−${k(o)}</div>`:''}${bl?`<div class="cb">▸${k(bl)}</div>`:''}${evs.map(e=>`<div class="ev">${esc(e.name)}</div>`).join('')}${pl&&!o&&!bl?'<div class="cp">예정</div>':''}</div>`;};
+  const sel=CALD&&CALD.slice(0,7)===M?CALD:null;const da=sel?(by[sel]||[]).slice().sort((a,b)=>({in:0,out:1,bill:2,ev:3}[a.type]-{in:0,out:1,bill:2,ev:3}[b.type])||b.amt-a.amt):[];
+  const lab=x=>x.type==='in'?(x.xfer?'받은 이체':'수입'):x.type==='bill'?'카드값 출금':x.type==='ev'?'경조사':(x.xfer?'보낸 이체':'지출');
+  const detail=sel?`<div class="card"><h2>${dlab(sel)}</h2>${da.length?`<table>${da.map(x=>`<tr><td><span class="ktag">${lab(x)}</span> ${esc(x.name)}${x.inst?` <span class="mute" style="font-size:11px">${x.inst}개월 할부</span>`:''}${x.rec?' <span class="mute" style="font-size:11px">정기납부·계획</span>':''}${x.plan&&!x.rec?' <span class="mute" style="font-size:11px">예정</span>':''}${x.est?' <span class="mute" style="font-size:11px">아직 쓰는 중 — 확정·정기만</span>':''}${x.raw&&x.raw!==x.date?` <span class="mute" style="font-size:11px">(원래 ${dlab(x.raw)}, 휴일)</span>`:''}<div class="mute" style="font-size:11px">${esc(x.who==='both'?'둘':(pName(x.who)||'둘'))}${x.method?' · '+esc(x.method):''}${x.cat?' · '+esc(x.cat):''}</div></td><td class="n ${x.type==='in'?'in':x.type==='ev'?'':'out'}">${x.type==='ev'&&!x.amt?'금액 미정':(x.type==='in'?'+':'−')+W(x.amt)}</td></tr>`).join('')}</table>`:'<p class="mute">이 날은 기록이 없어요.</p>'}</div>`:'';
+  $('#calBody').innerHTML=`<div class="card"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap"><button class="btn sm" id="calPrev">◀</button><b style="font-size:18px">${y}년 ${mo}월</b><button class="btn sm" id="calNext">▶</button><button class="btn sm" id="calToday">오늘</button></span><span style="flex:1"></span><select id="calWho" style="width:auto"><option value="all">둘 다</option>${D.settings.people.map(p=>`<option value="${p.id}"${CALP===p.id?' selected':''}>${esc(p.name)}</option>`).join('')}</select></div>
+   <div class="row" style="gap:16px;flex-wrap:wrap;margin:8px 0;font-size:13px"><span>수입 <b class="in">${W(tIn)}</b></span><span>지출(쓴 날 기준) <b class="out">${W(tOut)}</b></span><span>카드값 출금 <b style="color:#6b4fbb">${W(tBill)}</b></span>${tXo||tXi?`<span class="mute">이체 보냄 ${W(tXo)} · 받음 ${W(tXi)}</span>`:''}</div>
+   <div class="calg">${['일','월','화','수','목','금','토'].map((d,i)=>`<div class="hd"${i===0?' style="color:#d33"':''}>${d}</div>`).join('')}${cells.map(cell).join('')}</div>
+   <p class="mute" style="font-size:12px;margin-bottom:0"><span class="ci" style="color:#1e7e34">초록 +</span> 수입 · <span style="color:#c0392b">빨강 −</span> 지출(카드로 쓴 것도 쓴 날에) · <span style="color:#6b4fbb">보라 ▸</span> 카드값이 통장에서 빠지는 날(지출과 따로, 합치면 두 번 세는 셈) · 회색 기울임 = 정기납부·예정(아직 안 나감). 오늘 이후 정기납부는 가계부에 아직 없을 때만 넣고, 카드값은 쓰는 중이면 확정·정기만. 날짜를 누르면 내역이 보여요.</p></div>${detail}`;
+  $('#calPrev').onclick=()=>{CALM=addMonths(CALM,-1);CALD=null;renderCal();};$('#calNext').onclick=()=>{CALM=addMonths(CALM,1);CALD=null;renderCal();};$('#calToday').onclick=()=>{CALM=td.slice(0,7);CALD=td;renderCal();};
+  $('#calWho').value=CALP;$('#calWho').onchange=e=>{CALP=e.target.value;renderCal();};
+  document.querySelectorAll('#calBody .cd[data-d]').forEach(c=>c.onclick=()=>{CALD=c.dataset.d;renderCal();const dd=document.querySelector('#calBody .card:last-child');});}
 /* ---------- 새 버전 자동 반영 (GitHub Pages 캐시 대비) ---------- */
-const BUILD='b'+'1798074443';
+const BUILD='b'+'1798074979';
 async function checkUpdate(){try{const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/const BUILD='b'\+'([^']+)'/);if(m&&('b'+m[1])!==BUILD){let n=0;try{n=+sessionStorage.getItem('gb-upd')||0;if(n>=2)return;sessionStorage.setItem('gb-upd',n+1);}catch(e){}location.replace(location.pathname+'?v='+Date.now()+location.hash);}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate();});setInterval(checkUpdate,5*60*1000);setTimeout(checkUpdate,3000);
 
@@ -2299,7 +2354,7 @@ setInterval(()=>{presBeat();},60000);document.addEventListener('visibilitychange
 
 /* ---------- 전체 그리기 ---------- */
 function renderAll(){$('#emptyBox').style.display=(live(D.entries).length||live(D.loans).length)?'none':'';fillSelects();const on=($('section.on')||{}).id;
-  if(on==='entry'){renderList();renderWork();}if(on==='summary')renderSummary();if(on==='recurring')renderRec();if(on==='loans')renderLoans();if(on==='tax')renderTax();if(on==='strategy')renderStrategy();if(on==='letters')renderLetters();if(on==='student')renderStudent();if(on==='plan6')renderPlan6();if(on==='balance')renderBal();if(on==='events')renderEvents();if(on==='refund')renderRf();if(on==='pay')renderPay();if(on==='settings'){renderSettings();renderPwBox();fillJs();}}
+  if(on==='entry'){renderList();renderWork();}if(on==='summary')renderSummary();if(on==='recurring')renderRec();if(on==='loans')renderLoans();if(on==='tax')renderTax();if(on==='strategy')renderStrategy();if(on==='letters')renderLetters();if(on==='student')renderStudent();if(on==='plan6')renderPlan6();if(on==='calendar')renderCal();if(on==='balance')renderBal();if(on==='events')renderEvents();if(on==='refund')renderRf();if(on==='pay')renderPay();if(on==='settings'){renderSettings();renderPwBox();fillJs();}}
 load();
 fE.date.value=today();$('#listQ').value='';setTimeout(()=>{if($('#listQ').value){$('#listQ').value='';renderList();}},800);$('#listMonth').value=(me()?cycleMonth(today(),me()):thisYM());$('#sumMonth').value=thisYM();$('#recMonth').value=thisYM();$('#taxYear').value=new Date().getFullYear();
 fillSelects();toggleKind();loanTypeUI();renderAll();
