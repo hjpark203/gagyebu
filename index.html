@@ -1308,7 +1308,7 @@ function settleBox(pid){const A=salAnchors(pid);if(A.length<2)return '';const cu
 
 /* ---------- 올해 갚은 원금 (대출 탭 월별 기록 기준) ---------- */
 function paidYearBox(){const y=today().slice(0,4);const W=x=>won(Math.round(x));const rows=[];
-  for(const l of live(D.loans||[])){const h=(l.history||[]).filter(x=>x.month.startsWith(y)).sort((a,b)=>a.month.localeCompare(b.month));if(!h.length)continue;
+  for(const l of live(D.loans||[])){if(l.notPaid)continue;/* 잠깐 빌렸다 갚은 것 */const h=(l.history||[]).filter(x=>x.month.startsWith(y)).sort((a,b)=>a.month.localeCompare(b.month));if(!h.length)continue;
     const b0=h[0].balance,b1=h[h.length-1].balance,paid=h.reduce((a,x)=>a+(+x.principal||0),0),down=b0-b1;
     if(down<=0&&paid<=0)continue;rows.push({l,b0,b1,m0:h[0].month,m1:h[h.length-1].month,down:Math.max(0,down),paid,redraw:paid>down&&down>0?paid-down:0});}
   if(!rows.length)return `<h2>${y}년 갚은 원금</h2><p class="mute">대출 탭에 올해 원금 기록이 없어요.</p>`;
@@ -1319,9 +1319,9 @@ function paidYearBox(){const y=today().slice(0,4);const W=x=>won(Math.round(x));
    <div style="overflow-x:auto"><table><tr><th>누구</th><th>대출</th><th>잔액 변화</th><th class="n">줄어든 잔액</th><th class="n">실제로 낸 원금</th></tr>
    ${rows.map(r=>`<tr><td>${esc(pName(r.l.person))}</td><td>${esc(r.l.name)}</td><td class="mute" style="font-size:12px">${r.m0.slice(5)}월 ${W(r.b0)} → ${r.m1.slice(5)}월 ${W(r.b1)}</td><td class="n"><b>${W(r.down)}</b></td><td class="n">${W(Math.max(r.paid,r.down))}${r.redraw?`<div class="mute" style="font-size:11px">그중 ${W(r.redraw)}는 올해 다시 빌린 돈 갚은 것</div>`:''}${r.paid<r.down?`<div class="mute" style="font-size:11px">월별 원금 기록 빠짐 — 잔액 기준</div>`:''}</td></tr>`).join('')}
    <tr style="font-weight:700"><td colspan="3">합계</td><td class="n">${W(tot)}</td><td class="n">${W(totPaid)}</td></tr></table></div>
-   <p class="mute" style="font-size:12px">대출 탭 각 대출의 월별 원금·잔액 기록 기준. 줄어든 잔액 = 올해 처음 기록된 잔액 − 지금 잔액. 올해 새로 빌린 대출(잔액이 늘어난 것)은 빼고, 원금이 그대로인 대출은 안 보여요.</p>`;}
+   <p class="mute" style="font-size:12px">대출 탭 각 대출의 월별 원금·잔액 기록 기준. 줄어든 잔액 = 올해 처음 기록된 잔액 − 지금 잔액. 올해 새로 빌린 대출(잔액이 늘어난 것)은 빼고, 원금이 그대로인 대출, 잠깐 빌렸다 바로 갚은 대출(${live(D.loans||[]).filter(l=>l.notPaid).map(l=>esc(l.name)).join(', ')||'없음'})은 빼요.</p>`;}
 /* ---------- 새 버전 자동 반영 (GitHub Pages 캐시 대비) ---------- */
-const BUILD='b'+'1798072959';
+const BUILD='b'+'1798073078';
 async function checkUpdate(){try{const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/const BUILD='b'\+'([^']+)'/);if(m&&('b'+m[1])!==BUILD){let n=0;try{n=+sessionStorage.getItem('gb-upd')||0;if(n>=2)return;sessionStorage.setItem('gb-upd',n+1);}catch(e){}location.replace(location.pathname+'?v='+Date.now()+location.hash);}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate();});setInterval(checkUpdate,5*60*1000);setTimeout(checkUpdate,3000);
 
