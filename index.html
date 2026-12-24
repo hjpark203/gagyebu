@@ -1195,7 +1195,6 @@ function renderPlan6(){const W=x=>won(Math.round(x));const people=D.settings.peo
    <tr><td>경조사<div class="mute" style="font-size:11px">경조사 탭, 금액 정한 것만</div></td>${rows.map(r=>`<td class="n" title="${esc(r.evs.map(e=>e.name+(e.known?' '+W(e.amt):' (금액 미정)')).join('\n'))}">${W(r.evSum)}${r.evs.some(e=>!e.known)?`<div class="mute" style="font-size:10.5px">미정 ${r.evs.filter(e=>!e.known).length}건</div>`:''}</td>`).join('')}</tr>
    <tr class="sub"><td>나갈 돈 합계</td>${rows.map(r=>`<td class="n out"><b>${W(r.outSum)}</b></td>`).join('')}</tr>
    <tr><td>월급</td>${rows.map(r=>`<td class="n in">${W(r.sal)}${r.salGuess?'<div class="mute" style="font-size:10.5px">예상</div>':''}</td>`).join('')}</tr>
-   <tr><td>지난 기간에서 이월<div class="mute" style="font-size:11px">지금 월급에만, 남았을 때만</div></td>${rows.map(r=>`<td class="n in">${r.carry?W(r.carry):'-'}${r.carryPv&&r.carryPv.otherIn.length?`<div class="mute" style="font-size:10.5px;line-height:1.4">${r.carryPv.otherIn.filter(e=>e.amount>=100000).map(e=>esc(e.vendor||e.category)+' '+W(e.amount)).join('<br>')}<br>포함해서 남은 돈</div>`:''}</td>`).join('')}</tr>
    <tr><td>다른 수입<div class="mute" style="font-size:11px">환급·용돈·받은 이체 등, 적힌 것만</div></td>${rows.map(r=>`<td class="n in" title="${esc(r.otherIn.map(e=>(e.vendor||e.category)+' '+W(e.amount)).join('\n'))}">${W(r.other)}</td>`).join('')}</tr>
    <tr class="sub"><td>남는 돈</td>${rows.map(r=>`<td class="n ${r.left<0?'out':'in'}"><b>${W(r.left)}</b></td>`).join('')}</tr></table></div>
    <details style="margin-top:8px"><summary class="mute" style="cursor:pointer;font-size:12.5px">통장 출금 목록 보기</summary><div style="font-size:12.5px;line-height:1.7;margin-top:6px">${rows.map(r=>`<b>${lab(r)}</b> ${r.acct.map(a=>esc(a.name)+' '+W(a.amt)).join(' · ')||'-'}`).join('<br>')}</div></details></div>`;
@@ -1203,7 +1202,7 @@ function renderPlan6(){const W=x=>won(Math.round(x));const people=D.settings.peo
   $('#p6Body').innerHTML=`<div class="card"><h2>지금 월급 + 앞으로 ${n-1}번 · 둘 합계</h2><p class="mute" style="font-size:12px;margin-top:-4px">통장 잔액 탭 '월급별 정산'과 같은 계산이에요. 한 칸 = 월급날 당일부터 다음 월급 전날까지 그 월급으로 내는 돈(카드값은 결제일 기준). 카드값 = 지금까지 쓴 것 + 할부 + 정기납부·예정만 넣었어요(아직 안 쓴 식비 같은 생활비는 안 넣음). 그래서 실제로는 생활비만큼 더 나와요. 생일·여행처럼 아직 안 적은 지출은 빠져 있어요.</p>
    <div style="overflow-x:auto"><table class="p6"><tr><th></th>${tot.map(t=>`<th class="n">${t.lab}</th>`).join('')}</tr>
    <tr><td>카드값</td>${tot.map(t=>`<td class="n">${W(t.card)}</td>`).join('')}</tr><tr><td>통장 출금·경조사</td>${tot.map(t=>`<td class="n">${W(t.acct)}</td>`).join('')}</tr>
-   <tr class="sub"><td>나갈 돈</td>${tot.map(t=>`<td class="n out"><b>${W(t.out)}</b></td>`).join('')}</tr><tr><td>월급</td>${tot.map(t=>`<td class="n in">${W(t.sal)}</td>`).join('')}</tr><tr><td>지난 기간에서 이월</td>${tot.map(t=>`<td class="n in">${t.carry?W(t.carry):'-'}</td>`).join('')}</tr><tr><td>다른 수입</td>${tot.map(t=>`<td class="n in">${W(t.other)}</td>`).join('')}</tr>
+   <tr class="sub"><td>나갈 돈</td>${tot.map(t=>`<td class="n out"><b>${W(t.out)}</b></td>`).join('')}</tr><tr><td>월급</td>${tot.map(t=>`<td class="n in">${W(t.sal)}</td>`).join('')}</tr><tr><td>다른 수입</td>${tot.map(t=>`<td class="n in">${W(t.other)}</td>`).join('')}</tr>
    <tr class="sub"><td>남는 돈</td>${tot.map(t=>`<td class="n ${t.left<0?'out':'in'}"><b>${W(t.left)}</b></td>`).join('')}</tr></table></div></div>
    ${people.map(p=>tbl(p,per[p])).join('')}`;}
 
@@ -1259,7 +1258,8 @@ function salAnchors(pid){/* 각 달의 주 월급날(가장 큰 월급이 들어
 function settle(pid,i){const A=salAnchors(pid);const a=A[i],nx=A[i+1];if(!a||!nx)return null;const st=a.start,en=nx.start,td=today();
   const meth=n=>(D.settings.payMethods.find(x=>x.name===n)||{});const isCash=n=>!n||/^현금$/.test(n);
   const inR=d=>d>=st&&d<en;const salIn=[],otherIn=[],acct=[],cards=[];
-  for(const e of live(D.entries).filter(e=>e.person===pid&&inR(e.date))){
+  const payToD=e=>{if(e.kind==='in'&&e.payTo){const x=A.find(z=>z.m===e.payTo);if(x)return x.start;}return e.date;};/* 수입을 어느 월급 기간에 넣을지 따로 정한 것 */
+  for(const e of live(D.entries).filter(e=>e.person===pid&&inR(payToD(e)))){
     if(e.kind==='in'){if(e.category!=='이체'&&SALRX.test(e.vendor||'')&&!NOTSAL.test(e.vendor||''))salIn.push(e);else otherIn.push(e);continue;}
     if(e.kind!=='out'||meth(e.method).type==='credit'||isCash(e.method))continue;
     if(e.date>td)continue;/* 앞으로 날짜는 아래 '앞으로 나갈 돈'에서 */
@@ -1281,7 +1281,7 @@ function settle(pid,i){const A=salAnchors(pid);const a=A[i],nx=A[i+1];if(!a||!nx
   const S=a=>a.reduce((x,y)=>x+(y.amt!=null?y.amt:y.amount),0);let sal=S(salIn),salGuess=false;
   if(!salIn.length){const g=incomeNear(pid,a.raw,a.start);sal=g.amt;salGuess=true;}
   else if(salIn.some(e=>/예상/.test(e.vendor||'')||e.date>td))salGuess=true;
-  const evSum=S(evs);const outSum=S(cards)+S(acct)+liv+evSum;let carry=0,carryFrom=null,carryPv=null;if(i===curSalIdx(pid)&&i>0){const pv=settle(pid,i-1);if(pv&&pv.left>0){carry=pv.left;carryFrom=pv.st;carryPv=pv;}}/* 지금 월급에만: 지난 월급 기간에 남은 돈(플러스일 때만) 이월 */
+  const evSum=S(evs);const outSum=S(cards)+S(acct)+liv+evSum;let carry=0,carryFrom=null,carryPv=null;/* 지금 월급에만: 지난 월급 기간에 남은 돈(플러스일 때만) 이월 */
   return {evs,evSum,a,nx,st,en,sal,salGuess,salIn,otherIn,other:S(otherIn),cards,acct,liv,rate,outSum,carry,carryFrom,carryPv,left:sal+S(otherIn)+carry-outSum,inc:sal+S(otherIn)+carry,open:en>td};}
 function curSalIdx(pid){const A=salAnchors(pid);const td=today();let k=0;for(let i=0;i<A.length;i++)if(A[i].start<=td)k=i;return k;}
 let SETI={};
@@ -1305,7 +1305,7 @@ function settleBox(pid){const A=salAnchors(pid);if(A.length<2)return '';const cu
    <p class="mute" style="font-size:12px">현금 결제와 신용카드 사용 건은 통장에서 바로 안 빠지므로, 신용카드는 결제일에 카드값으로만 셌어요.</p></div>`;}
 
 /* ---------- 새 버전 자동 반영 (GitHub Pages 캐시 대비) ---------- */
-const BUILD='b'+'1798071596';
+const BUILD='b'+'1798071706';
 async function checkUpdate(){try{const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/const BUILD='b'\+'([^']+)'/);if(m&&('b'+m[1])!==BUILD){let n=0;try{n=+sessionStorage.getItem('gb-upd')||0;if(n>=2)return;sessionStorage.setItem('gb-upd',n+1);}catch(e){}location.replace(location.pathname+'?v='+Date.now()+location.hash);}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate();});setInterval(checkUpdate,5*60*1000);setTimeout(checkUpdate,3000);
 
