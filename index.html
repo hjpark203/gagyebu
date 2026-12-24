@@ -388,6 +388,7 @@ dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%
   <div class="card" id="paidYear"></div>
   <div class="card" >
     <div class="row" style="margin-bottom:8px"><h2 style="margin:0;flex:1">대출 전체 정리 (엑셀 '대출정리' 형식)</h2>
+      <label style="flex-direction:row;align-items:center;gap:6px;align-self:flex-end;margin-right:8px"><input type="checkbox" id="hidePaid" style="width:18px;height:18px"> 완제된 대출 숨기기</label>
       <label>기간<select id="allSpan"><option value="12">12개월</option><option value="24">24개월</option><option value="36" selected>36개월</option><option value="60">60개월</option><option value="600">전체</option></select></label></div>
     <p class="mute" style="margin:0 0 6px">이번 달(노란 칸)부터 보여 줍니다. 표 안에서 위로 올리면 2026년 실제 내역("실제" 표시, 엑셀 대출정리 값), 아래로 내리면 앞으로의 계획입니다. 기간은 이번 달 이후 개월 수입니다. <b>앞으로 달의 원금 칸은 눌러서 바로 고칠 수 있어요</b>(Enter로 저장, 비우면 원래 계획으로). 고친 칸은 진한 노란색이고, 이자·잔액·합계와 통장 잔액·캘린더·6개월 예상이 같이 바뀌어요.</p>
     <div class="scroll" id="allWrap" style="max-height:420px"><table id="tAll"></table></div>
@@ -677,7 +678,7 @@ function fillSelects(){
     s.innerHTML=pid?grp(pName(pid)+' 카드·계좌',ms.filter(m=>m.owner===pid||(m.bill&&m.bill[pid])))+grp('같이 쓰는 수단',ms.filter(m=>!m.owner&&!(m.bill&&m.bill[pid])))
       :D.settings.people.map(pp=>grp(pp.name+' 카드',ms.filter(m=>m.owner===pp.id))).join('')+grp('같이 쓰는 수단',ms.filter(m=>!m.owner));if(v&&[...s.options].some(o=>o.value===v))s.value=v;});
   $('#newMethodType').innerHTML=Object.entries(METHOD_TYPES).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
-  const lv=$('#loanView'),lvv=lv.value;lv.innerHTML='<option value="all">전체 합계</option>'+D.settings.people.map(p=>`<option value="p:${esc(p.id)}">${esc(p.name)} 합계</option>`).join('')+live(D.loans).map(l=>`<option value="${esc(l.id)}">${esc(l.name)}</option>`).join('');lv.value=[...lv.options].some(o=>o.value===lvv)?lvv:'all';
+  const lv=$('#loanView'),lvv=lv.value;lv.innerHTML='<option value="all">전체 합계</option>'+D.settings.people.map(p=>`<option value="p:${esc(p.id)}">${esc(p.name)} 합계</option>`).join('')+(typeof loansShown==='function'?loansShown():live(D.loans)).map(l=>`<option value="${esc(l.id)}">${esc(l.name)}</option>`).join('');lv.value=[...lv.options].some(o=>o.value===lvv)?lvv:'all';
 }
 
 /* ---------- 입력·내역 ---------- */
@@ -921,8 +922,11 @@ function schedule(l,maxM=480){
     if(l.type==='bullet'&&!plan.length&&!(l.extra||[]).length&&!Object.keys(l.override||{}).length&&i>=119)break; // 이자만 내는 대출은 10년까지만 표시
   }
   return rows;}
+function hidePaidOn(){try{return localStorage.getItem('gagyebu-hidepaid')!=='0';}catch(e){return true;}}
+const loansShown=()=>live(D.loans).filter(l=>!(hidePaidOn()&&l.balance<0.5));
 function renderLoans(){
-  const ls=live(D.loans);try{$('#paidYear').innerHTML=paidYearBox();}catch(e){console.error(e);}
+  {const hp=$('#hidePaid');if(hp){hp.checked=hidePaidOn();hp.onchange=()=>{try{localStorage.setItem('gagyebu-hidepaid',hp.checked?'1':'0');}catch(e){}renderLoans();};}}
+  const ls=loansShown();try{$('#paidYear').innerHTML=paidYearBox();}catch(e){console.error(e);}
   $('#tLoans').innerHTML='<tr><th>누구</th><th>대출명</th><th>은행</th><th>방식</th><th class="n">금리</th><th class="n">기준월 잔액</th><th>기준월</th><th>납부일</th><th class="n">다음 달 납부</th><th class="n">남은 이자 합계</th><th>완제 예정</th><th></th></tr>'+
     ls.map(l=>{const s=schedule(l);const nx=s[0]||{total:0};const end=l.balance<0.5?'완제':(s.length&&s[s.length-1].balance<0.5?s[s.length-1].month:'-');
       return `<tr><td>${esc(pName(l.person))}</td><td>${esc(l.name)}${l.memo?`<div class="mute">${esc(l.memo)}</div>`:''}</td><td>${esc(l.bank)}</td><td>${{bullet:'만기일시',fixedPrincipal:'원금 직접',equalPrincipal:'원금균등',annuity:'원리금균등'}[l.type]}</td><td class="n">${(+l.rate).toFixed(3)}%</td><td class="n">${won(l.balance)}</td><td>${esc(l.asOf)}</td><td>${l.payDay||''}</td><td class="n">${won(nx.total)}</td><td class="n">${end==='-'?'(계속)':won(s.reduce((a,r)=>a+r.interest,0))}</td><td>${end}</td><td><button class="sm" onclick="editLoan('${l.id}')">수정</button> <button class="sm del" onclick="delLoan('${l.id}')">삭제</button></td></tr>`}).join('');
@@ -992,7 +996,7 @@ function renderHouse(){
   const cr=$('#tHouse').querySelector('tr[style*="fff3c4"]');if(cr)$('#hsWrap').scrollTop=Math.max(0,cr.offsetTop-120);}
 function fillJs(){const j=jsCfg();$('#jsDeposit').value=(j.deposit||[]).map(x=>x.month+' '+x.amount).join('\n');$('#jsAsOf').value=j.asOf||'';$('#jsStart').value=j.start||'';$('#jsSave').value=(j.save||[]).map(x=>x.month+' '+x.amount).join('\n');}
 function renderAllLoans(){
-  const ls=live(D.loans),j=jsCfg();
+  const ls=loansShown(),j=jsCfg();
   const sch=ls.map(l=>{const m={};(l.history||[]).forEach(r=>{if(r.month<=l.asOf)m[r.month]={...r,total:r.principal+r.interest,past:true};});schedule(l).forEach(r=>m[r.month]=r);return m;});
   const first=ls.map(l=>l.asOf).filter(Boolean).sort()[0];if(!first){$('#tAll').innerHTML='<tr><td class="mute">대출이 없습니다</td></tr>';return;}
   const span=+$('#allSpan').value;const allMonths=new Set();sch.forEach(s=>Object.keys(s).forEach(k=>allMonths.add(k)));
@@ -1481,7 +1485,7 @@ function renderCal(){const td=today();if(!CALM)CALM=td.slice(0,7);const M=CALM;c
   $('#calWho').value=CALP;$('#calWho').onchange=e=>{CALP=e.target.value;renderCal();};
   document.querySelectorAll('#calBody .cd[data-d]').forEach(c=>c.onclick=()=>{CALD=c.dataset.d;renderCal();const dd=document.querySelector('#calBody .card:last-child');});}
 /* ---------- 새 버전 자동 반영 (GitHub Pages 캐시 대비) ---------- */
-const BUILD='b'+'1798089466';
+const BUILD='b'+'1798090148';
 async function checkUpdate(){try{const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/const BUILD='b'\+'([^']+)'/);if(m&&('b'+m[1])!==BUILD){let n=0;try{n=+sessionStorage.getItem('gb-upd')||0;if(n>=2)return;sessionStorage.setItem('gb-upd',n+1);}catch(e){}location.replace(location.pathname+'?v='+Date.now()+location.hash);}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate();});setInterval(checkUpdate,5*60*1000);setTimeout(checkUpdate,3000);
 
