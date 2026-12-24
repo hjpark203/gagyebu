@@ -1201,7 +1201,7 @@ function flowsBetween(pid,from,to){/* from 초과 ~ to 이하 (실제 출금일 
   /* 만기일시 대출 원금 계획 (정기납부에 없는 것) */
   for(const l of live(D.loans||[])){if(l.person!==pid||l.type!=='bullet')continue;let left=l.balance||0;
     for(let m=addMonths(from.slice(0,7),-1),i=0;i<nM+1;i++,m=addMonths(m,1)){if(m<=(l.asOf||''))continue;const sr=schedule(l).find(x=>x.month===m);const pr=sr?Math.round(sr.principal):0;if(!(pr>0))continue;
-      if(live(D.recurring||[]).some(r=>r.person===pid&&r.amount===pr&&/원금|만기|신용대출/.test(r.name||'')&&!/이자/.test(r.name||'')))continue;/* 같은 대출 원금을 정기납부로도 넣었을 때만 건너뜀 */const [y,mo]=m.split('-').map(Number);const raw=m+'-'+String(Math.min(l.payDay||25,lastDay(y,mo))).padStart(2,'0');const adj=shiftBiz(raw,1);
+      if(live(D.recurring||[]).some(r=>r.person===pid&&r.amount===pr&&!/이자/.test(r.name||'')&&(r.name||'').replace(/\s/g,'').includes((l.name||'').replace(/\s/g,'').slice(0,2))))continue;/* 같은 대출 원금을 정기납부로도 넣었으면(이름 앞 두 글자 같음) 건너뜀 */const [y,mo]=m.split('-').map(Number);const raw=m+'-'+String(Math.min(l.payDay||25,lastDay(y,mo))).padStart(2,'0');const adj=shiftBiz(raw,1);
       const a=Math.min(pr,left);left-=a;if(a>0&&adj>from&&adj<=to)out.push({raw,date:adj,name:l.name+' 원금 (계획)',amt:a,kind:'대출',src:'대출 계획',loan:l});}}
   /* 카드값 */
   const all=pieces().filter(x=>x.kind==='out');const used=new Set(all.filter(x=>x.person===pid&&x.method).map(x=>x.method));const miss=[];
@@ -1445,7 +1445,7 @@ function calItems(M,who){const td=today();const ppl=who==='all'?D.settings.peopl
     if(M>=td.slice(0,7)){const A=salAnchors(pid);const an=A.find(x=>x.m===M);const hasSal=live(D.entries).some(e=>e.person===pid&&e.kind==='in'&&e.category!=='이체'&&SALRX.test(e.vendor||'')&&!NOTSAL.test(e.vendor||'')&&e.date.slice(0,7)===M);
       if(an&&!hasSal&&an.start>td){let amt=incomeNear(pid,an.raw,an.start).amt;try{const v=+localStorage.getItem('gagyebu-sal-'+pid);if(v>0)amt=v;}catch(e){}it.push({date:an.start,raw:an.raw,who:pid,name:'월급 (예상)',amt,type:'in',plan:true,rec:true});}}
     /* 만기일시 대출 원금 계획 */
-    for(const l of live(D.loans||[])){if(l.person!==pid||l.type!=='bullet'||M<=(l.asOf||''))continue;const sr=schedule(l).find(x=>x.month===M);const pr=sr?Math.round(sr.principal):0;if(!(pr>0))continue;if(live(D.recurring||[]).some(r=>r.person===pid&&r.amount===pr&&/원금|만기|신용대출/.test(r.name||'')&&!/이자/.test(r.name||'')))continue;/* 같은 대출 원금을 정기납부로도 넣었을 때만 건너뜀 */
+    for(const l of live(D.loans||[])){if(l.person!==pid||l.type!=='bullet'||M<=(l.asOf||''))continue;const sr=schedule(l).find(x=>x.month===M);const pr=sr?Math.round(sr.principal):0;if(!(pr>0))continue;if(live(D.recurring||[]).some(r=>r.person===pid&&r.amount===pr&&!/이자/.test(r.name||'')&&(r.name||'').replace(/\s/g,'').includes((l.name||'').replace(/\s/g,'').slice(0,2))))continue;/* 같은 대출 원금을 정기납부로도 넣었으면(이름 앞 두 글자 같음) 건너뜀 */
       const raw=M+'-'+String(Math.min(l.payDay||25,ld)).padStart(2,'0');it.push({date:shiftBiz(raw,1),raw,who:pid,name:l.name+' 원금 (계획)',amt:Math.min(pr,l.balance||pr),type:'out',cat:'대출',method:'계좌이체',plan:true,rec:true});}
     /* 카드값 출금 (통장에서 빠지는 날) */
     const P=pieces().filter(x=>x.person===pid&&x.kind==='out');for(const mn of new Set(P.map(x=>x.method).filter(Boolean))){if(meth(mn).type!=='credit')continue;const b=getBill(mn,pid);if(!b)continue;
@@ -1474,7 +1474,7 @@ function renderCal(){const td=today();if(!CALM)CALM=td.slice(0,7);const M=CALM;c
   $('#calWho').value=CALP;$('#calWho').onchange=e=>{CALP=e.target.value;renderCal();};
   document.querySelectorAll('#calBody .cd[data-d]').forEach(c=>c.onclick=()=>{CALD=c.dataset.d;renderCal();const dd=document.querySelector('#calBody .card:last-child');});}
 /* ---------- 새 버전 자동 반영 (GitHub Pages 캐시 대비) ---------- */
-const BUILD='b'+'1798085126';
+const BUILD='b'+'1798085155';
 async function checkUpdate(){try{const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/const BUILD='b'\+'([^']+)'/);if(m&&('b'+m[1])!==BUILD){let n=0;try{n=+sessionStorage.getItem('gb-upd')||0;if(n>=2)return;sessionStorage.setItem('gb-upd',n+1);}catch(e){}location.replace(location.pathname+'?v='+Date.now()+location.hash);}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate();});setInterval(checkUpdate,5*60*1000);setTimeout(checkUpdate,3000);
 
