@@ -489,7 +489,7 @@ dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%
 </section>
 
 <!-- 설정 -->
-<section id="balance"><div class="card" style="padding:10px 14px"><div class="row"><label>누구<select id="balPerson"></select></label><span class="mute" style="font-size:12.5px;align-self:center">다음 월급날까지 통장에서 빠져나갈 돈을 날짜순으로 보여 줘요.</span></div></div><div id="balBody"></div></section>
+<section id="balance"><div class="card" style="padding:10px 14px"><div class="row"><label>누구<select id="balPerson"></select></label></div></div><div id="balBody"></div></section>
 <section id="events"><div class="card"><h2>경조사 (해마다 돌아오는 날 + 이번 한 번)</h2><div id="evTop"></div>
   <form id="fEv" class="row" style="margin-top:10px" onsubmit="event.preventDefault();addEv()"><label style="flex:1;min-width:140px">이름<input name="name" placeholder="예: 형윤 생일"></label><label>달력<select name="cal"><option value="solar">양력</option><option value="lunar">음력(1월만)</option><option value="seol">설날</option><option value="chuseok">추석</option><option value="once">이번 한 번 (유동)</option></select></label><label>월<input name="month" type="number" min="1" max="12" style="width:64px"></label><label>일<input name="day" type="number" min="1" max="31" style="width:64px"></label><button class="pri" type="submit">추가</button></form>
   <p class="mute" style="font-size:12px;margin-bottom:0">설날·추석과 음력 날짜는 한국천문연구원 달력자료로 2029년까지 계산해요. "지난번 가계부에서 찾은 지출"은 작년 그 날짜 25일 전~7일 후 내역 중 '찾는 말'이 들어간 것을 모은 거예요.</p></div>
@@ -1237,7 +1237,30 @@ function cardForecast(pid){const td=today();const P=pieces().filter(x=>x.kind===
    ${rows.map(r=>`<tr><td>${esc(r.card)}</td><td>${dlab(r.bp.from)}~${dlab(r.bp.to)}<div class="mute" style="font-size:11px">${dlab(r.pay)} 출금</div></td><td class="n">${W(r.lump)}</td><td class="n">${W(r.inst)}${lst(r.instList)}</td><td class="n">${W(r.sched)}${lst(r.schedList)}</td><td class="n"><b>${W(r.mid)}</b></td><td class="n mute">${W(r.ref)}<div style="font-size:11px">+${W(r.varEst)} (하루 ${W(r.med)})</div></td></tr>`).join('')}
    <tr style="font-weight:700"><td colspan="2">합계</td><td class="n">${W(T('lump'))}</td><td class="n">${W(T('inst'))}</td><td class="n">${W(T('sched'))}</td><td class="n">${W(T('mid'))}</td><td class="n mute">${W(T('ref'))}</td></tr></table></div>
    <p class="mute" style="font-size:12px">생일·여행처럼 가계부에 아직 없는 큰 지출은 빠져 있어요. 예정된 게 있으면 "예정" 메모로 미리 넣어 두면 여기에 바로 더해져요.</p></div>`;}
-function renderBal(){renderBal0();const pid=$('#balPerson').value;try{$('#balBody').insertAdjacentHTML('afterbegin',settleBox(pid));const A=salAnchors(pid);const go=k=>{SETI[pid]=Math.max(0,Math.min(A.length-2,k));renderBal();};const ss=$('#setSel');if(ss){ss.onchange=()=>go(+ss.value);$('#setPrev').onclick=()=>go(+ss.value-1);$('#setNext').onclick=()=>go(+ss.value+1);}}catch(e){console.error(e);}try{$('#balBody').insertAdjacentHTML('beforeend',cardForecast(pid));}catch(e){console.error(e);}}
+function renderBal(){const sel=$('#balPerson');const v=sel.value;sel.innerHTML=D.settings.people.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');sel.value=v||me()||D.settings.people[0].id;const pid=sel.value;
+  const td=today();const W=x=>won(Math.round(x));const A=salAnchors(pid);if(A.length<2){$('#balBody').innerHTML='<p class="mute">급여일을 알 수 없어요.</p>';return;}
+  const cur=curSalIdx(pid);let i=SETI[pid];if(i==null||i>A.length-2)i=cur;let html='';
+  if(i!==cur)html=settleBox(pid);
+  else{const CK=ckList(pid);const r=CK.r;let saved=null;try{saved=localStorage.getItem('gagyebu-bal-'+pid);}catch(e){}const bal=saved!=null&&saved!==''?+saved:null;
+    const ml=m=>{const [y,mo]=m.split('-');return y.slice(2)+'년 '+(+mo)+'월';};
+    const opts=A.slice(0,-1).map((x,k)=>`<option value="${k}"${k===i?' selected':''}>${ml(x.m)} 월급 (${x.start.slice(5).replace('-','/')})${k===cur?' · 지금':''}</option>`).join('');
+    const left=bal==null?null:bal+CK.unrecv-CK.unpaid;
+    /* 다음 월급 이후 미리 보기 (잔액 넣었을 때만) */
+    let ahead='';if(bal!=null){const p1=nextPay(pid,td),p2=p1&&nextPay(pid,p1.adj);if(p1&&p2){const S=a=>a.reduce((x,y)=>x+y.amt,0);const onDay=flowsBetween(pid,addDays(p1.adj,-1),p1.adj);const B=flowsBetween(pid,p1.adj,p2.adj);const inc1=incomeNear(pid,p1.raw,p1.adj);const preOut=CK.unpaid-CK.unrecv+S(onDay.out);
+      ahead=`<details style="margin-top:12px"><summary style="cursor:pointer;font-weight:700">다음 월급(${dlab(p1.adj)}) 받은 뒤 ${dlab(p2.adj)}까지 미리 보기</summary>${flowTable(B.out.filter(f=>f.date<p2.adj),bal-preOut+inc1.amt,bal,preOut,inc1,p1,p2)}</details>`;}}
+    html=`<div class="card"><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><button class="btn sm" id="setPrev">◀</button><select id="setSel" style="width:auto">${opts}</select><button class="btn sm" id="setNext">▶</button></div>
+     <p class="mute" style="font-size:12px;margin:6px 0 10px">${dlab(r.st)} 월급날부터 다음 월급 전날(${dlab(addDays(r.en,-1))})까지 · 들어온 돈 ${W(r.inc)} − 나갈 돈 ${W(r.outSum)} = <b class="${r.left<0?'out':'in'}">${W(r.left)}</b></p>
+     <div class="balhero"><div class="l">아직 안 나간 돈</div><div class="v out">${W(CK.unpaid)}</div>${CK.unrecv?`<div class="mute" style="font-size:12px">아직 안 들어온 돈 <b class="in">+${W(CK.unrecv)}</b></div>`:''}</div>
+     <div class="balin"><label>지금 통장 잔액<input id="balNow" inputmode="numeric" placeholder="넣으면 남는 돈 계산" value="${bal!=null?bal:''}"></label>${left!=null?`<div class="balres ${left>=0?'ok':'bad'}">${left>=0?`다 내고 <b>${W(left)}</b> 남아요`:`<b>${W(-left)}</b> 모자라요 — 미리 채워 두세요`}</div>`:''}</div>
+     <table class="cklist" style="margin-top:10px">${CK.L.map(x=>`<tr class="${x.done?'ckdone':''}"><td style="width:28px"><input type="checkbox" data-ck="${esc(x.key)}"${x.done?' checked':''}></td><td style="white-space:nowrap">${dlab(x.date)}</td><td><span class="ktag ${x.io==='in'?'k입금':''}">${esc(x.tag)}</span> ${esc(x.name)}${x.sub?` <span class="mute" style="font-size:11px">${esc(x.sub)}</span>`:''}</td><td class="n ${x.io==='in'?'in':''}">${x.io==='in'?'+':''}${W(x.amt)}</td></tr>`).join('')}</table>
+     <p class="mute" style="font-size:11.5px;margin-bottom:0">받았거나 냈으면 체크 → 입력·내역에도 반영돼요. 카드값은 결제일 기준, 휴일이면 다음 영업일. 체크는 둘이 같이 보고, 잔액은 이 기기에만 저장돼요.</p>
+     ${ahead}</div>`;}
+  let cf='';try{cf=cardForecast(pid);}catch(e){}
+  if(cf)html+=`<details class="card" style="padding:12px 14px"><summary style="cursor:pointer;font-weight:700">카드값 자세히 (일시불·할부·정기결제)</summary>${cf.replace(/^<div class="card">/,'<div>')}</details>`;
+  $('#balBody').innerHTML=html;
+  const go=k=>{SETI[pid]=Math.max(0,Math.min(A.length-2,k));renderBal();};const ss=$('#setSel');if(ss){ss.onchange=()=>go(+ss.value);$('#setPrev').onclick=()=>go(+ss.value-1);$('#setNext').onclick=()=>go(+ss.value+1);}
+  const bi=$('#balNow');if(bi)bi.onchange=()=>{try{localStorage.setItem('gagyebu-bal-'+pid,String(num(bi.value)||''));}catch(e){}renderBal();};
+  document.querySelectorAll('#balBody input[data-ck]').forEach(c=>c.onchange=()=>ckToggle(pid,c.dataset.ck,c.checked));}
 function renderBal0(){const sel=$('#balPerson');const v=sel.value;sel.innerHTML=D.settings.people.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');sel.value=v||me()||D.settings.people[0].id;const pid=sel.value;
   const td=today();const p1=nextPay(pid,td);if(!p1){$('#balBody').innerHTML='<p class="mute">급여일을 알 수 없어요.</p>';return;}const p2=nextPay(pid,p1.adj);
   const A=flowsBetween(pid,td,addDays(p1.adj,-1));/* 오늘까지 날짜는 이미 나간 돈이라 내일부터만 */const onDay=flowsBetween(pid,addDays(p1.adj,-1),p1.adj);const B=flowsBetween(pid,p1.adj,p2?p2.adj:addDays(p1.adj,31));const inc2=p2?incomeNear(pid,p2.raw,p2.adj):{amt:0};
@@ -1407,7 +1430,7 @@ function renderCal(){const td=today();if(!CALM)CALM=td.slice(0,7);const M=CALM;c
   $('#calWho').value=CALP;$('#calWho').onchange=e=>{CALP=e.target.value;renderCal();};
   document.querySelectorAll('#calBody .cd[data-d]').forEach(c=>c.onclick=()=>{CALD=c.dataset.d;renderCal();const dd=document.querySelector('#calBody .card:last-child');});}
 /* ---------- 새 버전 자동 반영 (GitHub Pages 캐시 대비) ---------- */
-const BUILD='b'+'1798076014';
+const BUILD='b'+'1798076102';
 async function checkUpdate(){try{const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/const BUILD='b'\+'([^']+)'/);if(m&&('b'+m[1])!==BUILD){let n=0;try{n=+sessionStorage.getItem('gb-upd')||0;if(n>=2)return;sessionStorage.setItem('gb-upd',n+1);}catch(e){}location.replace(location.pathname+'?v='+Date.now()+location.hash);}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate();});setInterval(checkUpdate,5*60*1000);setTimeout(checkUpdate,3000);
 
