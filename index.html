@@ -1185,7 +1185,7 @@ function plan6Sal(pid){let v=null;try{v=localStorage.getItem('gagyebu-sal-'+pid)
 function renderPlan6(){const W=x=>won(Math.round(x));const people=D.settings.people.map(p=>p.id);const N=7;
   const per={};for(const pid of people){const cur=curSalIdx(pid);const ov=(()=>{try{const v=+localStorage.getItem('gagyebu-sal-'+pid);return v>0?v:null;}catch(e){return null;}})();
     per[pid]=[];for(let k=0;k<N;k++){const r=settle(pid,cur+k);if(!r)break;const sal=(r.salGuess&&!r.salIn.some(e=>e.date<=today())&&ov)?ov:r.sal;
-      const card=r.cards.reduce((a,c)=>a+c.amt,0),acct=r.acct.reduce((a,c)=>a+c.amt,0);per[pid].push({...r,card,acctSum:acct,sal,inc:sal+r.other,left:sal+r.other-r.outSum});}}
+      const card=r.cards.reduce((a,c)=>a+c.amt,0),acct=r.acct.reduce((a,c)=>a+c.amt,0);per[pid].push({...r,card,acctSum:acct,sal,inc:sal+r.other+r.carry,left:sal+r.other+r.carry-r.outSum});}}
   const lab=r=>`${+r.st.slice(5,7)}/${+r.st.slice(8)} 월급`;
   const tbl=(pid,rows)=>`<div class="card"><h2>${esc(pName(pid))}</h2><div class="row" style="align-items:center;gap:8px;margin-bottom:8px"><label style="flex-direction:row;align-items:center;gap:6px">앞으로 받을 월급(실수령) 가정 <input type="number" step="10000" style="width:130px" placeholder="${Math.round(rows[rows.length-1]?.sal||0)}" value="${(()=>{try{return localStorage.getItem('gagyebu-sal-'+pid)||''}catch(e){return ''}})()}" onchange="try{localStorage.setItem('gagyebu-sal-${pid}',this.value)}catch(e){};renderPlan6()"></label><span class="mute" style="font-size:12px">비우면 지난 급여명세 실수령 · 이 기기에만 저장</span></div>
    <div style="overflow-x:auto"><table class="p6"><tr><th></th>${rows.map(r=>`<th class="n">${lab(r)}</th>`).join('')}</tr>
@@ -1195,14 +1195,15 @@ function renderPlan6(){const W=x=>won(Math.round(x));const people=D.settings.peo
    <tr><td>경조사<div class="mute" style="font-size:11px">경조사 탭, 금액 정한 것만</div></td>${rows.map(r=>`<td class="n" title="${esc(r.evs.map(e=>e.name+(e.known?' '+W(e.amt):' (금액 미정)')).join('\n'))}">${W(r.evSum)}${r.evs.some(e=>!e.known)?`<div class="mute" style="font-size:10.5px">미정 ${r.evs.filter(e=>!e.known).length}건</div>`:''}</td>`).join('')}</tr>
    <tr class="sub"><td>나갈 돈 합계</td>${rows.map(r=>`<td class="n out"><b>${W(r.outSum)}</b></td>`).join('')}</tr>
    <tr><td>월급</td>${rows.map(r=>`<td class="n in">${W(r.sal)}${r.salGuess?'<div class="mute" style="font-size:10.5px">예상</div>':''}</td>`).join('')}</tr>
+   <tr><td>지난 기간에서 이월<div class="mute" style="font-size:11px">지금 월급에만, 남았을 때만</div></td>${rows.map(r=>`<td class="n in">${r.carry?W(r.carry):'-'}</td>`).join('')}</tr>
    <tr><td>다른 수입<div class="mute" style="font-size:11px">환급·용돈·받은 이체 등, 적힌 것만</div></td>${rows.map(r=>`<td class="n in" title="${esc(r.otherIn.map(e=>(e.vendor||e.category)+' '+W(e.amount)).join('\n'))}">${W(r.other)}</td>`).join('')}</tr>
    <tr class="sub"><td>남는 돈</td>${rows.map(r=>`<td class="n ${r.left<0?'out':'in'}"><b>${W(r.left)}</b></td>`).join('')}</tr></table></div>
    <details style="margin-top:8px"><summary class="mute" style="cursor:pointer;font-size:12.5px">통장 출금 목록 보기</summary><div style="font-size:12.5px;line-height:1.7;margin-top:6px">${rows.map(r=>`<b>${lab(r)}</b> ${r.acct.map(a=>esc(a.name)+' '+W(a.amt)).join(' · ')||'-'}`).join('<br>')}</div></details></div>`;
-  const n=Math.min(...people.map(p=>per[p].length));const tot=[];for(let i=0;i<n;i++){const a=people.map(p=>per[p][i]);tot.push({lab:`${+a[0].st.slice(5,7)}월 월급`,card:a.reduce((x,r)=>x+r.card,0),acct:a.reduce((x,r)=>x+r.acctSum+r.liv+r.evSum,0),out:a.reduce((x,r)=>x+r.outSum,0),sal:a.reduce((x,r)=>x+r.sal,0),other:a.reduce((x,r)=>x+r.other,0),left:a.reduce((x,r)=>x+r.left,0)});}
+  const n=Math.min(...people.map(p=>per[p].length));const tot=[];for(let i=0;i<n;i++){const a=people.map(p=>per[p][i]);tot.push({lab:`${+a[0].st.slice(5,7)}월 월급`,card:a.reduce((x,r)=>x+r.card,0),acct:a.reduce((x,r)=>x+r.acctSum+r.liv+r.evSum,0),out:a.reduce((x,r)=>x+r.outSum,0),sal:a.reduce((x,r)=>x+r.sal,0),other:a.reduce((x,r)=>x+r.other,0),carry:a.reduce((x,r)=>x+r.carry,0),left:a.reduce((x,r)=>x+r.left,0)});}
   $('#p6Body').innerHTML=`<div class="card"><h2>지금 월급 + 앞으로 ${n-1}번 · 둘 합계</h2><p class="mute" style="font-size:12px;margin-top:-4px">통장 잔액 탭 '월급별 정산'과 같은 계산이에요. 한 칸 = 월급날 당일부터 다음 월급 전날까지 그 월급으로 내는 돈(카드값은 결제일 기준). 카드값 = 지금까지 쓴 것 + 할부 + 정기납부·예정만 넣었어요(아직 안 쓴 식비 같은 생활비는 안 넣음). 그래서 실제로는 생활비만큼 더 나와요. 생일·여행처럼 아직 안 적은 지출은 빠져 있어요.</p>
    <div style="overflow-x:auto"><table class="p6"><tr><th></th>${tot.map(t=>`<th class="n">${t.lab}</th>`).join('')}</tr>
    <tr><td>카드값</td>${tot.map(t=>`<td class="n">${W(t.card)}</td>`).join('')}</tr><tr><td>통장 출금·경조사</td>${tot.map(t=>`<td class="n">${W(t.acct)}</td>`).join('')}</tr>
-   <tr class="sub"><td>나갈 돈</td>${tot.map(t=>`<td class="n out"><b>${W(t.out)}</b></td>`).join('')}</tr><tr><td>월급</td>${tot.map(t=>`<td class="n in">${W(t.sal)}</td>`).join('')}</tr><tr><td>다른 수입</td>${tot.map(t=>`<td class="n in">${W(t.other)}</td>`).join('')}</tr>
+   <tr class="sub"><td>나갈 돈</td>${tot.map(t=>`<td class="n out"><b>${W(t.out)}</b></td>`).join('')}</tr><tr><td>월급</td>${tot.map(t=>`<td class="n in">${W(t.sal)}</td>`).join('')}</tr><tr><td>지난 기간에서 이월</td>${tot.map(t=>`<td class="n in">${t.carry?W(t.carry):'-'}</td>`).join('')}</tr><tr><td>다른 수입</td>${tot.map(t=>`<td class="n in">${W(t.other)}</td>`).join('')}</tr>
    <tr class="sub"><td>남는 돈</td>${tot.map(t=>`<td class="n ${t.left<0?'out':'in'}"><b>${W(t.left)}</b></td>`).join('')}</tr></table></div></div>
    ${people.map(p=>tbl(p,per[p])).join('')}`;}
 
@@ -1280,7 +1281,8 @@ function settle(pid,i){const A=salAnchors(pid);const a=A[i],nx=A[i+1];if(!a||!nx
   const S=a=>a.reduce((x,y)=>x+(y.amt!=null?y.amt:y.amount),0);let sal=S(salIn),salGuess=false;
   if(!salIn.length){const g=incomeNear(pid,a.raw,a.start);sal=g.amt;salGuess=true;}
   else if(salIn.some(e=>/예상/.test(e.vendor||'')||e.date>td))salGuess=true;
-  const evSum=S(evs);const outSum=S(cards)+S(acct)+liv+evSum;return {evs,evSum,a,nx,st,en,sal,salGuess,salIn,otherIn,other:S(otherIn),cards,acct,liv,rate,outSum,left:sal+S(otherIn)-outSum,inc:sal+S(otherIn),open:en>td};}
+  const evSum=S(evs);const outSum=S(cards)+S(acct)+liv+evSum;let carry=0,carryFrom=null;if(i===curSalIdx(pid)&&i>0){const pv=settle(pid,i-1);if(pv&&pv.left>0){carry=pv.left;carryFrom=pv.st;}}/* 지금 월급에만: 지난 월급 기간에 남은 돈(플러스일 때만) 이월 */
+  return {evs,evSum,a,nx,st,en,sal,salGuess,salIn,otherIn,other:S(otherIn),cards,acct,liv,rate,outSum,carry,carryFrom,left:sal+S(otherIn)+carry-outSum,inc:sal+S(otherIn)+carry,open:en>td};}
 function curSalIdx(pid){const A=salAnchors(pid);const td=today();let k=0;for(let i=0;i<A.length;i++)if(A[i].start<=td)k=i;return k;}
 let SETI={};
 function settleBox(pid){const A=salAnchors(pid);if(A.length<2)return '';const cur=curSalIdx(pid);let i=SETI[pid];if(i==null||i>A.length-2)i=cur;
@@ -1291,8 +1293,8 @@ function settleBox(pid){const A=salAnchors(pid);if(A.length<2)return '';const cu
   return `<div class="card"><h2>월급별 정산 — 이 월급으로 낸 돈</h2>
    <div class="row" style="gap:6px;align-items:center;margin:4px 0 8px"><button class="btn sm" id="setPrev">◀</button><select id="setSel">${opts}</select><button class="btn sm" id="setNext">▶</button></div>
    <p class="mute" style="font-size:12px;margin-top:0">${dlab(r.st)} 월급날 당일부터 다음 월급 전날(${dlab(addDays(r.en,-1))})까지 빠지는 돈이에요. 휴일 때문에 월급이 앞당겨지거나 출금이 밀려도 원래 날짜 기준으로 같은 월급에 넣었어요.</p>
-   <div class="balhero" style="margin:6px 0"><div class="mute" style="font-size:12px">이 월급으로 남는 돈</div><div style="font-size:26px;font-weight:800" class="${r.left<0?'out':'in'}">${W(r.left)}</div><div class="mute" style="font-size:12px">들어온 돈 ${W(r.inc)} (월급 ${W(r.sal)}${r.salGuess?' 예상':''}${r.other?' + 다른 수입 '+W(r.other):''}) − 나간 돈 ${W(r.outSum)}${r.open?' (앞으로 나갈 돈 포함 예상)':''}</div></div>
-   <table><tr><th>들어온 돈</th><th class="n">${W(r.inc)}</th></tr>${r.salIn.length?r.salIn.map(e=>`<tr><td>${dlab(e.date)} ${esc(e.vendor)}</td><td class="n in">${W(e.amount)}</td></tr>`).join(''):`<tr><td>예상 (지난 명세서 기준)</td><td class="n in">${W(r.sal)}</td></tr>`}${r.otherIn.map(e=>`<tr><td>${dlab(e.date)} ${esc(e.vendor||e.category)} <span class="mute" style="font-size:11px">${e.category==='이체'?'받은 이체':'다른 수입'}</span></td><td class="n in">${W(e.amount)}</td></tr>`).join('')}
+   <div class="balhero" style="margin:6px 0"><div class="mute" style="font-size:12px">이 월급으로 남는 돈</div><div style="font-size:26px;font-weight:800" class="${r.left<0?'out':'in'}">${W(r.left)}</div><div class="mute" style="font-size:12px">들어온 돈 ${W(r.inc)} (월급 ${W(r.sal)}${r.salGuess?' 예상':''}${r.other?' + 다른 수입 '+W(r.other):''}${r.carry?' + 이월 '+W(r.carry):''}) − 나간 돈 ${W(r.outSum)}${r.open?' (앞으로 나갈 돈 포함 예상)':''}</div></div>
+   <table><tr><th>들어온 돈</th><th class="n">${W(r.inc)}</th></tr>${r.carry?`<tr><td>지난 월급(${dlab(r.carryFrom)}) 기간에서 남은 돈 <span class="mute" style="font-size:11px">이월</span></td><td class="n in">${W(r.carry)}</td></tr>`:''}${r.salIn.length?r.salIn.map(e=>`<tr><td>${dlab(e.date)} ${esc(e.vendor)}</td><td class="n in">${W(e.amount)}</td></tr>`).join(''):`<tr><td>예상 (지난 명세서 기준)</td><td class="n in">${W(r.sal)}</td></tr>`}${r.otherIn.map(e=>`<tr><td>${dlab(e.date)} ${esc(e.vendor||e.category)} <span class="mute" style="font-size:11px">${e.category==='이체'?'받은 이체':'다른 수입'}</span></td><td class="n in">${W(e.amount)}</td></tr>`).join('')}
    <tr><th>카드값</th><th class="n">${W(r.cards.reduce((a,c)=>a+c.amt,0))}</th></tr>${cardRows||'<tr><td class="mute">없음</td><td></td></tr>'}
    <tr><th>통장에서 나간 돈 (대출·이체·체크카드)</th><th class="n">${W(r.acct.reduce((a,c)=>a+c.amt,0))}</th></tr>${acRows||'<tr><td class="mute">없음</td><td></td></tr>'}
    ${r.liv?`<tr><td>남은 날 체크카드·계좌 생활비 (예상) <span class="mute" style="font-size:11px">지난 3번 월급 기간 하루 ${W(r.rate)}</span></td><td class="n">${W(r.liv)}</td></tr>`:''}
@@ -1303,7 +1305,7 @@ function settleBox(pid){const A=salAnchors(pid);if(A.length<2)return '';const cu
    <p class="mute" style="font-size:12px">현금 결제와 신용카드 사용 건은 통장에서 바로 안 빠지므로, 신용카드는 결제일에 카드값으로만 셌어요.</p></div>`;}
 
 /* ---------- 새 버전 자동 반영 (GitHub Pages 캐시 대비) ---------- */
-const BUILD='b'+'1798070913';
+const BUILD='b'+'1798071234';
 async function checkUpdate(){try{const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/const BUILD='b'\+'([^']+)'/);if(m&&('b'+m[1])!==BUILD){let n=0;try{n=+sessionStorage.getItem('gb-upd')||0;if(n>=2)return;sessionStorage.setItem('gb-upd',n+1);}catch(e){}location.replace(location.pathname+'?v='+Date.now()+location.hash);}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate();});setInterval(checkUpdate,5*60*1000);setTimeout(checkUpdate,3000);
 
