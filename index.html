@@ -687,6 +687,11 @@ fE.addEventListener('submit',ev=>{ev.preventDefault();
   const f=Object.fromEntries(new FormData(fE));
   const e={id:editId||uid(),updatedAt:now(),kind:f.kind,date:f.date,person:f.person,category:f.category,fixed:f.kind==='out'?f.fixed:'',vendor:f.vendor.trim(),amount:num(f.amount),method:f.kind==='out'?f.method:'',installments:f.kind==='out'?Math.max(1,+f.installments||1):1,memo:f.memo.trim(),work:f.kind==='out'&&!!f.work};
   if(!e.amount){alert('금액을 넣어 주세요');return;}
+  if(!editId){/* 미리 넣어 둔 예정·예상 내역과 겹치면 바꿔 넣기 */
+    const nv=(e.vendor||'').replace(/\s/g,''),sal=x=>SALRX.test(x)&&!NOTSAL.test(x),ot=x=>/시간외/.test(x);
+    const dup=live(D.entries).filter(x=>x.person===e.person&&x.kind===e.kind&&x.id!==e.id&&Math.abs(dparse(x.date)-dparse(e.date))<=7*864e5&&(x.date>=today()||/예정|예상/.test((x.memo||'')+(x.vendor||'')))&&(()=>{const xv=(x.vendor||'').replace(/\s/g,'');
+      if(e.kind==='in'&&sal(nv)&&sal(xv))return ot(nv)===ot(xv);return (xv.length>=2&&nv.length>=2&&(xv.includes(nv)||nv.includes(xv)||xv.slice(0,2)===nv.slice(0,2)))||Math.abs(x.amount-e.amount)<=Math.max(1000,e.amount*.03);})());
+    if(dup.length&&confirm(`미리 넣어 둔 비슷한 내역이 있어요:\n${dup.map(x=>x.date.slice(5)+' '+(x.vendor||x.category)+' '+won(x.amount)).join('\n')}\n\n이걸 지우고 지금 입력한 걸로 바꿀까요? (취소하면 둘 다 남아요)`)){for(const x of dup){x.deleted=true;x.updatedAt=now();}}}
   if(editId){const i=D.entries.findIndex(x=>x.id===editId);const old=D.entries[i];D.entries[i]={...old,...e};}else D.entries.push(e);
   editId=null;$('#formTitle').textContent='새 내역';$('#btnCancelEdit').style.display='none';
   const keep={kind:f.kind,date:f.date,person:f.person,method:f.method};fE.reset();Object.assign(fE,{});for(const k in keep)fE[k].value=keep[k];fE.installments.value=1;$('#amtHint').textContent='';toggleKind();
@@ -1376,7 +1381,7 @@ function renderCal(){const td=today();if(!CALM)CALM=td.slice(0,7);const M=CALM;c
   $('#calWho').value=CALP;$('#calWho').onchange=e=>{CALP=e.target.value;renderCal();};
   document.querySelectorAll('#calBody .cd[data-d]').forEach(c=>c.onclick=()=>{CALD=c.dataset.d;renderCal();const dd=document.querySelector('#calBody .card:last-child');});}
 /* ---------- 새 버전 자동 반영 (GitHub Pages 캐시 대비) ---------- */
-const BUILD='b'+'1798074979';
+const BUILD='b'+'1798075292';
 async function checkUpdate(){try{const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/const BUILD='b'\+'([^']+)'/);if(m&&('b'+m[1])!==BUILD){let n=0;try{n=+sessionStorage.getItem('gb-upd')||0;if(n>=2)return;sessionStorage.setItem('gb-upd',n+1);}catch(e){}location.replace(location.pathname+'?v='+Date.now()+location.hash);}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate();});setInterval(checkUpdate,5*60*1000);setTimeout(checkUpdate,3000);
 
