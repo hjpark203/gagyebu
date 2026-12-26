@@ -1430,7 +1430,7 @@ function settleBox(pid){const A=salAnchors(pid);if(A.length<2)return '';const cu
 function paidYearBox(){const y=today().slice(0,4);const W=x=>won(Math.round(x));const rows=[];
   for(const l of live(D.loans||[])){if(l.notPaid)continue;/* 잠깐 빌렸다 갚은 것 */const h=(l.history||[]).filter(x=>x.month.startsWith(y)).sort((a,b)=>a.month.localeCompare(b.month));if(!h.length)continue;
     const ret=h.reduce((a,x)=>a+(+x.returned||0),0);/* 필요 없어 바로 돌려놓은 돈 */const b0=h[0].balance+(+h[0].principal||0)/* 첫 기록 달에 갚은 원금 전 잔액 */,b1=h[h.length-1].balance,paid=h.reduce((a,x)=>a+(+x.principal||0),0)-ret,down=b0-b1-ret;
-    if(down<=0&&paid<=0)continue;rows.push({ret,retM:h.filter(x=>x.returned).map(x=>x.month.slice(5)+'월'),l,b0,b1,m0:h[0].month,m1:h[h.length-1].month,down:Math.max(0,down),paid,redraw:paid>down&&down>0?paid-down:0});}
+    if(down<=0&&paid<=0)continue;rows.push({ret,retM:h.filter(x=>x.returned).map(x=>x.month.slice(5)+'월'),l,b0,b1,m0:h[0].month,m1:h[h.length-1].month,down:Math.max(0,down),paid,redraw:paid>down&&down>0&&h.some((x,k)=>k>0&&x.balance>h[k-1].balance+1)?paid-down:0});}/* 잔액이 늘었던 달이 있을 때만 '다시 빌림' */
   if(!rows.length)return `<h2>${y}년 갚은 원금</h2><p class="mute">대출 탭에 올해 원금 기록이 없어요.</p>`;
   const by=pid=>rows.filter(r=>r.l.person===pid).reduce((a,r)=>a+r.down,0);const tot=rows.reduce((a,r)=>a+r.down,0),totPaid=rows.reduce((a,r)=>a+Math.max(r.paid,r.down),0);
   const ppl=D.settings.people.map(p=>p.id);
@@ -1485,7 +1485,7 @@ function renderCal(){const td=today();if(!CALM)CALM=td.slice(0,7);const M=CALM;c
   $('#calWho').value=CALP;$('#calWho').onchange=e=>{CALP=e.target.value;renderCal();};
   document.querySelectorAll('#calBody .cd[data-d]').forEach(c=>c.onclick=()=>{CALD=c.dataset.d;renderCal();const dd=document.querySelector('#calBody .card:last-child');});}
 /* ---------- 새 버전 자동 반영 (GitHub Pages 캐시 대비) ---------- */
-const BUILD='b'+'1798090148';
+const BUILD='b'+'1798263532';
 async function checkUpdate(){try{const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/const BUILD='b'\+'([^']+)'/);if(m&&('b'+m[1])!==BUILD){let n=0;try{n=+sessionStorage.getItem('gb-upd')||0;if(n>=2)return;sessionStorage.setItem('gb-upd',n+1);}catch(e){}location.replace(location.pathname+'?v='+Date.now()+location.hash);}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate();});setInterval(checkUpdate,5*60*1000);setTimeout(checkUpdate,3000);
 
