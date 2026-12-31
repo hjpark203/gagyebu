@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>우리집 가계부</title>
+<link rel="icon" href="icon-180.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="우리집 가계부">
 <style>
 :root{--bg:#f6f5f2;--card:#fff;--ink:#22252b;--mute:#6b7079;--line:#e3e1dc;--acc:#2f6f5e;--acc2:#e8f1ee;--red:#b4453a;--blue:#2d5f9a;--warn:#fff6e0}
 *{box-sizing:border-box}
@@ -249,6 +252,15 @@ dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%
 @media(max-width:640px){.calg{gap:2px}.calg .cd{min-height:60px;font-size:9px;padding:2px 2px;letter-spacing:-.3px}.calg .cd .dn{font-size:11px}}
 .cklist tr.ckdone td{color:#999}.cklist tr.ckdone td .ktag{opacity:.6}.cklist input[type=checkbox]{width:18px;height:18px}
 .ed{cursor:text;background:#fffdf3}.ed.ov{background:#ffe9a8;font-weight:700}.ed:focus{outline:2px solid #f0b429;background:#fff}#tAll tr.ftot td{border-top:2px solid #2b2f36;background:#f6f7f9}
+
+#cover{position:fixed;inset:0;z-index:60;background:#fefaf8;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;cursor:pointer;transition:opacity .45s}
+#cover.hide{opacity:0;pointer-events:none}
+#cover img{width:min(78vw,420px);height:auto;animation:cvIn .7s ease-out}
+#cover .t{font-size:30px;font-weight:800;color:#5a3e2b;margin-top:6px;letter-spacing:-.5px}
+#cover .s{font-size:15px;color:#8a6d5a;margin-top:8px}
+#cover .d{display:inline-block;margin-top:14px;padding:6px 14px;border-radius:999px;background:#ffe3e6;color:#b4535f;font-weight:700;font-size:14px}
+#cover .go{margin-top:22px;font-size:13px;color:#a08a7a}
+@keyframes cvIn{from{transform:translateY(12px) scale(.96);opacity:0}to{transform:none;opacity:1}}
 </style>
 </head>
 <body>
@@ -258,7 +270,7 @@ dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%
   <form id="chatForm" style="display:flex;gap:6px;padding:8px;border-top:1px solid var(--line)"><input id="chatInput" autocomplete="off" placeholder="메시지 (Enter로 보내기)" style="flex:1"><button class="pri" type="submit">보내기</button></form>
 </div>
 <header>
-  <div class="top"><h1>우리집 가계부</h1><button id="chatBtn" class="sm" title="형주·형윤 채팅" style="background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600">채팅 <span id="chatBadge" style="display:none;background:var(--red);border-radius:10px;padding:0 6px;margin-left:2px"></span></button><span id="presence" style="display:flex;gap:6px;align-items:center"></span><span id="sync">로컬 저장</span><button class="sm" id="btnSync" title="GitHub와 동기화">동기화</button><button class="sm" id="btnPets" title="강아지·고양이 보이기/숨기기">펫</button><button class="sm" id="btnLogout" style="display:none">로그아웃</button></div>
+  <div class="top"><h1 id="h1Home" style="display:flex;align-items:center;gap:8px;cursor:pointer" title="표지 보기"><img src="icon-180.png" alt="" style="width:30px;height:30px;border-radius:8px">우리집 가계부</h1><button id="chatBtn" class="sm" title="형주·형윤 채팅" style="background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600">채팅 <span id="chatBadge" style="display:none;background:var(--red);border-radius:10px;padding:0 6px;margin-left:2px"></span></button><span id="presence" style="display:flex;gap:6px;align-items:center"></span><span id="sync">로컬 저장</span><button class="sm" id="btnSync" title="GitHub와 동기화">동기화</button><button class="sm" id="btnPets" title="강아지·고양이 보이기/숨기기">펫</button><button class="sm" id="btnLogout" style="display:none">로그아웃</button></div>
   <nav id="tabs">
     <button data-t="entry" class="on">입력·내역</button>
     <button data-t="refund">환급</button>
@@ -277,9 +289,11 @@ dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%
     <button data-t="settings">설정</button>
   </nav>
 </header>
+<div id="cover" style="display:none"><img src="cover.webp" alt="강아지와 토끼"><div class="t">우리집 가계부</div><div class="s">형윤 · 형주</div><div class="d" id="coverD"></div><div class="go">화면을 누르면 시작해요</div></div>
 <div id="loginBox" style="display:none;position:fixed;inset:0;z-index:20;background:var(--bg);overflow:auto">
   <div class="card" style="max-width:360px;margin:12vh auto 0">
-    <h2 style="font-size:18px">우리집 가계부</h2>
+    <img src="cover.webp" alt="" style="display:block;width:70%;max-width:220px;margin:0 auto 4px">
+    <h2 style="font-size:18px;text-align:center">우리집 가계부</h2>
     <form id="fLogin" style="display:flex;flex-direction:column;gap:10px">
       <label>누구세요?<select id="loginUser"></select></label>
       <label>비밀번호<input type="password" id="loginPw" autocomplete="current-password" required></label>
@@ -1485,7 +1499,7 @@ function renderCal(){const td=today();if(!CALM)CALM=td.slice(0,7);const M=CALM;c
   $('#calWho').value=CALP;$('#calWho').onchange=e=>{CALP=e.target.value;renderCal();};
   document.querySelectorAll('#calBody .cd[data-d]').forEach(c=>c.onclick=()=>{CALD=c.dataset.d;renderCal();const dd=document.querySelector('#calBody .card:last-child');});}
 /* ---------- 새 버전 자동 반영 (GitHub Pages 캐시 대비) ---------- */
-const BUILD='b'+'1798263532';
+const BUILD='b'+'1798676744';
 async function checkUpdate(){try{const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/const BUILD='b'\+'([^']+)'/);if(m&&('b'+m[1])!==BUILD){let n=0;try{n=+sessionStorage.getItem('gb-upd')||0;if(n>=2)return;sessionStorage.setItem('gb-upd',n+1);}catch(e){}location.replace(location.pathname+'?v='+Date.now()+location.hash);}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate();});setInterval(checkUpdate,5*60*1000);setTimeout(checkUpdate,3000);
 
@@ -2470,6 +2484,18 @@ fillSelects();toggleKind();loanTypeUI();renderAll();
 (async()=>{KEYS=await loadKeys();const g=ghCfg();
   if(KEYS&&!g.token){showLogin();return;}
   afterLogin();if(g.token){if(!g.user)askWho();sync();setTimeout(chatTick,1500);setTimeout(()=>{presBeat();presTick();},2500);}else setSync('로컬 저장 (동기화 꺼짐)');})();
+
+/* ---------- 표지: 하루 처음 열 때 한 번 (제목 눌러도 다시 보기) ---------- */
+(function(){const cv=document.getElementById('cover');if(!cv)return;
+  const wed=new Date(2026,0,11),t=new Date();t.setHours(0,0,0,0);const n=Math.round((t-wed)/864e5)+1;
+  const ds=t.getFullYear()+'-'+(t.getMonth()+1)+'-'+t.getDate();
+  document.getElementById('coverD').textContent=n>0?`결혼하고 함께한 지 ${n}일째`:'';
+  const show=()=>{cv.style.display='flex';cv.classList.remove('hide');};
+  const hide=()=>{cv.classList.add('hide');setTimeout(()=>{cv.style.display='none';},450);try{localStorage.setItem('gagyebu-cover-day',ds);}catch(e){}};
+  cv.addEventListener('click',hide);
+  let seen=null;try{seen=localStorage.getItem('gagyebu-cover-day');}catch(e){}
+  if(seen!==ds)show();
+  const h=document.getElementById('h1Home');if(h)h.addEventListener('click',show);})();
 </script>
 </body>
 </html>
