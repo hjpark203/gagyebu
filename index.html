@@ -253,9 +253,9 @@ dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%
 .cklist tr.ckdone td{color:#999}.cklist tr.ckdone td .ktag{opacity:.6}.cklist input[type=checkbox]{width:18px;height:18px}
 .ed{cursor:text;background:#fffdf3}.ed.ov{background:#ffe9a8;font-weight:700}.ed:focus{outline:2px solid #f0b429;background:#fff}#tAll tr.ftot td{border-top:2px solid #2b2f36;background:#f6f7f9}
 
-#cover{position:fixed;inset:0;z-index:60;background:#fefaf8;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;cursor:pointer;transition:opacity .45s}
+#cover{position:fixed;inset:0;z-index:60;background:#fdf7f1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;cursor:pointer;transition:opacity .45s}
 #cover.hide{opacity:0;pointer-events:none}
-#cover img{width:min(78vw,420px);height:auto;animation:cvIn .7s ease-out}
+#cover img{width:min(78vw,360px);height:auto;border-radius:18px;animation:cvIn .7s ease-out}
 #cover .t{font-size:30px;font-weight:800;color:#5a3e2b;margin-top:6px;letter-spacing:-.5px}
 #cover .s{font-size:15px;color:#8a6d5a;margin-top:8px}
 #cover .d{display:inline-block;margin-top:14px;padding:6px 14px;border-radius:999px;background:#ffe3e6;color:#b4535f;font-weight:700;font-size:14px}
@@ -289,10 +289,10 @@ dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:94%
     <button data-t="settings">설정</button>
   </nav>
 </header>
-<div id="cover" style="display:none"><img src="cover.webp" alt="강아지와 토끼"><div class="t">우리집 가계부</div><div class="s">형윤 · 형주</div><div class="d" id="coverD"></div><div class="go">화면을 누르면 시작해요</div></div>
+<div id="cover" style="display:none"><img src="cover.gif" alt="강아지와 토끼가 함께 가계부를 쓰는 그림"><div class="t">우리집 가계부</div><div class="s">형윤 · 형주</div><div class="d" id="coverD"></div><div class="go">화면을 누르면 시작해요</div></div>
 <div id="loginBox" style="display:none;position:fixed;inset:0;z-index:20;background:var(--bg);overflow:auto">
   <div class="card" style="max-width:360px;margin:12vh auto 0">
-    <img src="cover.webp" alt="" style="display:block;width:70%;max-width:220px;margin:0 auto 4px">
+    <img src="cover.gif" alt="" style="display:block;width:70%;max-width:220px;margin:0 auto 4px">
     <h2 style="font-size:18px;text-align:center">우리집 가계부</h2>
     <form id="fLogin" style="display:flex;flex-direction:column;gap:10px">
       <label>누구세요?<select id="loginUser"></select></label>
@@ -1499,7 +1499,7 @@ function renderCal(){const td=today();if(!CALM)CALM=td.slice(0,7);const M=CALM;c
   $('#calWho').value=CALP;$('#calWho').onchange=e=>{CALP=e.target.value;renderCal();};
   document.querySelectorAll('#calBody .cd[data-d]').forEach(c=>c.onclick=()=>{CALD=c.dataset.d;renderCal();const dd=document.querySelector('#calBody .card:last-child');});}
 /* ---------- 새 버전 자동 반영 (GitHub Pages 캐시 대비) ---------- */
-const BUILD='b'+'1798676744';
+const BUILD='b'+'1798676904';
 async function checkUpdate(){try{const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/const BUILD='b'\+'([^']+)'/);if(m&&('b'+m[1])!==BUILD){let n=0;try{n=+sessionStorage.getItem('gb-upd')||0;if(n>=2)return;sessionStorage.setItem('gb-upd',n+1);}catch(e){}location.replace(location.pathname+'?v='+Date.now()+location.hash);}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate();});setInterval(checkUpdate,5*60*1000);setTimeout(checkUpdate,3000);
 
