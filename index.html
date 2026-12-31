@@ -1505,7 +1505,7 @@ function renderCal(){const td=today();if(!CALM)CALM=td.slice(0,7);const M=CALM;c
   $('#calWho').value=CALP;$('#calWho').onchange=e=>{CALP=e.target.value;renderCal();};
   document.querySelectorAll('#calBody .cd[data-d]').forEach(c=>c.onclick=()=>{CALD=c.dataset.d;renderCal();const dd=document.querySelector('#calBody .card:last-child');});}
 /* ---------- 새 버전 자동 반영 (GitHub Pages 캐시 대비) ---------- */
-const BUILD='b'+'1798677794';
+const BUILD='b'+'1798678401';
 async function checkUpdate(){try{const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/const BUILD='b'\+'([^']+)'/);if(m&&('b'+m[1])!==BUILD){let n=0;try{n=+sessionStorage.getItem('gb-upd')||0;if(n>=2)return;sessionStorage.setItem('gb-upd',n+1);}catch(e){}location.replace(location.pathname+'?v='+Date.now()+location.hash);}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate();});setInterval(checkUpdate,5*60*1000);setTimeout(checkUpdate,3000);
 
@@ -1852,18 +1852,19 @@ async function chatMarkRead(){const last=CHAT.msgs.length?CHAT.msgs[CHAT.msgs.le
     if(r.ok){CHAT=next;chatEtag=null;break;}if(r.status!==409&&r.status!==422)break;}}catch(e){}finally{readBusy=false;}renderChat();}
 function renderChat(){const L=$('#chatList');const atBottom=L.scrollHeight-L.scrollTop-L.clientHeight<40;
   L.innerHTML=CHAT.msgs.map(m=>{const mine=m.from===me();const t=new Date(m.at);const ts=`${t.getMonth()+1}/${t.getDate()} ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}`;
-    return `<div style="align-self:${mine?'flex-end':'flex-start'};max-width:80%"><div class="mute" style="font-size:11px;text-align:${mine?'right':'left'}"><b style="color:${mine?'var(--acc)':'var(--ink)'}">${esc(m.from?pName(m.from):'이름 없음')}</b>${mine?' (나)':''} · ${ts}${mine?(()=>{const rd=D.settings.people.some(p=>p.id!==me()&&readAt(p.id)>=m.at);return ` · <span style="color:${rd?'var(--mute)':'#d9534f'};font-weight:700">${rd?'읽음':'안 읽음'}</span>`;})():''}</div><div style="background:${mine?'var(--acc)':'#fff'};color:${mine?'#fff':'var(--ink)'};border:1px solid ${mine?'var(--acc)':'var(--line)'};border-radius:12px;padding:6px 10px;white-space:pre-wrap;word-break:break-word">${esc(m.text)}</div></div>`;}).join('')||'<div class="mute" style="margin:auto">아직 대화가 없습니다</div>';
+    return `<div style="align-self:${mine?'flex-end':'flex-start'};max-width:80%"><div class="mute" style="font-size:11px;text-align:${mine?'right':'left'}"><b style="color:${mine?'var(--acc)':'var(--ink)'}">${esc(m.from?pName(m.from):'이름 없음')}</b>${mine?' (나)':''} · ${ts}${m.pending?' · <span style="color:var(--mute)">보내는 중</span>':mine?(()=>{const rd=D.settings.people.some(p=>p.id!==me()&&readAt(p.id)>=m.at);return ` · <span style="color:${rd?'var(--mute)':'#d9534f'};font-weight:700">${rd?'읽음':'안 읽음'}</span>`;})():''}</div><div style="background:${mine?'var(--acc)':'#fff'};color:${mine?'#fff':'var(--ink)'};border:1px solid ${mine?'var(--acc)':'var(--line)'};border-radius:12px;padding:6px 10px;white-space:pre-wrap;word-break:break-word">${esc(m.text)}</div></div>`;}).join('')||'<div class="mute" style="margin:auto">아직 대화가 없습니다</div>';
   if(atBottom||chatOpen)L.scrollTop=L.scrollHeight;
   const unread=CHAT.msgs.filter(m=>m.from!==me()&&m.at>lastSeen()).length;
   if(chatOpen&&CHAT.msgs.length&&!document.hidden){try{localStorage.setItem('gagyebu-chat-seen',CHAT.msgs[CHAT.msgs.length-1].at);}catch(e){}setTimeout(chatMarkRead,0);}
   const b=$('#chatBadge');const u=chatOpen?0:unread;b.style.display=u?'':'none';b.textContent=u;$('#chatBtn').classList.toggle('blinking',!!u);
   if(u>(window.__lastUnread||0)&&window.petsAlert){const lm=CHAT.msgs.filter(m=>m.from!==me()).pop();petsAlert($('#chatBtn'),(lm?pName(lm.from)+' ':'')+'채팅 왔어!');}window.__lastUnread=u;document.title=(u?`(${u}) `:'')+'우리집 가계부';}
 async function chatTick(){clearTimeout(chatTimer);if(!document.hidden&&ghCfg().token){try{const ch=await chatPull();if(ch||chatOpen)renderChat();$('#chatState').textContent='';}catch(e){$('#chatState').textContent='연결 오류';}}
-  chatTimer=setTimeout(chatTick,chatOpen?5000:20000);}
+  chatTimer=setTimeout(chatTick,chatOpen?2000:8000);}/* 채팅 열려 있으면 2초, 닫혀 있으면 8초마다 확인 (바뀐 게 없으면 304라 사용량에 안 셈) */
 $('#chatBtn').onclick=()=>{chatOpen=!chatOpen;$('#chatBox').style.display=chatOpen?'flex':'none';if(chatOpen){if(!me()){askWho();}renderChat();$('#chatInput').focus();chatTick();}};
 $('#chatClose').onclick=()=>{chatOpen=false;$('#chatBox').style.display='none';renderChat();};
 $('#chatForm').addEventListener('submit',async ev=>{ev.preventDefault();const t=$('#chatInput').value.trim();if(!t)return;if(!me()){askWho();return;}
-  $('#chatInput').value='';$('#chatState').textContent='보내는 중…';try{await chatSend(t);$('#chatState').textContent='';}catch(e){$('#chatState').textContent='못 보냄';$('#chatInput').value=t;}});
+  $('#chatInput').value='';$('#chatState').textContent='보내는 중…';const tmp={id:'tmp',from:me(),text:t,at:new Date().toISOString(),pending:true};CHAT={...CHAT,msgs:[...CHAT.msgs,tmp]};renderChat();
+  try{await chatSend(t);$('#chatState').textContent='';}catch(e){CHAT={...CHAT,msgs:CHAT.msgs.filter(m=>m.id!=='tmp')};renderChat();$('#chatState').textContent='못 보냄';$('#chatInput').value=t;}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)chatTick();});
 
 /* ---------- 접속 표시: 데이터 저장소 presence.json에 1분마다 '나 여기 있음' 시각을 남기고, 2분 반 안에 남긴 사람을 접속 중으로 봄 ---------- */
