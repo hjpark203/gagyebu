@@ -5,8 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>우리집 가계부</title>
-<link rel="icon" href="icon-180.png">
-<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="icon-16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#fefaf8">
 <meta name="apple-mobile-web-app-title" content="우리집 가계부">
 <style>
 :root{--bg:#f6f5f2;--card:#fff;--ink:#22252b;--mute:#6b7079;--line:#e3e1dc;--acc:#2f6f5e;--acc2:#e8f1ee;--red:#b4453a;--blue:#2d5f9a;--warn:#fff6e0}
@@ -1499,7 +1503,7 @@ function renderCal(){const td=today();if(!CALM)CALM=td.slice(0,7);const M=CALM;c
   $('#calWho').value=CALP;$('#calWho').onchange=e=>{CALP=e.target.value;renderCal();};
   document.querySelectorAll('#calBody .cd[data-d]').forEach(c=>c.onclick=()=>{CALD=c.dataset.d;renderCal();const dd=document.querySelector('#calBody .card:last-child');});}
 /* ---------- 새 버전 자동 반영 (GitHub Pages 캐시 대비) ---------- */
-const BUILD='b'+'1798677037';
+const BUILD='b'+'1798677155';
 async function checkUpdate(){try{const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/const BUILD='b'\+'([^']+)'/);if(m&&('b'+m[1])!==BUILD){let n=0;try{n=+sessionStorage.getItem('gb-upd')||0;if(n>=2)return;sessionStorage.setItem('gb-upd',n+1);}catch(e){}location.replace(location.pathname+'?v='+Date.now()+location.hash);}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate();});setInterval(checkUpdate,5*60*1000);setTimeout(checkUpdate,3000);
 
